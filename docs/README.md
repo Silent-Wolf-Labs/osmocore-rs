@@ -59,7 +59,7 @@ Callbacks collect bounded effects rather than mutating the live resource table.
 There is no implicit global runtime.
 
 Compatibility adapters retain selected integer-status, output-buffer,
-signed-length, sentinel and conformance-inspection contracts. They are safe Rust
+signed-length, sentinel and conformance-inspection contracts, but not C bugs. They are safe Rust
 interfaces with no C ABI, layout or allocator-parity promise. The
 [compatibility status](#compatibility-status) records supported
 families, safety differences and intentional exclusions.
@@ -561,26 +561,34 @@ and exports no C ABI. This status describes the 0.2.0 scope.
 `osmocore-rs` is an idiomatic Rust implementation of selected libosmocore
 behavior, not a line-by-line translation of its C source.
 
-1. **Recorded outputs define behavior.** Direct-call C harnesses in the separate
-   `gsmtap-rs` project call public libosmocore APIs from an unmodified local
-   checkout and record return values, buffer contents, deadlines and callback
-   traces. Thousands of these observations, committed under
-   `osmocore-rs/tests/compatibility/vectors/`, specify what each Rust API must
-   reproduce. Rust never generates expected results.
-2. **The C source is consulted to understand behavior.** Upstream source,
+1. **Correct behavior is the goal.** The 3GPP specifications and libosmocore's
+   documented API contracts are the requirements. libosmocore's results are the
+   baseline wherever they meet them. Where C has a bug, Rust doesn't reproduce
+   it, in the preferred API or in `compat::`: the bug is documented and Rust
+   follows the specification or the contract.
+2. **Recorded outputs are the baseline.** Direct-call C harnesses in the
+   separate `gsmtap-rs` project call public libosmocore APIs from an unmodified
+   local checkout and record return values, buffer contents, deadlines and
+   callback traces. Thousands of these observations are committed under
+   `osmocore-rs/tests/compatibility/vectors/`. The records always show what C
+   did; where C is wrong, the test expects the value the specification or the
+   contract gives instead. Rust never generates expected results.
+3. **The C source is consulted to understand behavior.** Upstream source,
    headers and tests were read to explain observed results, find boundary cases
    worth recording, and decide which behavior can and should carry over to Rust.
    Process-global state, talloc ownership, raw pointers and undefined behavior,
    for example, do not.
-3. **Logic is designed for Rust.** Implementations use owned types, checked
+4. **Logic is designed for Rust.** Implementations use owned types, checked
    handles, typed errors and explicit clocks, and are verified against the
    recorded observations. Upstream C code and comments are not copied into the
    crate. Exact values are reproduced only where compatibility requires them,
    such as protocol constants and identifier character sets; lookup tables such
    as CRC tables are generated from their defining parameters.
 
-Where Rust emulates C behavior, the subsystem guides document the contract;
-where it deliberately differs, they record the Rust safety difference.
+`compat::<subsystem>` adapters keep C's non-bug contracts, such as integer
+status codes, output buffers and sentinels, and follow upstream fixes. Where
+Rust emulates C behavior, the subsystem guides document the contract; where it
+deliberately differs, they record the C bug or the Rust safety difference.
 
 ### Supported families
 

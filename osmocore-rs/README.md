@@ -18,8 +18,10 @@ The Cargo package is `osmocore-rs`; Rust imports use `osmocore_rs`.
 
 ## Compatibility
 
-Behavior is defined by thousands of recorded outputs from direct calls into
-Osmocom/libosmocore. The C source was consulted to understand that behavior and
+Behavior follows the 3GPP specifications and libosmocore's documented API
+contracts. Thousands of recorded outputs from direct calls into
+Osmocom/libosmocore are the baseline; where C has a bug, it is documented and
+not reproduced. The C source was consulted to understand recorded behavior and
 decide what carries over to Rust; the implementation is idiomatic Rust verified
 against those observations, not translated C. See the [development approach](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/README.md#development-approach).
 Each subsystem documents its supported contracts, buffer mutations and
