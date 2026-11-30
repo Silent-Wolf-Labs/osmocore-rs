@@ -3,9 +3,13 @@
 ## Purpose and locations
 
 This project builds idiomatic Rust implementations of selected libosmocore APIs.
-Recorded outputs from the C library define the behavior; the C source is
-consulted to understand that behavior and decide what carries over to Rust.
-See the development approach in `docs/README.md`.
+The goal is correct behavior: the 3GPP specifications and libosmocore's
+documented API contracts are the requirements. Recorded outputs from the C
+library are the baseline wherever C meets them. Where C has a bug, Rust does
+not reproduce it, not even in `compat::`; the bug is documented and Rust follows
+the specification or the documented contract. The C source is consulted to
+understand recorded behavior and decide what carries over to Rust. See the
+development approach in `docs/README.md`.
 
 Project identity: `osmocore-rs`, hosted at
 `git@github.com:Silent-Wolf-Labs/osmocore-rs.git`. The Cargo package is
@@ -64,17 +68,23 @@ to make a Rust test pass.
    as the conversion progresses. Add or update cases for the APIs and behavior
    being converted, including meaningful boundary and error cases. Update its
    fixture validation and regeneration documentation where applicable.
-3. Generate expected results from C only. Record and verify the reference
+3. Generate C observations from C only. Record and verify the reference
    revision and source hashes according to the harness instructions. Review
    fixture diffs; explain changed behavior or bytes before accepting them.
-   Never generate expected C results from the Rust implementation.
+   Never generate expected results from the Rust implementation.
 4. Consult the local C implementation, headers and C tests to understand the
    recorded return values, output bytes, buffer mutations and error behavior,
    find boundary cases to add to the harness, and decide what carries over to
-   Rust. Do not copy C code, comments or data tables into the crate; reproduce
-   exact values only where compatibility requires them.
-5. Implement idiomatic Rust and test it against the committed C observations.
-   Cover caller-visible buffer changes as well as return values. Document any
+   Rust. Check results against the specification and the documented contract.
+   When C is wrong, record the bug and its evidence in the subsystem README's
+   C-versus-Rust table, take the expected value from the specification or the
+   contract (never from Rust), and implement the correct behavior. `compat::`
+   keeps C's non-bug contracts, such as status codes and buffer semantics, and
+   follows upstream fixes. Do not copy C code, comments or data tables into the
+   crate; reproduce exact values only where compatibility requires them.
+5. Implement idiomatic Rust and test it against the committed C observations,
+   with the documented corrections where C is wrong. Cover caller-visible
+   buffer changes as well as return values. Document any
    deliberate Rust safety differences for calls that would be unsafe in C.
 6. Keep shared fixtures consistent between both repositories. Conversion
    records such as BCD and hexparse belong in their dedicated fixture locations

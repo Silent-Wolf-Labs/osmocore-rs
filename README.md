@@ -3,8 +3,10 @@
 Rust-native telecom and core primitives with owned buffers, explicit clocks,
 checked handles and typed errors. The project provides selected libosmocore
 contracts through Rust APIs with explicit ownership and documented safety rules.
-Behavior is defined by recorded libosmocore outputs and implemented as idiomatic
-Rust rather than translated C; see the [development approach](docs/README.md#development-approach).
+Behavior follows the 3GPP specifications and libosmocore's documented contracts,
+with recorded libosmocore outputs as the baseline and known C bugs documented
+rather than reproduced. It is implemented as idiomatic Rust rather than
+translated C; see the [development approach](docs/README.md#development-approach).
 
 The crate lives in [osmocore-rs/](osmocore-rs). Its Cargo package is
 `osmocore-rs`; Rust imports use `osmocore_rs`. The current release is `0.2.0`.
