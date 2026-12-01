@@ -62,6 +62,10 @@
   mapping on their own. Results match libosmocore.
 - `codec`, for libosmocodec's `src/codec`, with the FR and EFR frame sizes and bit
   orders.
+- RACH and SCH channel coding in `coding::gsm0503`: `rach_encode` and `rach_decode` for
+  the 8-bit and 11-bit access bursts with the cell's `Bsic`, and `sch_encode` and
+  `sch_decode`. Results match libosmocore, except that an RA or BSIC too large for its
+  field is rejected where C would use its low bits.
 
 ### Changed
 
