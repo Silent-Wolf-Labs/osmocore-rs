@@ -4,10 +4,13 @@
 mod gsm0503_codes_fixture;
 #[path = "../support/gsm0503_fixture.rs"]
 mod gsm0503_fixture;
+#[path = "../support/gsm0503_rach_sch_fixture.rs"]
+mod gsm0503_rach_sch_fixture;
 #[path = "../support/gsm0503_tch_fr_fixture.rs"]
 mod gsm0503_tch_fr_fixture;
 
 mod codes;
+mod rach_sch;
 mod tch_fr;
 
 mod reference_vectors;

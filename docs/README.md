@@ -33,7 +33,7 @@ modules grouped in the diagram are families, not a dependency chain.
 | Area | Design and contracts |
 | --- | --- |
 | Encoding and coding | Slice-based conversions, CRC, PRBS and [convolutional coding](#convolutional-coding) |
-| GSM helpers | GSM 05.02 frame arithmetic, burst sizes, block mapping, hopping and paging groups; GSM 05.03 xCCH block coding; bands, ARFCNs, power levels, GSM time, TLLIs and RACH parameters; TLV parsing, encoding and protocol validation |
+| GSM helpers | GSM 05.02 frame arithmetic, burst sizes, block mapping, hopping and paging groups; GSM 05.03 xCCH, TCH/F speech, FACCH/F, RACH and SCH channel coding; bands, ARFCNs, power levels, GSM time, TLLIs and RACH parameters; TLV parsing, encoding and protocol validation |
 | Messages | Owned Msgb storage, primitive metadata and [GSMTAP encoding/delivery](#gsmtap-encoding-and-runtime-delivery) |
 | Components | Explicit clocks/schedulers, [FSMs, accounting and rate counters](#timing-fsms-accounting-and-counters) |
 | Socket establishment | Optional [net helpers](#networking-establishment) return owned standard sockets |
@@ -600,7 +600,7 @@ deliberately differs, they record the C bug or the Rust safety difference.
 | Convolutional coding | Checked descriptors, encoder, generic stateful decoder, portable correlation and one-shot dispatch | Bounded descriptor/backend coverage; no NEON or native SIMD implementation parity claim |
 | PRBS | ITU-T O.150 PRBS-7, 9, 11 and 15 and caller-defined sequences | Generators always start from state 1, with no directly seeded C-style state |
 | GSM 05.02 | TDMA frame arithmetic, burst sizes, block starts, CCCH blocks, hopping and paging groups | Hopping takes a frame number, not `gsm_time`; preferred API rejects inputs C mishandles, and `compat::gsm0502` keeps C's results except where C crashes or reads out of bounds |
-| GSM 05.03 | SACCH, SDCCH and BCCH (xCCH) encoding and soft decoding with bit-error counts | No PDTCH, TCH, AMR or RACH; soft bits are compared with C only from -127 to 127 |
+| GSM 05.03 | Encoding and soft decoding with bit-error counts for SACCH, SDCCH and BCCH (xCCH), TCH/F speech (FR and EFR) and FACCH/F, 8-bit and 11-bit RACH, and SCH; all 45 convolutional codes and the parity CRCs | No TCH/H, PDTCH, AMR or CSD yet; RACH rejects an RA or BSIC that C would truncate; soft bits are compared with C only from -127 to 127 |
 | GSM utilities | Bands, ARFCNs and frequencies, power levels, RxLev, GSM time, reduced frame numbers, TLLIs, classmark A5 support, RACH parameters and SMS and USSD 7-bit coding | Greek letters and the euro sign aren't supported and some accented letters don't round-trip, as in C; preferred API rejects out-of-range frames, T1, T2 and T3, and 7-bit inputs C would read past, and `compat::gsm_utils` keeps C's results except where C aborts, overflows or goes out of bounds |
 | IP addresses as text | An address as text with a port, converted to and from addresses as C on glibc does | The preferred API takes its family from the text, rejects text C would keep with an error and compares by text; `compat::sockaddr_str` keeps C's struct, results, partial writes and comparison |
 | String ringbuffers | A ring of recent strings with C's length limit | The preferred API takes the number of strings to hold and returns nothing past the newest; `compat::strrb` keeps C's size, slots and index results except where C crashes |

@@ -43,7 +43,7 @@ contents where those are part of the API contract.
 | `public_api` | Cross-subsystem public API contracts and compatibility distinctions |
 | `utilities` | Base64, BCD, bit packing, bitvec, hex parsing, PRBS, primitive metadata and CRC |
 | `gsm0502` | GSM 05.02 frame arithmetic, block mapping, hopping and paging groups |
-| `gsm0503` | GSM 05.03 xCCH code tables, interleaving, burst mapping, encoding and decoding |
+| `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, FACCH/F, RACH and SCH interleaving, burst mapping, encoding and decoding |
 | `a5` | A5/0 to A5/4 cipher streams and frame counts |
 | `kasumi` | KASUMI subkeys and blocks, the KGCORE keystream and count-based A5/3 and A5/4 |
 | `gea` | GEA3 and GEA4 keystreams, UI and I frame inputs, algorithm names, key lengths and C's results |
@@ -1104,6 +1104,19 @@ counts. Regenerate it from `gsmtap-rs` with `reference/gsm0503/run_xcch_vector.s
 
 The fixture has no -128 soft bits, because that value is outside the documented
 range and the C backends disagree on it. A direct test checks that Rust accepts it.
+
+## GSM 05.03 RACH and SCH observations
+
+`gsm0503/rach_sch_vectors.ndjson` records direct `libosmocoding` calls to
+`gsm0503_rach_ext_encode`, `gsm0503_rach_decode_ber`, `gsm0503_rach_ext_decode_ber`,
+`gsm0503_sch_encode` and `gsm0503_sch_decode`. It replays upstream's `test_rach`,
+`test_rach_ext` and `test_sch` and the six 11-bit bursts in `coding_test.c`, then adds
+every BSIC, RA and BSIC values too large for their fields, every SCH bit, and decodes
+with bit flips, erasures, noise, a wrong BSIC, the other format and no signal.
+`gsm0503/rach_sch.rs` compares every record with the preferred API. Records with an RA
+or BSIC C truncates check that Rust rejects them, and SCH decodes compare only the 25
+information bits of C's destination, whose other bits C leaves unwritten. Regenerate it
+from `gsmtap-rs` with `reference/gsm0503/run_rach_sch_vector.sh`.
 
 ## TLV observations
 

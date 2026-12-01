@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! xCCH and TCH/F block coding, and the GSM 05.03 convolutional codes on their own.
+//! xCCH, TCH/F, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use osmocore_rs::base::conv;
 use osmocore_rs::coding::gsm0503::{
-    FrBitOrder, Gsm0503Code, TCH_FR_BURSTS_BITS, TchFrCodec, TchFrFrame, XCCH_L2_BYTES,
-    tch_fr_decode, tch_fr_encode, xcch_decode, xcch_encode,
+    Bsic, FrBitOrder, Gsm0503Code, RachFormat, TCH_FR_BURSTS_BITS, TchFrCodec, TchFrFrame,
+    XCCH_L2_BYTES, rach_decode, rach_encode, sch_decode, sch_encode, tch_fr_decode, tch_fr_encode,
+    xcch_decode, xcch_encode,
 };
 use std::hint::black_box;
 
@@ -110,5 +111,49 @@ fn tch_fr(c: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, xcch, tch_fr, codes);
+/// Soft bits for a burst, with every 9th one wrong.
+fn soften<const N: usize>(burst: [u8; N]) -> ([i8; N], [i8; N]) {
+    let clean = burst.map(|bit| if bit == 0 { 127i8 } else { -127 });
+    let mut noisy = clean;
+    for soft in noisy.iter_mut().step_by(9) {
+        *soft = -*soft;
+    }
+    (clean, noisy)
+}
+
+fn rach_sch(c: &mut Criterion) {
+    let bsic = Bsic::new(0x1a).unwrap();
+    for (name, format, ra) in [
+        ("rach8", RachFormat::Bits8, 0x5a),
+        ("rach11", RachFormat::Bits11, 0x5a5),
+    ] {
+        let (clean, noisy) = soften(rach_encode(ra, format, bsic).unwrap());
+        assert_eq!(rach_decode(&clean, format, bsic).ra, Some(ra));
+        assert_eq!(rach_decode(&noisy, format, bsic).ra, Some(ra));
+
+        let mut group = c.benchmark_group(format!("gsm0503/{name}"));
+        group.bench_function("encode", |b| {
+            b.iter(|| rach_encode(black_box(ra), format, bsic))
+        });
+        group.bench_function("decode_clean", |b| {
+            b.iter(|| rach_decode(black_box(&clean), format, bsic))
+        });
+        group.bench_function("decode_noisy", |b| {
+            b.iter(|| rach_decode(black_box(&noisy), format, bsic))
+        });
+        group.finish();
+    }
+
+    let info = [0xa3, 0xaf, 0x5f, 0x01];
+    let (clean, noisy) = soften(sch_encode(&info));
+    assert_eq!(sch_decode(&clean), Some(info));
+    assert_eq!(sch_decode(&noisy), Some(info));
+    let mut group = c.benchmark_group("gsm0503/sch");
+    group.bench_function("encode", |b| b.iter(|| sch_encode(black_box(&info))));
+    group.bench_function("decode_clean", |b| b.iter(|| sch_decode(black_box(&clean))));
+    group.bench_function("decode_noisy", |b| b.iter(|| sch_decode(black_box(&noisy))));
+    group.finish();
+}
+
+criterion_group!(benches, xcch, tch_fr, rach_sch, codes);
 criterion_main!(benches);

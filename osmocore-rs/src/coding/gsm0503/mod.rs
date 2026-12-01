@@ -18,6 +18,9 @@
 //! [`tch_fr_encode`] codes an FR or EFR speech frame, or a stolen FACCH frame, into
 //! half of eight bursts, and [`tch_fr_decode`] decodes it again.
 //!
+//! [`rach_encode`] and [`rach_decode`] code the 8-bit and 11-bit access bursts with the
+//! cell's [`Bsic`], and [`sch_encode`] and [`sch_decode`] the synchronisation burst.
+//!
 //! [`Gsm0503Code`] gives every convolutional code the channels use, and the `*_CRC*`
 //! constants their parity codes.
 //!
@@ -34,6 +37,8 @@ mod coding;
 mod interleaving;
 mod mapping;
 mod parity;
+mod rach;
+mod sch;
 mod tables;
 mod tch_fr;
 
@@ -50,6 +55,8 @@ pub use parity::{
     AMR_CRC6, AMR_CRC14, CS234_CRC16, FIRE_CRC40, MCS_CRC8_HDR, MCS_CRC12, RACH_CRC6, SCH_CRC10,
     TCH_EFR_CRC8, TCH_FR_CRC3,
 };
+pub use rach::{Bsic, RACH_BURST_BITS, RachDecoded, RachFormat, rach_decode, rach_encode};
+pub use sch::{SCH_BURST_BITS, SCH_INFO_BITS, SCH_INFO_BYTES, sch_decode, sch_encode};
 pub use tch_fr::{
     FrBitOrder, TCH_BURST_BITS, TCH_BURST_DATA_BITS, TCH_FR_BURSTS_BITS, TCH_FR_CODED_BITS,
     TCH_FR_INTERLEAVED_BITS, TchFrCodec, TchFrDecoded, TchFrFrame, tch_fr_decode, tch_fr_encode,
