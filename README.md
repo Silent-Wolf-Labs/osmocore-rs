@@ -50,6 +50,36 @@ assert_eq!(message.data(), &[0x12, 0x34]);
 See the [crate README](osmocore-rs/README.md) for feature-specific usage and the
 [source overview](osmocore-rs/src/README.md) for API and subsystem guides.
 
+## Upstream contributions
+
+Recording libosmocore's results and checking them against the 3GPP specifications has
+found bugs in the C library. Fixes from this work have been merged upstream:
+
+- **TUAK resynchronisation** ([OS#7119](https://osmocom.org/issues/7119)): with a 16-byte
+  K, libosmocore checked AUTS with 32 key bytes and rejected every valid resync.
+  Fixed in [Gerrit 44088](https://gerrit.osmocom.org/c/libosmocore/+/44088).
+- **TUAK tests:** `tuak_test` was built but never run by `make check`.
+  [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092).
+- **Missing exports:** `osmo_sai_name` and its variants were declared but not exported
+  from libosmogsm. [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100).
+- **BCD number encoders** ([OS#7126](https://osmocom.org/issues/7126)): a one-byte stack
+  overflow, reachable from osmo-msc with an over-long calling number.
+  Fixed in [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), with
+  osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150).
+- **NRI limit** ([OS#7146](https://osmocom.org/issues/7146)): a division by zero that
+  crashes osmo-msc on a misconfigured pool.
+  Fixed in [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187).
+
+In review, as part of the same report: osmo-msc and osmo-sgsn ignored the result of the
+NRI limit, so a TMSI could keep random NRI bits instead of a configured NRI. osmo-sgsn
+can't configure NRI ranges yet, so its change keeps the shared code in step
+([osmo-msc Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220),
+[osmo-sgsn Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223)).
+
+Every C bug found so far, reported or not, is tracked in the
+[libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and what Rust
+does instead.
+
 ## Support and documentation
 
 Initial validated platform: Linux x86_64. Rust edition: 2024. Toolchain policy:
@@ -57,6 +87,7 @@ current stable. MSRV: not declared. Compatibility is limited to documented APIs
 and recorded inputs; the crate provides no C ABI or full libosmocore parity.
 
 - [Architecture and compatibility](docs/README.md): design, diagrams and supported boundaries.
+- [libosmocore bug register](docs/libosmocore-bugs.md): C bugs found and their upstream status.
 - [Changelog](CHANGELOG.md): unreleased user-facing changes.
 - [Test guide](osmocore-rs/tests/README.md): fixture evidence and developer checks.
 - [Repository](https://github.com/Silent-Wolf-Labs/osmocore-rs).

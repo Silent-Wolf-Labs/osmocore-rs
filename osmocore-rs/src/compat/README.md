@@ -17,25 +17,25 @@ C library and export no C ABI.
 | [a5.rs](a5.rs) | Cipher numbers as integers, -95 and -22 results, an optional key of any length, optional output directions | [a5](../gsm/a5.rs) |
 | [auth.rs](auth.rs) | C's subscriber and vector structs, integer algorithms and results, SQN changes on a failed resync, names for unknown values | [auth](../gsm/auth/mod.rs), [milenage](../gsm/milenage.rs), [tuak](../gsm/tuak.rs) |
 | [kdf.rs](kdf.rs) | C's argument order and output buffers, SQN and AK apart, any NAS algorithm type byte (`auth` feature) | [kdf](../gsm/kdf.rs) |
-| [gsm23003.rs](gsm23003.rs) | C's identity structs with any 16-bit MCC and MNC, NUL-ended and NULL text, -22 and -1 results, `snprintf` truncation and the domain parsers' `sscanf` matching | [gsm23003](../gsm/gsm23003.rs) |
-| [gsm23236.rs](gsm23236.rs) | C's `int16_t` NRIs and ranges, -1, 1, -2, 2 and -3 results, bit lengths of 0 and past 15, truncating TMSI writes, the overlap rule for invalid ranges, list text without commas, the VTY's `strtoll` parsing and messages, and -1 where C divides by zero | [gsm23236](../gsm/gsm23236.rs) |
-| [gsm48_ie.rs](gsm48_ie.rs) | C's output buffers, `max_len` that bounds the length byte, the length byte modulo 256, partial writes before -22, NUL fillers mid-number, -5, -22 and -28 results | [gsm48_ie](../gsm/gsm48_ie.rs) |
-| [gsm48.rs](gsm48.rs) | C's legacy `gprs_ra_id` and Mobile Identity struct with its union, packed structs as byte arrays, hex digits, unchecked legacy functions, -5, -22, -28, -74 and -95 results and `strncmp` byte differences | [gsm48](../gsm/gsm48.rs) |
+| [gsm23003.rs](gsm23003.rs) | C's identity structs with any 16-bit MCC and MNC, NUL-ended and NULL text, -22 and -1 results, `snprintf` truncation, and the domain parsers' results where `sscanf` fails | [gsm23003](../gsm/gsm23003.rs) |
+| [gsm23236.rs](gsm23236.rs) | C's `int16_t` NRIs and ranges, -1, 1, -2, 2 and -3 results, bit lengths of 0 and past 15, truncating TMSI writes, the VTY's `strtoll` parsing and messages, and -1 where C divides by zero | [gsm23236](../gsm/gsm23236.rs) |
+| [gsm48_ie.rs](gsm48_ie.rs) | C's output buffers, `max_len` as the buffer size (upstream's fix for OS#7126), partial writes before -22, NUL fillers mid-number, -5, -22 and -28 results | [gsm48_ie](../gsm/gsm48_ie.rs) |
+| [gsm48.rs](gsm48.rs) | C's legacy `gprs_ra_id` and Mobile Identity struct with its union, packed structs as byte arrays, hex digits, unchecked legacy functions, -5, -22, -28, -74 and -95 results | [gsm48](../gsm/gsm48.rs) |
 | [base64.rs](base64.rs) | Integer statuses, output lengths, termination and nullable size probes | [base64](../base/base64.rs) |
 | [bcd.rs](bcd.rs) | Signed lengths, terminated inputs/outputs and buffer mutation | [bcd](../base/bcd.rs) |
 | [bitvec.rs](bitvec.rs) | Cursor, buffer, sentinel and partial-progress operations | [bitvec](../base/bitvec/mod.rs) |
 | [conv.rs](conv.rs) | Signed lengths, low-level encode/scan contracts and read-only decoder inspection | [convolutional coding](../base/conv/README.md) |
 | [crc.rs](crc.rs) | Signed bit counts, check/set statuses and generated CRC table metadata | [crc](../base/crc.rs) |
 | [fsm.rs](fsm.rs) | Integer error mapping, names and identifier-formatting adapters | [FSMs](../base/fsm/README.md) |
-| [gea.rs](gea.rs) | Integer algorithms and directions, -34 and -22 results, C's 1,523-byte limit, names for C's table, wrapping SAPI arithmetic | [gea](../gsm/gea.rs) |
+| [gea.rs](gea.rs) | Integer algorithms and directions, -34 and -22 results, C's 1,523-byte limit, names for C's table, 32-bit SAPI arithmetic | [gea](../gsm/gea.rs) |
 | [gsm0502.rs](gsm0502.rs) | Integer comparison, input-returning remap, negative CCCH codes and wrapping paging values | [gsm0502](../gsm/gsm0502.rs) |
 | [gsm0503.rs](gsm0503.rs) | Integer status and output parameters for xCCH coding | [gsm0503](../coding/gsm0503/mod.rs) |
 | [gsm_utils.rs](gsm_utils.rs) | Integer band and type values, -22 and 0xffff error results, `gsm_time` fields that can disagree, bounded and NUL-terminated 7-bit buffers, wrapped header lengths | [gsm_utils](../gsm/gsm_utils/mod.rs) |
-| [kasumi.rs](kasumi.rs) | Eight separate subkey arrays, KGCORE's length in bits, whole-byte bearer and direction inputs | [kasumi](../gsm/kasumi/mod.rs) |
+| [kasumi.rs](kasumi.rs) | Eight separate subkey arrays, KGCORE's length in bits, byte bearer and direction inputs | [kasumi](../gsm/kasumi/mod.rs) |
 | [sockaddr_str.rs](sockaddr_str.rs) | C's struct with any family, errno results, writes made before a failure, glibc's address text, Linux socket address layouts, comparison that falls back to text | [sockaddr_str](../base/sockaddr_str.rs) |
 | [strrb.rs](strrb.rs) | C's size with one unused slot, 16-bit sizes, slot checks, indexes past the newest string, text up to a NUL | [strrb](../base/strrb.rs) |
 | [use_count.rs](use_count.rs) | Integer results, a callback after each change, optional counters, bounded text buffers | [use_count](../base/use_count.rs) |
-| [tlv.rs](tlv.rs) | Integer status, partly written parse outputs, truncated and out-of-range lengths, C's merge and copy results | [tlv](../gsm/tlv/mod.rs) |
+| [tlv.rs](tlv.rs) | Integer status, partly written parse outputs, elements kept before a failed encode | [tlv](../gsm/tlv/mod.rs) |
 | [gsmtap.rs](gsmtap.rs) | Positional packet constructors returning owned wire bytes | [GSMTAP](../base/gsmtap/README.md) |
 | [msgb.rs](msgb.rs) | Buffer/layer operations, comparisons, queues and bounded formatting | [message buffers](../base/msgb/README.md) |
 | [prim.rs](prim.rs) | Initialization, event-map sentinel and lookup contracts | [primitive metadata](../base/prim.rs) |

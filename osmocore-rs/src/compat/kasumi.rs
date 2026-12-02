@@ -63,12 +63,12 @@ pub fn _kasumi_key_expand(
 /// Writes `cl` bits of KGCORE's keystream to `co`, rounded up to whole bytes, and leaves
 /// the rest of `co` alone. The last byte holds keystream bits past `cl` too, as in C.
 ///
-/// Takes CB and CD whole: a bearer past 5 bits or a direction past 1 bit overlaps the
-/// fields above it, as in C.
-///
 /// # Panics
 ///
-/// If `co` is shorter than `cl` bits, where C writes past it.
+/// If `co` is shorter than `cl` bits, where C writes past it, or if CB is past 31 or CD
+/// past 1. TS 55.216 gives the bearer 5 bits and the direction 1, and C shifts larger
+/// values into the fields above them, giving the keystream of another input (LB-009 in
+/// `docs/libosmocore-bugs.md`).
 #[allow(non_snake_case)]
 pub fn _kasumi_kgcore(
     CA: u8,
@@ -79,6 +79,8 @@ pub fn _kasumi_kgcore(
     co: &mut [u8],
     cl: u16,
 ) {
+    assert!(cb < 32, "KGCORE bearer {cb} is past 5 bits");
+    assert!(cd < 2, "KGCORE direction {cd} is past 1 bit");
     let bytes = usize::from(cl).div_ceil(8);
     assert!(co.len() >= bytes, "KGCORE output is shorter than {cl} bits");
     kgcore_register(ck, register(CA, cb, cc, cd), &mut co[..bytes]);

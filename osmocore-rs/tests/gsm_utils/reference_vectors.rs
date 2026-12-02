@@ -184,9 +184,19 @@ fn frequency_results_match_c() {
     });
 }
 
+/// C's `osmo_dump_gsmtime` text with its last field as the frame number modulo 52, the
+/// place in a 52-multiframe. C prints the frame number's low byte modulo 52 there (LB-029),
+/// and the record's text must show that.
+fn documented_time_text(c_text: &str, frame: u32) -> String {
+    let (start, last) = c_text.rsplit_once('/').unwrap();
+    assert_eq!(last, format!("{:02}", (frame as u8) % 52), "{c_text}");
+    format!("{start}/{:02}", frame % 52)
+}
+
 #[test]
 fn gsm_time_from_a_frame_matches_c() {
     for_each!(Record::Time { frame, t1, t2, t3, tc, rfn, back, text } => {
+        let text = documented_time_text(&text, frame);
         let fields = compat::gsm_fn2gsmtime(frame);
         assert_eq!(
             fields,
@@ -217,6 +227,7 @@ fn gsm_time_from_a_frame_matches_c() {
 #[test]
 fn gsm_time_from_fields_matches_c() {
     for_each!(Record::TimeFields { input_frame, t1, t2, t3, frame, text } => {
+        let text = documented_time_text(&text, input_frame);
         // The conversion ignores these two fields and the dump ignores `tc`.
         let fields = compat::GsmTimeFields { frame: input_frame, t1, t2, t3, tc: 7 };
         assert_eq!(compat::gsm_gsmtime2fn(&fields), frame, "{t1} {t2} {t3}");

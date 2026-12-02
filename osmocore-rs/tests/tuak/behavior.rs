@@ -76,30 +76,50 @@ mod with_auth {
     }
 
     #[test]
-    fn compat_resync_passes_with_auts_from_the_whole_key_buffer() {
-        // The C behaviour the preferred API leaves out: for a 16-byte K, compat checks
-        // AUTS with all 32 bytes of the buffer.
+    fn compat_resync_checks_auts_with_k_as_long_as_k_len_says() {
+        // C before 99541457 checked AUTS with all 32 bytes of the buffer (LB-001).
         let mut key = [0; 32];
         key[..16].fill(8);
         key[16..].fill(9);
         let topc = [10; 32];
-        let auts = Tuak::new(&K::new(&key).unwrap(), &topc).auts(&[11; 16], &[0, 0, 0, 0, 0, 40]);
-        let mut aud = OsmoSubAuthData2 {
-            auth_type: compat::OSMO_AUTH_TYPE_UMTS,
-            algo: compat::OSMO_AUTH_ALG_TUAK,
-            ..OsmoSubAuthData2::default()
+        let sqn = [0, 0, 0, 0, 0, 40];
+        let auts_for = |k: &[u8]| Tuak::new(&K::new(k).unwrap(), &topc).auts(&[11; 16], &sqn);
+        let aud = || {
+            let mut aud = OsmoSubAuthData2 {
+                auth_type: compat::OSMO_AUTH_TYPE_UMTS,
+                algo: compat::OSMO_AUTH_ALG_TUAK,
+                ..OsmoSubAuthData2::default()
+            };
+            aud.umts.k = key;
+            aud.umts.k_len = 16;
+            aud.umts.opc = topc;
+            aud.umts.opc_len = 32;
+            aud
         };
-        aud.umts.k = key;
-        aud.umts.k_len = 16;
-        aud.umts.opc = topc;
-        aud.umts.opc_len = 32;
         let mut vec = OsmoAuthVector {
             res_len: 8,
             ..OsmoAuthVector::default()
         };
-        let rc = compat::osmo_auth_gen_vec_auts2(&mut vec, &mut aud, &auts, &[11; 16], &[12; 16]);
+        let mut from_k = aud();
+        let rc = compat::osmo_auth_gen_vec_auts2(
+            &mut vec,
+            &mut from_k,
+            &auts_for(&key[..16]),
+            &[11; 16],
+            &[12; 16],
+        );
         assert_eq!(rc, 0);
-        assert_eq!((aud.umts.sqn_ms, aud.umts.sqn), (40, 41));
+        assert_eq!((from_k.umts.sqn_ms, from_k.umts.sqn), (40, 41));
+        let mut from_buffer = aud();
+        let rc = compat::osmo_auth_gen_vec_auts2(
+            &mut vec,
+            &mut from_buffer,
+            &auts_for(&key),
+            &[11; 16],
+            &[12; 16],
+        );
+        assert_eq!(rc, -1);
+        assert_eq!(from_buffer, aud());
     }
 }
 

@@ -500,12 +500,46 @@ fn domain_names_match_c() {
 
 #[test]
 fn domain_parsing_matches_c() {
-    let mut accepted_by_both = 0;
+    let (mut accepted_by_both, mut corrected) = (0, 0);
     for body in bodies() {
         let Body::Parse { input, rc, out } = body else {
             continue;
         };
-        match out {
+        // Whether the text is the name TS 23.003 section 19 defines for the values C read:
+        // the generators' text, checked against C's in `domain_names_match_c`, with hex
+        // digits of either case.
+        let text = std::str::from_utf8(&input).unwrap();
+        let canonical = match &out {
+            Parsed::Home(expected) => (rc == 0 && in_range(expected))
+                .then(|| plmn(expected).unwrap().home_network_domain()),
+            Parsed::Mme(expected) => (rc == 0 && in_range(&expected.plmn))
+                .then(|| gummei(expected).unwrap().mme_domain()),
+        };
+        let is_name = canonical.as_deref() == Some(text.to_ascii_lowercase().as_str());
+        // C documents parsing that name, but its `sscanf` also takes other text (LB-015).
+        // For that text, -22 with the output cleared, as C's own failures start from.
+        let (rc, out) = if rc == 0 && !is_name {
+            corrected += 1;
+            let plmn = fixture::Plmn {
+                mcc: 0,
+                mnc: 0,
+                mnc_3_digits: false,
+            };
+            let cleared = match out {
+                Parsed::Home(_) => Parsed::Home(plmn),
+                Parsed::Mme(_) => Parsed::Mme(fixture::Gummei {
+                    plmn,
+                    mme: fixture::MmeId {
+                        group_id: 0,
+                        code: 0,
+                    },
+                }),
+            };
+            (-22, cleared)
+        } else {
+            (rc, out)
+        };
+        match &out {
             Parsed::Home(expected) => {
                 let mut got = OsmoPlmnId {
                     mcc: 1,
@@ -513,35 +547,25 @@ fn domain_parsing_matches_c() {
                     mnc_3_digits: true,
                 };
                 assert_eq!(osmo_parse_home_network_domain(&mut got, &input), rc);
-                assert_eq!(got, c_plmn(&expected), "{input:?}");
+                assert_eq!(got, c_plmn(expected), "{input:?}");
             }
             Parsed::Mme(expected) => {
                 let mut got = OsmoGummei::default();
                 got.mme.code = 7;
                 assert_eq!(osmo_parse_mme_domain(&mut got, &input), rc);
-                assert_eq!(got, c_gummei(&expected), "{input:?}");
+                assert_eq!(got, c_gummei(expected), "{input:?}");
             }
         }
 
-        // The preferred parsers take a domain only in the form the generators write, with
-        // hex digits of either case, and then agree with C.
-        let text = std::str::from_utf8(&input).unwrap();
-        let (preferred, canonical) = match out {
-            Parsed::Home(expected) => (
-                Plmn::from_home_network_domain(text).map(|p| p.to_string()),
-                (rc == 0 && in_range(&expected))
-                    .then(|| plmn(&expected).unwrap().home_network_domain()),
-            ),
-            Parsed::Mme(expected) => (
-                Gummei::from_mme_domain(text).map(|g| g.to_string()),
-                (rc == 0 && in_range(&expected.plmn))
-                    .then(|| gummei(&expected).unwrap().mme_domain()),
-            ),
+        // The preferred parsers take the same names, and then agree with C.
+        let preferred = match &out {
+            Parsed::Home(_) => Plmn::from_home_network_domain(text).map(|p| p.to_string()),
+            Parsed::Mme(_) => Gummei::from_mme_domain(text).map(|g| g.to_string()),
         };
-        if canonical.as_deref() == Some(text.to_ascii_lowercase().as_str()) {
-            let name = match out {
-                Parsed::Home(p) => osmo_plmn_name(&c_plmn(&p)),
-                Parsed::Mme(g) => osmo_gummei_name(&c_gummei(&g)),
+        if is_name {
+            let name = match &out {
+                Parsed::Home(p) => osmo_plmn_name(&c_plmn(p)),
+                Parsed::Mme(g) => osmo_gummei_name(&c_gummei(g)),
             };
             assert_eq!(preferred, Ok(name), "{text:?}");
             accepted_by_both += 1;
@@ -550,6 +574,7 @@ fn domain_parsing_matches_c() {
         }
     }
     assert!(accepted_by_both > 0);
+    assert!(corrected > 0);
 }
 
 #[test]

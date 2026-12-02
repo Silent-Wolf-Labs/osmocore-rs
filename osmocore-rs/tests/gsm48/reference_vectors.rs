@@ -575,9 +575,11 @@ fn mobile_identity_encoding_and_text_match_c() {
             }
             Body::MiCmp { a, b, rc } => {
                 let (ca, cb) = (c_mi(&a), c_mi(&b));
+                // C documents -1, 0 or 1, but returns `strncmp`'s byte difference for
+                // digits (LB-018). Its sign is the documented result.
                 assert_eq!(
                     osmo_mobile_identity_cmp(ca.as_ref(), cb.as_ref()),
-                    rc,
+                    rc.signum(),
                     "{a:?} {b:?}"
                 );
                 if let (Some(pa), Some(pb)) = (

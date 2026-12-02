@@ -51,7 +51,7 @@
   keeps a node's NRI ranges as libosmocore's list does, and `limit_tmsi` gives a TMSI one
   of its NRIs. Where no NRI of the list fits the bit length, `limit` returns `None`, and
   the list's text has the commas libosmocore's leaves out. Also `compat::gsm23236` with
-  C's functions, its VTY parsers and its text.
+  C's functions and VTY parsers.
 - `coding::gsm0503::Gsm0503Code`: all 45 convolutional codes of GSM 05.03, for TCH,
   CSD, RACH, SCH, GPRS, AMR and EGPRS, as `base::conv` codes that encode and decode as
   libosmocore's do. Also the parity codes `CS234_CRC16`, `MCS_CRC8_HDR`, `MCS_CRC12`,
@@ -71,6 +71,18 @@
 
 - `compat::a5::osmo_a5` takes its key as `Option<&[u8]>`, so it can take A5/4's 16
   bytes. It returns -22 for a key shorter than the cipher reads.
+- `compat::` no longer reproduces libosmocore bugs. Each is recorded in the new
+  libosmocore bug register, `docs/libosmocore-bugs.md`, with its evidence and upstream
+  status. For modules released in 0.2.0:
+  - `compat::tlv`: `tlv_encode_one` returns `ValueTooLong` for a length its field can't
+    hold, and the Tvlv and GAN writers reject lengths and GAN tags from `0x8000`, where
+    C truncates them or writes what parses back as something else.
+    `osmo_tlvp_merge` keeps each merged length, and `osmo_tlvp_copy` returns a full
+    `TlvParsed` copy instead of C's lengths with no values.
+  - `compat::gsm_utils::gsm_7bit_decode_n_hdr` decodes no text when the header takes
+    every septet, where C's septet count wraps.
+  - `GsmTime`'s text and `compat::gsm_utils::osmo_dump_gsmtime` end with the frame
+    number modulo 52, where C prints its low byte modulo 52.
 
 ## [0.2.0] - 2026-11-08
 

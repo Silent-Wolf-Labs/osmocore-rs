@@ -107,17 +107,25 @@ fn encoding_matches_c() {
 
 #[test]
 fn compat_decoding_matches_c() {
-    let mut seen = [0; 3];
+    let (mut seen, mut wrapped) = ([0; 3], 0);
     for record in records() {
         if let Record::Decode {
             mode,
+            source,
             input,
             length,
             n,
             text,
-            ..
         } = record
         {
+            // A header past the message leaves no septets to decode. C's septet count wraps
+            // in 8 bits there and decodes on (LB-032).
+            let text = if source == Source::Wrap {
+                wrapped += 1;
+                Vec::new()
+            } else {
+                text
+            };
             // Dropping a <CR> leaves the first terminator one byte further on.
             let written = (text.len() + 2).min(n);
             let (buffer, count) = guarded(n, written, |buffer| match mode {
@@ -140,6 +148,7 @@ fn compat_decoding_matches_c() {
         }
     }
     assert!(seen.iter().all(|&count| count > 0));
+    assert!(wrapped > 0);
 }
 
 #[test]

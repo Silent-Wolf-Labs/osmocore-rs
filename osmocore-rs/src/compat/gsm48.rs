@@ -609,9 +609,11 @@ fn strncmp(a: &[u8], b: &[u8], n: usize) -> i32 {
     0
 }
 
-/// `osmo_mobile_identity_cmp`: NULL first, then by type, then by TMSI as -1, 0 or 1, or by
-/// digits as `strncmp` returns, which glibc gives as the difference of the first differing
-/// bytes. Identities of an unknown type are equal.
+/// `osmo_mobile_identity_cmp`: -1, 0 or 1, as C documents it. NULL comes first, then the
+/// type, then the TMSI or the digits as `strncmp` orders them. Identities of an unknown type
+/// are equal. C at the reference revision returns `strncmp`'s own result for digits, which
+/// glibc gives as the difference of the first differing bytes (LB-018 in
+/// `docs/libosmocore-bugs.md`).
 pub fn osmo_mobile_identity_cmp(
     a: Option<&OsmoMobileIdentity>,
     b: Option<&OsmoMobileIdentity>,
@@ -629,7 +631,7 @@ pub fn osmo_mobile_identity_cmp(
     match a.mi_type {
         GSM_MI_TYPE_TMSI => sign(a.tmsi().cmp(&b.tmsi())),
         _ => match digit_type(a.mi_type) {
-            Some((_, size)) => strncmp(&a.union, &b.union, size),
+            Some((_, size)) => strncmp(&a.union, &b.union, size).signum(),
             None => 0,
         },
     }

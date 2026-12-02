@@ -77,10 +77,13 @@ to make a Rust test pass.
    find boundary cases to add to the harness, and decide what carries over to
    Rust. Check results against the specification and the documented contract.
    When C is wrong, record the bug and its evidence in the subsystem README's
-   C-versus-Rust table, take the expected value from the specification or the
-   contract (never from Rust), and implement the correct behavior. `compat::`
-   keeps C's non-bug contracts, such as status codes and buffer semantics, and
-   follows upstream fixes. Do not copy C code, comments or data tables into the
+   C-versus-Rust table, add it to `docs/libosmocore-bugs.md` with the next
+   `LB-` id, take the expected value from the specification or the contract
+   (never from Rust), and implement the correct behavior. When a bug is
+   reported or fixed upstream, update its register row and, for merged fixes,
+   the README's upstream contributions. `compat::` keeps C's non-bug
+   contracts, such as status codes and buffer semantics, and follows upstream
+   fixes. Do not copy C code, comments or data tables into the
    crate; reproduce exact values only where compatibility requires them.
 5. Implement idiomatic Rust and test it against the committed C observations,
    with the documented corrections where C is wrong. Cover caller-visible

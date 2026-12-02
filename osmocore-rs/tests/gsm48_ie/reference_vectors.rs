@@ -53,20 +53,39 @@ fn fixture_is_well_formed() {
     fixture::check_corruptions(FIXTURE);
 }
 
+/// The result libosmocore's documented contract gives for an encode C recorded: `max_len`
+/// is the size of the output, so the length byte, header and digits must fit in it, or the
+/// call returns -5 and writes nothing. C at the reference revision checked only the length
+/// byte, wrote one byte more and let the length byte wrap (LB-004, fixed upstream in
+/// 9e62fa16). Everything else is C's record.
+fn contract_encode(input: &[u8], h_len: usize, max_len: u8, rc: i32, out: &[u8]) -> (i32, Vec<u8>) {
+    let digits = input.split(|&byte| byte == 0).next().unwrap_or_default();
+    let extent = 1 + h_len + digits.len().div_ceil(2);
+    if extent > usize::from(max_len) {
+        (-5, Vec::new())
+    } else {
+        (rc, out.to_vec())
+    }
+}
+
 #[test]
 fn encoding_matches_c() {
-    let mut checked = 0;
+    let (mut checked, mut corrected) = (0, 0);
     for record in records() {
         let Body::Encode {
             input,
             h_len,
             max_len,
-            rc,
-            out,
+            rc: c_rc,
+            out: c_out,
         } = record.body
         else {
             continue;
         };
+        let (rc, out) = contract_encode(&input, h_len, max_len, c_rc, &c_out);
+        if (rc, &out) != (c_rc, &c_out) {
+            corrected += 1;
+        }
         let mut buf = [GUARD; BUF_SIZE];
         assert_eq!(
             gsm48_encode_bcd_number(&mut buf, max_len, h_len, &input),
@@ -78,26 +97,22 @@ fn encoding_matches_c() {
         let number = std::str::from_utf8(&input)
             .ok()
             .and_then(|text| text.parse::<BcdNumber>().ok());
-        let extent = out.len() - 1;
         match rc {
             -22 => assert!(number.is_none(), "{input:02x?}"),
-            -5 => assert!(number.is_none_or(|n| n.encoded_len(h_len) - 1 > usize::from(max_len))),
+            -5 => assert!(number.is_none_or(|n| n.encoded_len(h_len) > usize::from(max_len))),
             _ => {
                 let number = number.expect("C encoded it");
+                let extent = out.len() - 1;
                 assert_eq!(number.encoded_len(h_len), extent);
                 // C leaves the header alone, so the guard bytes stand in for it.
-                match number.encode(&vec![GUARD; h_len]) {
-                    Ok(lv) => assert_eq!(lv, out[..extent]),
-                    Err(error) => {
-                        assert_eq!(error, BcdNumberError::TooLong);
-                        assert!(extent - 1 > 255);
-                    }
-                }
+                assert_eq!(number.encode(&vec![GUARD; h_len]).unwrap(), out[..extent]);
             }
         }
         checked += 1;
     }
     assert_eq!(checked, fixture::SECTIONS[0].1);
+    // The fixture records the overflow and the wrap, which the contract turns into -5.
+    assert!(corrected > 0);
 }
 
 #[test]

@@ -40,10 +40,11 @@ fn algorithm(algo: i32) -> Option<GprsAlgorithm> {
 /// Writes `len` bytes of keystream to `out` and returns 0.
 ///
 /// Returns -34 for an algorithm number out of range, -22 for GEA0, GEA1 or GEA2, and
-/// then -34 for a block longer than 1,523 bytes. Takes the direction whole: from 2 on it
-/// overlaps the bearer bits, as in C. Returns -22 where C would read or write out of
-/// bounds: for a key shorter than the algorithm's, or an output shorter than `len`. An
-/// error leaves `out` alone.
+/// then -34 for a block longer than 1,523 bytes. Returns -22 for a direction past 1, which
+/// C shifts into the bearer bits, giving the keystream of another input (LB-010 in
+/// `docs/libosmocore-bugs.md`). Returns -22 where C would read or write out of bounds: for
+/// a key shorter than the algorithm's, or an output shorter than `len`. An error leaves
+/// `out` alone.
 pub fn gprs_cipher_run(out: &mut [u8], len: u16, algo: i32, kc: &[u8], iv: u32, dir: u32) -> i32 {
     let Some(algorithm) = algorithm(algo) else {
         return ERANGE;
@@ -53,6 +54,9 @@ pub fn gprs_cipher_run(out: &mut [u8], len: u16, algo: i32, kc: &[u8], iv: u32, 
     }
     if len > GSM0464_CIPH_MAX_BLOCK {
         return ERANGE;
+    }
+    if dir > 1 {
+        return EINVAL;
     }
     let (Some(out), Some(key)) = (
         out.get_mut(..usize::from(len)),
@@ -67,7 +71,6 @@ pub fn gprs_cipher_run(out: &mut [u8], len: u16, algo: i32, kc: &[u8], iv: u32, 
         }
         _ => <[u8; GEA4_KEY_BYTES]>::try_from(key).expect("checked length"),
     };
-    // C passes the direction to KGCORE as a byte.
     kgcore_register(&key, register(GEA_CA, 0, iv, dir as u8), out);
     0
 }
@@ -87,8 +90,9 @@ pub fn gprs_cipher_name(algo: i32) -> Option<&'static str> {
     algorithm(algo).map(GprsAlgorithm::name)
 }
 
-/// The input for an unconfirmed frame. A SAPI from 16 on overflows an `int` in C; here
-/// it wraps.
+/// The input for an unconfirmed frame, `(IOV-UI xor SX) + LFN + OC` in 32 bits, as TS
+/// 44.064 A.2.1 gives it. A SAPI from 16 on overflows an `int` in C (LB-011 in
+/// `docs/libosmocore-bugs.md`); here the arithmetic stays in 32 bits.
 pub fn gprs_cipher_gen_input_ui(iov_ui: u32, sapi: u8, lfn: u32, oc: u32) -> u32 {
     let sx = (1u32 << 27)
         .wrapping_mul(u32::from(sapi))

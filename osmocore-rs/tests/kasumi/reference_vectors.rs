@@ -64,7 +64,7 @@ fn blocks_match_c() {
 
 #[test]
 fn kgcore_matches_c() {
-    let mut preferred = 0;
+    let (mut preferred, mut refused_inputs) = (0, 0);
     for record in records() {
         let Record::Kgcore {
             ca,
@@ -80,6 +80,16 @@ fn kgcore_matches_c() {
             continue;
         };
         let mut c = vec![kasumi_fixture::GUARD; out.len()];
+        if cb > 31 || cd > 1 {
+            // C shifts these into the fields above them (LB-009); compat refuses them.
+            let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                compat::_kasumi_kgcore(ca, cb, cc, cd, &key, &mut c, cl)
+            }));
+            assert!(refused.is_err(), "CB {cb} CD {cd}");
+            assert!(c.iter().all(|&byte| byte == kasumi_fixture::GUARD));
+            refused_inputs += 1;
+            continue;
+        }
         compat::_kasumi_kgcore(ca, cb, cc, cd, &key, &mut c, cl);
         assert_eq!(c, out, "CA {ca} CB {cb} CC {cc} CD {cd} CL {cl}");
 
@@ -101,6 +111,7 @@ fn kgcore_matches_c() {
         }
     }
     assert!(preferred > 0);
+    assert_eq!(refused_inputs, 16);
 }
 
 #[test]

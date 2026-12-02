@@ -259,23 +259,93 @@ fn compat_vectors_match_c() {
     }
 }
 
+/// 3GPP TS 34.108 8.1.2's XOR test algorithm for AUTS, written here from the
+/// specification rather than taken from the crate. XDOUT is K xor RAND, AK is XDOUT's
+/// bytes 3 to 8, and MAC-S is XDOUT's first eight bytes xor SQN_MS and the all-zero AMF of
+/// TS 33.102 6.3.3. The USIM computes AUTS for the RAND of the challenge it rejected.
+mod xor_3g_spec {
+    fn xdout(k: &[u8; 16], rand: &[u8; 16]) -> [u8; 16] {
+        std::array::from_fn(|i| k[i] ^ rand[i])
+    }
+
+    /// The AUTS a USIM at `sqn_ms` sends for `rand`.
+    pub fn auts(k: &[u8; 16], rand: &[u8; 16], sqn_ms: u64) -> [u8; 14] {
+        let (xdout, sqn) = (xdout(k, rand), &sqn_ms.to_be_bytes()[2..]);
+        let mut auts = [0; 14];
+        for i in 0..6 {
+            auts[i] = sqn[i] ^ xdout[3 + i];
+            auts[6 + i] = sqn[i] ^ xdout[i];
+        }
+        auts[12..].copy_from_slice(&xdout[6..8]);
+        auts
+    }
+
+    /// The USIM's SQN if `auts` is the one it sends for `rand`.
+    pub fn sqn_ms(k: &[u8; 16], rand: &[u8; 16], auts: &[u8; 14]) -> Option<u64> {
+        let xdout = xdout(k, rand);
+        let sqn: [u8; 6] = std::array::from_fn(|i| auts[i] ^ xdout[3 + i]);
+        let mut wide = [0; 8];
+        wide[2..].copy_from_slice(&sqn);
+        let sqn_ms = u64::from_be_bytes(wide);
+        (auts == &self::auts(k, rand, sqn_ms)).then_some(sqn_ms)
+    }
+}
+
+/// An XOR-3G resync C accepted. C checks AUTS against the new RAND rather than
+/// `rand_auts` (LB-006), and the harness made each of these AUTS for the new RAND, so
+/// none is the AUTS a USIM sends.
+fn xor_3g_resync_c_accepted(record: &Record) -> bool {
+    record.int("algo") == i128::from(compat::OSMO_AUTH_ALG_XOR_3G) && record.int("rc") == 0
+}
+
+/// For a record [`xor_3g_resync_c_accepted`]: the USIM's SQN, and the AUTS it sends for
+/// `rand_auts` at that SQN, with which a resync gives C's recorded outcome.
+fn xor_3g_usim_auts(record: &Record) -> (u64, [u8; 14]) {
+    let k = record.array::<32>("key")[..16].try_into().unwrap();
+    let sqn_ms = xor_3g_spec::sqn_ms(&k, &record.array("rand"), &record.array("auts"))
+        .expect("made for the new RAND");
+    let rand_auts = record.array("rand_auts");
+    assert_eq!(
+        xor_3g_spec::sqn_ms(&k, &rand_auts, &record.array("auts")),
+        None
+    );
+    (sqn_ms, xor_3g_spec::auts(&k, &rand_auts, sqn_ms))
+}
+
 #[test]
 fn compat_resyncs_match_c() {
+    let mut corrected = 0;
     for record in of_kind("gen_vec_auts") {
+        let resync = |vec: &mut OsmoAuthVector, aud: &mut OsmoSubAuthData2, auts: &[u8; 14]| {
+            compat::osmo_auth_gen_vec_auts2(
+                vec,
+                aud,
+                auts,
+                &record.array("rand_auts"),
+                &record.array("rand"),
+            )
+        };
         let (mut vec, mut aud) = (guarded_vector(&record), aud(&record));
-        let rc = compat::osmo_auth_gen_vec_auts2(
-            &mut vec,
-            &mut aud,
-            &record.array("auts"),
-            &record.array("rand_auts"),
-            &record.array("rand"),
-        );
+        let rc = resync(&mut vec, &mut aud, &record.array("auts"));
         if needs_missing_feature(&record) {
             assert_eq!(i128::from(rc), ENOENT);
             continue;
         }
+        if xor_3g_resync_c_accepted(&record) {
+            // The AUTS isn't for `rand_auts`, so the resync fails and changes nothing.
+            assert_eq!(rc, -1, "{:?}", record.fields);
+            assert_eq!((vec, &aud), (guarded_vector(&record), &self::aud(&record)));
+            // The USIM's own AUTS gives C's outcome.
+            let (_, auts) = xor_3g_usim_auts(&record);
+            let (mut vec, mut aud) = (guarded_vector(&record), self::aud(&record));
+            let rc = resync(&mut vec, &mut aud, &auts);
+            assert_outcome(&record, rc, &vec, &aud);
+            corrected += 1;
+            continue;
+        }
         assert_outcome(&record, rc, &vec, &aud);
     }
+    assert_eq!(corrected, 9);
 }
 
 /// The preferred subscriber for a UMTS record, if the preferred API can express it.
@@ -384,12 +454,25 @@ fn preferred_resyncs_match_c() {
             continue;
         };
         let before = subscriber.sqn;
-        let result = subscriber.resync(
+        let mut result = subscriber.resync(
             &record.array("auts"),
             &record.array("rand_auts"),
             &record.array("rand"),
             res_length,
         );
+        if xor_3g_resync_c_accepted(&record) {
+            // As for compat: C's AUTS fails, and the USIM's own gives C's outcome.
+            assert_eq!(result, Err(AuthError::AutsMismatch));
+            assert_eq!(subscriber.sqn, before);
+            let (sqn_ms, auts) = xor_3g_usim_auts(&record);
+            result = subscriber.resync(
+                &auts,
+                &record.array("rand_auts"),
+                &record.array("rand"),
+                res_length,
+            );
+            assert_eq!(result.as_ref().map(|resync| resync.sqn_ms), Ok(sqn_ms));
+        }
         match result {
             Ok(resync) => {
                 assert_eq!(record.int("rc"), 0, "{:?}", record.fields);

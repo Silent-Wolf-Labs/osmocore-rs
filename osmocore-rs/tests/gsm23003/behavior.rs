@@ -88,7 +88,8 @@ fn home_network_domains_round_trip_except_for_the_mnc_flag() {
 }
 
 #[test]
-fn preferred_parsers_reject_what_c_accepts_loosely() {
+fn both_parsers_reject_what_c_accepts_loosely() {
+    // C's sscanf takes each of these and returns 0 (LB-015).
     for domain in [
         "epc.mnc070.mcc901.example.com",
         "epc.mnc070.mcc901",
@@ -97,11 +98,16 @@ fn preferred_parsers_reject_what_c_accepts_loosely() {
         "epc.mnc 70.mcc901.3gppnetwork.org",
         "epc.mnc070.mcc9010.3gppnetwork.org",
     ] {
-        let mut c = compat::OsmoPlmnId::default();
+        let mut c = compat::OsmoPlmnId {
+            mcc: 1,
+            mnc: 2,
+            mnc_3_digits: true,
+        };
         assert_eq!(
             compat::osmo_parse_home_network_domain(&mut c, domain.as_bytes()),
-            0
+            -22
         );
+        assert_eq!(c, compat::OsmoPlmnId::default());
         assert_eq!(
             Plmn::from_home_network_domain(domain),
             Err(IdentityError::Domain),
@@ -110,7 +116,11 @@ fn preferred_parsers_reject_what_c_accepts_loosely() {
     }
     let mut c = compat::OsmoGummei::default();
     let domain = "mmec0x.mmegi0001.mme.epc.mnc070.mcc901.3gppnetwork.org";
-    assert_eq!(compat::osmo_parse_mme_domain(&mut c, domain.as_bytes()), 0);
+    assert_eq!(
+        compat::osmo_parse_mme_domain(&mut c, domain.as_bytes()),
+        -22
+    );
+    assert_eq!(c, compat::OsmoGummei::default());
     assert_eq!(Gummei::from_mme_domain(domain), Err(IdentityError::Domain));
     assert_eq!(
         Plmn::from_home_network_domain(""),

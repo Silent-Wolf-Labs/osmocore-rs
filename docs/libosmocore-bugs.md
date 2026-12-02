@@ -1,0 +1,113 @@
+# libosmocore bugs
+
+Building osmocore-rs means recording what each libosmocore function returns for
+thousands of inputs and checking it against the 3GPP specifications and libosmocore's
+own documentation. This register lists every C bug that work has found, so none gets
+lost before it's reported upstream. The [development approach](README.md#development-approach)
+explains what counts as a bug and why Rust doesn't reproduce it.
+
+Each row gives:
+
+- **C:** what the C function does, at the reference revision in the
+  [test guide](../osmocore-rs/tests/README.md) unless it says otherwise.
+- **Should:** what the specification or C's documented contract asks for.
+- **osmocore-rs:** what the preferred API and `compat::` do. Where a C function has no
+  error result to report bad input with, `compat` gives C's value and the preferred API
+  rejects the input. LB-033 is the one bug both APIs still copy, until its own change.
+- **Upstream:** unreported, reported (OS# is an [Osmocom issue](https://osmocom.org/projects/libosmocore/issues)),
+  in review (a [Gerrit](https://gerrit.osmocom.org/q/project:libosmocore) change) or fixed
+  (the libosmocore commit).
+
+The subsystem guides hold the details and the evidence: the recorded C results in
+`osmocore-rs/tests/compatibility/vectors/`, or a probe or sanitizer run where C crashes
+or reads past its input. Fixtures keep what C did, including its bugs. Where C is wrong,
+the Rust tests expect the value the specification or the contract gives.
+
+A new bug gets the next id, a row here, and a row in its subsystem guide's table. When a
+report or fix lands upstream, its row's upstream column changes. Ids aren't reused.
+
+## Upstream contributions
+
+These have been reported upstream from this work so far:
+
+| Bug | Report | Fix |
+| --- | --- | --- |
+| LB-001 TUAK resync with a 16-byte K | [OS#7119](https://osmocom.org/issues/7119) | [Gerrit 44088](https://gerrit.osmocom.org/c/libosmocore/+/44088), merged as libosmocore 99541457 |
+| LB-002 `osmo_sai_name*` not exported | Gerrit only | [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100), merged as c40749ee |
+| LB-003 TUAK test not run by `make check` | Gerrit only | [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092), merged as 794590b5 |
+| LB-004 BCD number encoders write one byte too many | [OS#7126](https://osmocom.org/issues/7126) | [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), merged as 9e62fa16, with osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150), merged as 88027e4ae |
+| LB-005 NRI limit divides by zero | [OS#7146](https://osmocom.org/issues/7146) | [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as d2886bf3. In review, so that their libvlr copies check the result: osmo-msc [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220) and osmo-sgsn [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223) |
+
+## Authentication and ciphers
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-001 | TUAK `gen_vec_auts` | Checks AUTS with all 32 bytes of the key buffer for a 16-byte K, so it rejects the USIM's AUTS | Use K as provisioned (TS 35.231) | Both use K as it is | Fixed, 99541457 |
+| LB-003 | `tests/testsuite.at` | Builds `tuak_test` but never runs it | Run it in `make check` | Not applicable | Fixed, 794590b5 |
+| LB-006 | XOR-3G `gen_vec_auts` | Takes AK and MAC-S from the new RAND, not `rand_auts`, the RAND the AUTS was made for | Use the RAND of the failed challenge (TS 33.102 6.3.3, TS 34.108 8.1.2). Every AUTS the harness recorded was made for the new RAND, so C accepted them all | Both use `rand_auts` | Unreported |
+| LB-007 | `osmo-auc-gen` | Shifts by the IND length, undefined from 31 bits | Reject lengths past the SQN | Example checks in 64 bits | Unreported |
+| LB-008 | `osmo_a5` | A frame number from 1326 x 2^20 overflows an `int` shift | Defined result for any 32-bit count | Unsigned arithmetic | Unreported |
+| LB-009 | `_kasumi_kgcore` | A bearer past 5 bits or direction past 1 bit is shifted into the neighbouring fields | Reject values outside the fields (TS 55.216) | Preferred: `Bearer::new` and `bool`. `compat`: panics, as the C function returns nothing | Unreported |
+| LB-010 | `gprs_cipher_run` | A direction past 1 is shifted into the bearer bits | Reject it (TS 55.216) | Preferred: `Direction`. `compat`: -22 | Unreported |
+| LB-011 | `gprs_cipher_gen_input_ui` | A SAPI from 16 on overflows an `int` | No overflow: SAPI is 4 bits, and the input is 32-bit arithmetic (TS 44.064 A.2.1) | Preferred: `None`. `compat`: 32-bit arithmetic | Unreported |
+
+## Identities and numbers
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-002 | `osmo_sai_name`, `_name2`, `_buf`, `_c` | Declared in `gsm23003.h`, missing from `libosmogsm.map`, so not exported | Exported | Not applicable | Fixed, c40749ee |
+| LB-004 | `gsm48_encode_bcd_number` | Checks the length byte against `max_len` but writes one byte more, which libosmogsm's own callers size as the buffer; the length byte wraps modulo 256. ASan: 1-byte stack overflow, reached from osmo-msc with a 23-digit calling number | `max_len` is the buffer size | Preferred: `BcdNumber::encode` returns a `Vec`. `compat`: follows the fix | Fixed, 9e62fa16 |
+| LB-012 | `osmo_gen_home_network_domain` | Documents a buffer of at least 33 bytes, writes 34 with the NUL. ASan: 1-byte heap overflow with 33 | Document 34 bytes | `compat` takes a 34-byte array | Unreported |
+| LB-013 | `osmo_cgi_name_buf`, `osmo_cgi_ps_name_buf`, `osmo_sai_name_buf` | Format through the static `osmo_lai_name()` and `osmo_rai_name2()` buffers, overwriting a caller's earlier result | `_buf` variants use only the caller's buffer | No static buffers | Unreported |
+| LB-014 | `osmo_cgi_name_c`, `osmo_cgi_ps_name_c`, `osmo_sai_name_c` | Don't check `talloc_size` for NULL, unlike the other `_c` variants | Return NULL on allocation failure | Not applicable | Unreported |
+| LB-015 | `osmo_parse_home_network_domain`, `osmo_parse_mme_domain` | `sscanf` takes any suffix or none, short, signed and spaced fields and `0x`; `mnc-1` gives 65535; empty text returns -1 | Parse the TS 23.003 section 19 names, as documented | Preferred: `IdentityError::Domain`. `compat`: -22 with the output cleared | Unreported |
+| LB-016 | `osmo_plmn_from_bcd`, `gsm48_decode_lai2` | Weighs a hex nibble by its decimal place, so `aaaaaa` gives 1110-1110 | Reject non-decimal digits (TS 24.008 10.5.1.3) | Preferred: `IdentityError::Bcd`. `compat`: C's value, since the C function returns nothing to report an error with | Unreported |
+| LB-017 | `osmo_mobile_identity_decode` | A failure zeroes the struct, so the TMSI is 0. The documentation promises both all-zero digits and `tmsi == GSM_RESERVED_TMSI`, which share a union; `_from_l3_buf` leaves `GSM_RESERVED_TMSI` when its own checks fail | Documentation that matches the union | Preferred: error only. `compat`: zeroes, as C does | Unreported |
+| LB-018 | `osmo_mobile_identity_cmp` | Returns `strncmp`'s result, a byte difference on glibc such as -55, though documented as -1, 0 or 1 | -1, 0 or 1 | Preferred: `Ord`. `compat`: -1, 0 or 1 | Unreported |
+| LB-005 | `osmo_nri_v_limit_by_ranges` | Divides by zero (`SIGFPE`) when no range value fits the bit length; reachable from osmo-msc's VTY | Return an error | Preferred: `None`. `compat`: -1, as the fix does | Fixed, d2886bf3 |
+| LB-019 | `osmo_nri_ranges_to_str_buf`, `_c` | Writes no commas: `23..42123..142` | `23..42,123..142`, as documented | Both write the commas | Unreported |
+| LB-020 | `osmo_nri_range_overlaps_ranges` | A range whose first value is past its last overlaps a range holding one of its ends | `false`: C documents true only when a value of the range is in the list, and this range holds none | Preferred: can't be built. `compat`: `false` | Unreported |
+
+## GSM 05.02 and GSM utilities
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-021 | `gsm0502_hop_seq_gen` | Divides by zero for an empty mobile allocation | Return an error | `HopError::EmptyAllocation` | Unreported |
+| LB-022 | `gsm0502_hop_seq_gen` | Reads past RNTABLE for an HSN above 63 | Reject it: HSN is 6 bits (TS 45.002 6.2.3) | `HopError::InvalidHsn` | Unreported |
+| LB-023 | `gsm0502_calc_paging_group` | Takes the -1 that `rsl_ccch_conf_to_bs_cc_chans` returns for a reserved `CCCH_CONF` code as a channel count, so the arithmetic wraps | Reject it (TS 44.018 10.5.2.11) | Preferred: `None`. `compat`: C's value, since the C function returns an unsigned count with no error value | Unreported |
+| LB-024 | `gsm0502_get_n_pag_blocks`, `gsm48_number_of_paging_subchannels` | `BS_AG_BLKS_RES` above 2 on a combined channel wraps the block count | Reject it (TS 45.002 7, table 5) | Preferred: `None`. `compat`: C's value, since the C functions return an unsigned count with no error value | Unreported |
+| LB-025 | `gsm_rfn2fn` | Aborts for an RFN of 42432 or more | Return an error | `None` | Unreported |
+| LB-026 | `dbm2rxlev` | Overflows an `int` for dBm within 110 of `INT_MAX` | RxLev 63 | 63 | Unreported |
+| LB-027 | `gsm_fn2gsmtime` | Keeps a frame number past the hyperframe, and `t1` truncates | Frame numbers are below 2715648 (TS 45.002 4.3.3) | Preferred: `None`. `compat`: C's value, since the C function has no error result | Unreported |
+| LB-028 | `gsm_gsmtime2fn` | T1, T2 or T3 out of range reduce the result | Reject them | Preferred: `None`. `compat`: C's value, since the C function has no error result | Unreported |
+| LB-029 | `osmo_dump_gsmtime` | Prints `(uint8_t)fn % 52`, the low byte modulo 52, so the last field is wrong from frame 256 on | `fn % 52` | Both print `fn % 52` | Unreported |
+| LB-030 | `gsm_septet_pack` | Padding above 7 shifts by a negative amount. Upstream 09eaddbb (OS#7059) fixed only the output overflow | Reject it | Preferred: `None`. `compat`: -22 | Unreported |
+| LB-031 | `gsm_7bit_encode_n` and friends | Byte 0xff reads past the conversion table | Treat it as a byte with no septet | No septet | Unreported |
+| LB-032 | `gsm_7bit_decode_n_hdr` | A header longer than the message wraps the septet count in 8 bits and reads on | Decode no septets | Preferred: `None`. `compat`: empty text | Unreported |
+| LB-033 | 7-bit default alphabet | One table holds both directions and the extension characters, so accented letters, `§`, `¿`, Greek letters, `€`, escapes and form feed don't follow the standard | TS 23.038 6.2.1 and 6.2.1.1 | Both copy C (to fix, separate change) | Unreported |
+
+## TLV
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md#tlv).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-034 | `tlv_encode_one` and the Tvlv and GAN writers | Truncate a length to its field; write Tvlv and GAN lengths and GAN tags from `0x8000` that parse back as the other form | Reject what the field can't hold | Both return `ValueTooLong` or `TagTooLarge` | Unreported |
+| LB-035 | `osmo_tlvp_merge` | Copies each value but leaves its length 0 | Keep the length | Both keep it | Unreported |
+| LB-036 | `osmo_tlvp_copy` | Copies no values, only lengths | Copy the values | Preferred: `Clone`. `compat`: a full copy | Unreported |
+| LB-037 | `msgb_vtvlv_gan_put` | Returns a wrong pointer | Point after the element written | Returns nothing | Unreported |
+| LB-038 | `tlv_parse_one` and friends, `tlvp_val16_unal`, `tlv_encode_one` | Read one byte past an exhausted buffer for an LV tag, and past a short value | Stay within the input | Error or `None` | Unreported |
+
+## Channel coding
+
+Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-039 | `gsm0503_rach_ext_encode`, `gsm0503_rach_encode`, the decoders and SCH | Use the low bits of an RA above 255 or 2047 and of a BSIC above 63, and return 0 though documented to return a negative value on error | Return an error | `Bsic::new` and `rach_encode` return `None` | Unreported |
