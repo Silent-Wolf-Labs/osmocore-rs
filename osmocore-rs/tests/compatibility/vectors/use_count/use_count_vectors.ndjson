@@ -1,4 +1,4 @@
-{"schema":"use-count-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"use-count-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"event","source":"upstream","op":"new","object":"a","policy":"foo","total":0,"text":"30202829","entries":""}
 {"kind":"event","source":"upstream","op":"static","object":"a","n":0,"total":0,"text":"3020282d29","entries":""}
 {"kind":"event","source":"upstream","op":"new","object":"b","policy":"foo","total":0,"text":"30202829","entries":""}

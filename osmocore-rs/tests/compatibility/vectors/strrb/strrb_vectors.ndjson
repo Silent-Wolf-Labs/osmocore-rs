@@ -1,4 +1,4 @@
-{"schema":"strrb-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"strrb-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"constant","name":"RB_MAX_MESSAGE_SIZE","value":240}
 {"kind":"event","source":"upstream","op":"create","object":"rb0","requested":3,"size":3}
 {"kind":"event","source":"upstream","op":"state","object":"rb0","start":0,"end":0,"elements":0,"empty":1,"valid":"00000"}

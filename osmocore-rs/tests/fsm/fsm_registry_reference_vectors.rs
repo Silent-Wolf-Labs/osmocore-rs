@@ -16,12 +16,12 @@ const GENERATOR: &str =
 const DIAGNOSTICS: &str =
     include_str!("../compatibility/vectors/fsm_registry/fsm_registry_diagnostics.json");
 const SPEC: fsm_fixture::Evidence = fsm_fixture::Evidence {
-    text_hash: 0xba325624830ca2d7,
-    reference_hash: 0xcab6c5c42bd14581,
-    reference_sha: "f572b2e98589d209217fdd17b117b79f1ad113b499a96898fd6c7c251d3d7fe0",
-    generator_hash: 0x4c714d55107bb4ca,
-    generator_sha: "cd36fd426f7c6982e0f76d5c6e6f164200b2cdacdd0a1eacde3919ea86d1eefe",
-    diagnostics_hash: 0x3519a2dc2f5d25a5,
+    text_hash: 0xa23677c667bdef45,
+    reference_hash: 0x75a9db633300a720,
+    reference_sha: "68ab23dbf8028937daf73590064b6f9096164b87b9779f8cd2a2cbe0a1760925",
+    generator_hash: 0x77e42317292755ed,
+    generator_sha: "2ea4e855f23a6d496218b6f45719076eadedd3c10f84ee077818cda6971d6122",
+    diagnostics_hash: 0x32a8f787015834bb,
     records: 1524,
     scenarios: 127,
     fields: 32,

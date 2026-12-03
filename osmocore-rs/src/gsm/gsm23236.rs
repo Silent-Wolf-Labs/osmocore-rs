@@ -272,7 +272,7 @@ impl NriRanges {
     }
 
     /// One of the values that fit in `bitlen`, picked by `nri`: with N such values in order,
-    /// the one at `nri` modulo N. `None` if no value fits, where C divides by zero. C's
+    /// the one at `nri` modulo N. `None` if no value fits, where C returns -1. C's
     /// `osmo_nri_v_limit_by_ranges`, which turns a random or counted value into an NRI of
     /// this node.
     pub fn limit(&self, nri: u16, bitlen: NriBitlen) -> Option<u16> {

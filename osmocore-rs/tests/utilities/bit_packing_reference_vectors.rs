@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use osmocore_rs::base::bits::{pack_into, unpack_into};
 
-const LIBOSMOCORE_COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const LIBOSMOCORE_COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 const CASE_COUNT: usize = 9_016;
 
 // The C runner emits flat objects, one per line. Read that fixed format

@@ -1,4 +1,4 @@
-{"schema":"gsm48-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"gsm48-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"constant","name":"GSM_MI_TYPE_MASK","value":7}
 {"kind":"constant","name":"GSM_MI_TYPE_NONE","value":0}
 {"kind":"constant","name":"GSM_MI_TYPE_IMSI","value":1}

@@ -1,4 +1,4 @@
-{"schema":"gsm23003-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"gsm23003-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"constant","name":"GSM23003_IMSI_MIN_DIGITS","value":6}
 {"kind":"constant","name":"GSM23003_IMSI_MAX_DIGITS","value":15}
 {"kind":"constant","name":"GSM23003_MSISDN_MIN_DIGITS","value":1}

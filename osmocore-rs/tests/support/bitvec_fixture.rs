@@ -152,7 +152,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
         assert_eq!(number(&record, "case"), i, "case order");
         assert_eq!(
             record["libosmocore_commit"],
-            "950430e829a3dc1d162aa241bc0505745c5a7311"
+            "d2886bf3e648284ec798947b87f70022cf64d643"
         );
         assert_eq!(
             record["source_sha256"],

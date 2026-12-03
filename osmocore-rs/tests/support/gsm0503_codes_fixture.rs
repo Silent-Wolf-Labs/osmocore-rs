@@ -1,8 +1,8 @@
 //! Shared reader for the GSM 05.03 convolutional-code and parity fixture. Checks the
 //! shape of the C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x746d1a7ba369c25a;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x3a41f6f9001c0ff1;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Bytes after each destination, which the harness fills with `FILL`.
 pub const GUARD: usize = 4;
 pub const FILL: u8 = 0xa5;

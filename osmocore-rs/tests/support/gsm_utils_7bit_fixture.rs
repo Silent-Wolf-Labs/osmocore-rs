@@ -1,8 +1,8 @@
 //! Shared fixture reader for the gsm_utils 7-bit functions. Checks the shape of the
 //! C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0xdc6d124a755e36ca;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x1973cfb70f260b99;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
 pub const SECTIONS: &[(&str, usize)] = &[
     ("octet_len", 256),

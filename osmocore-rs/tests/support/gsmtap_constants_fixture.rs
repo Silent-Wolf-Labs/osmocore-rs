@@ -1,8 +1,8 @@
 //! Shared fixture reader for the constants in gsmtap.h. Checks the shape of the C
 //! observations; the expected values come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x0a091a7a4fbd38f7;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x346a92478e6e61d4;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 pub const CONSTANT_COUNT: usize = 44;
 
 fn fingerprint(text: &str) -> u64 {

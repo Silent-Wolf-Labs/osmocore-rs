@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `base::bits::unpack_into` with zero bits returns 0 and touches neither slice. It
+  used to write the first source bit and return 1, as libosmocore did before its fix
+  36e92721, or return a capacity error for an empty slice.
+
 ### Added
 
 - `gsm::comp128` with COMP128 v1, v2 and v3, and `gsm::auth` with the `Ki` and `Kc` key

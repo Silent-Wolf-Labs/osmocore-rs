@@ -1,31 +1,31 @@
 //! Shared fixture reader for the 3GPP TS 23.236 Network Resource Indicators. Checks the
 //! shape of the C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x7713fd87b9d6af0a;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0xdd0e027787e5648d;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
 pub const SECTIONS: &[(&str, usize)] = &[
     ("tmsi_get", 193),
     ("tmsi_set", 463),
     ("validate", 621),
     ("range_validate", 767),
-    ("add", 1594),
+    ("add", 1595),
     ("del", 1600),
     ("matches", 357),
     ("overlaps", 1604),
-    ("limit", 3963),
+    ("limit", 3965),
     ("tmsi_limit", 1005),
     ("to_str", 88),
     ("to_str_c", 10),
     ("vty_add", 424),
     ("vty_del", 132),
 ];
-pub const UPSTREAM_COUNT: usize = 327;
+pub const UPSTREAM_COUNT: usize = 330;
 /// The byte every text buffer holds beforehand.
 pub const GUARD: u8 = 0x55;
 /// What an out-parameter holds beforehand, to show whether a call wrote it.
 pub const SENTINEL: i16 = 0x5555;
-/// The signal a limit call ended with when C divided by zero.
+/// The signal a limit call ended with when C divided by zero, before upstream d2886bf3.
 pub const SIGFPE: i32 = 8;
 
 /// A list as C holds it: `(first, last)` entries in list order.
@@ -465,12 +465,10 @@ fn in_ranges(ranges: &Ranges, nri_v: i16) -> bool {
 
 fn check_outcome<T: PartialEq + Copy>(
     what: &str,
-    upstream: bool,
     outcome: Outcome<T>,
     input: T,
 ) -> Result<(), String> {
     match outcome {
-        Outcome::Signal(SIGFPE) if !upstream => Ok(()),
         Outcome::Signal(signal) => Err(format!("{what} ended by signal {signal}")),
         Outcome::Returned { rc: -1, out } if out != input => {
             Err(format!("{what} failed but changed its value"))
@@ -507,7 +505,6 @@ fn check_vty(
 }
 
 fn check(record: &Record) -> Result<(), String> {
-    let upstream = record.upstream;
     match &record.body {
         Body::TmsiGet { rc, nri_v, .. } => match (*rc, *nri_v) {
             (-1, -1) => Ok(()),
@@ -545,7 +542,7 @@ fn check(record: &Record) -> Result<(), String> {
             ..
         } => {
             check_ranges(ranges)?;
-            check_outcome("limit", upstream, *outcome, *nri_v)?;
+            check_outcome("limit", *outcome, *nri_v)?;
             match outcome {
                 Outcome::Returned { rc: 0, out } if !in_ranges(ranges, *out) => {
                     Err("limit gave a value outside its list".to_owned())
@@ -560,7 +557,7 @@ fn check(record: &Record) -> Result<(), String> {
             ..
         } => {
             check_ranges(ranges)?;
-            check_outcome("tmsi_limit", upstream, *outcome, *tmsi)
+            check_outcome("tmsi_limit", *outcome, *tmsi)
         }
         Body::ToStr {
             ranges,
@@ -694,7 +691,10 @@ pub fn check_corruptions(text: &str) {
             r#""signal":0,"rc":0,"out":10}"#,
             r#""signal":0,"rc":null,"out":10}"#,
         ),
-        replace(r#""signal":8,"rc":null"#, r#""signal":11,"rc":null"#),
+        replace(
+            r#""nri_bitlen":1,"signal":0,"rc":-1,"out":0}"#,
+            &format!(r#""nri_bitlen":1,"signal":{SIGFPE},"rc":null,"out":null}}"#),
+        ),
         replace(
             r#""signal":0,"rc":-1,"out":-32768}"#,
             r#""signal":0,"rc":-1,"out":0}"#,

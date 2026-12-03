@@ -1,7 +1,7 @@
 use osmocore_rs::compat::base64::{osmo_base64_decode, osmo_base64_encode};
 use std::collections::BTreeSet;
 
-const LIBOSMOCORE_COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const LIBOSMOCORE_COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 const OLEN_SENTINEL: usize = 0xdecafbad;
 const EXPECTED_CASES: &[&str] = &[
     "encode_empty",

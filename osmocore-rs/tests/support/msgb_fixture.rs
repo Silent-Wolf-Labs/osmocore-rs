@@ -344,7 +344,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
         }
         assert_eq!(
             r["libosmocore_commit"],
-            "950430e829a3dc1d162aa241bc0505745c5a7311"
+            "d2886bf3e648284ec798947b87f70022cf64d643"
         );
         for (key, value) in [
             ("c_uint_bits", 32),
@@ -461,7 +461,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
 pub fn check_corruptions(fixture: &str) {
     let replacements = [
         (
-            "950430e829a3dc1d162aa241bc0505745c5a7311",
+            "d2886bf3e648284ec798947b87f70022cf64d643",
             "0000000000000000000000000000000000000000",
         ),
         (HASHES[0].1, HASHES[1].1),

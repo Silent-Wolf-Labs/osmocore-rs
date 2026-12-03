@@ -1,8 +1,8 @@
 //! Shared TLV fixture reader. Checks the shape of the C observations; the expected
 //! results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0xa2afad7cb72d759f;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x558a8b16801b7c98;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order.
 pub const SECTIONS: &[(&str, usize)] = &[
     ("def", 4),

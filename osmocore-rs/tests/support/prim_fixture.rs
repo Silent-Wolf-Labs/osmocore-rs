@@ -116,7 +116,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
         ],
     );
     assert_eq!(meta["kind"], "metadata");
-    assert_eq!(meta["revision"], "950430e829a3dc1d162aa241bc0505745c5a7311");
+    assert_eq!(meta["revision"], "d2886bf3e648284ec798947b87f70022cf64d643");
     assert_eq!(
         meta["prim_source"],
         "40359a64f0963d34e344482dc5d6f68c9229eb44c93318a04ac517fe41e85d35"
@@ -239,7 +239,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
     records.push(callback);
     assert_eq!(records.len(), COUNT);
     assert!(lines.next().is_none());
-    assert_eq!(fingerprint(fixture), 0x720c5d7e5075cdb8);
+    assert_eq!(fingerprint(fixture), 0x27cce49fe530ca15);
     records
 }
 #[cfg(test)]
@@ -252,7 +252,7 @@ pub fn check_corruptions(fixture: &str) {
         ("\"uint_bits\":32", "\"uint_bits\":64"),
         ("\"enum_unsigned\":1", "\"enum_unsigned\":0"),
         (
-            "950430e829a3dc1d162aa241bc0505745c5a7311",
+            "d2886bf3e648284ec798947b87f70022cf64d643",
             "0000000000000000000000000000000000000000",
         ),
         (

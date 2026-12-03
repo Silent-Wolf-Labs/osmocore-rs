@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reference": "c0b68d194e29b5e211c11302aa47651bcf2c337f44346185ef38b6fe19f4d1cd",
-  "generator": "2c9a80a91356c3744bbf79009a3fffb426b869822709c50367e6bbc9891f699b",
+  "reference": "a18392723b4af1ea378f5eb7d1eab28c079c2f76423748e36e1799642db678f8",
+  "generator": "9b518a5a3f1bad6cd98e96c50bd9153a1f3382f197b5ad07bfd2e183e20f8200",
   "probes": [
     {
       "probe": "free-current",

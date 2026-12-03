@@ -1,8 +1,8 @@
 //! Shared fixture reader for the authentication core, Milenage and XOR-3G. Checks the
 //! shape of the C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0xe4f823de80e3a628;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x2e0dd4a9d24e8e3f;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
 pub const SECTIONS: &[(&str, usize)] = &[
     ("alg_name", 9),

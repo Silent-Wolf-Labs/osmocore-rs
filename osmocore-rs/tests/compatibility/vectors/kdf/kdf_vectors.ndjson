@@ -1,4 +1,4 @@
-{"schema":"kdf-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"kdf-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"kc128","source":"pattern","ck":"00000000000000000000000000000000","ik":"00000000000000000000000000000000","kc128":"b18d08c0edce4c685e6350dbc904747055555555"}
 {"kind":"kc128","source":"pattern","ck":"ffffffffffffffffffffffffffffffff","ik":"ffffffffffffffffffffffffffffffff","kc128":"b12a605a709bf7f542e278b875589f5b55555555"}
 {"kind":"kc128","source":"pattern","ck":"000102030405060708090a0b0c0d0e0f","ik":"101112131415161718191a1b1c1d1e1f","kc128":"80ddc33417b469e126d6fdd676dad74055555555"}

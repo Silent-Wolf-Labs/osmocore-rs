@@ -1,4 +1,4 @@
-{"schema":"gsm0503-rach-sch-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"gsm0503-rach-sch-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"rach_encode","case":"upstream","ra":0,"bsic":63,"is_11bit":0,"rc":0,"burst":"000000000000000000000000000000000000000000000000000000000000000000000000a5a5a5a5"}
 {"kind":"rach_decode","case":"upstream","bsic":63,"is_11bit":0,"input":"7f7f7f7f7f7f00000000000000007f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f","rc":0,"ra":0,"n_errors":8,"n_bits_total":36}
 {"kind":"rach_encode","case":"upstream","ra":0,"bsic":0,"is_11bit":0,"rc":0,"burst":"000000000000000000000000000000000101010001000001010001000001000000000101a5a5a5a5"}

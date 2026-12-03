@@ -1,4 +1,4 @@
-{"schema":"comp128-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"comp128-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"comp128","source":"upstream","version":2,"ki":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rand":"00000000000000000000000000000000","sres":"34b4225b","kc":"f16b96e118a85800"}
 {"kind":"comp128","source":"upstream","version":2,"ki":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rand":"00102030405060708090a0b0c0d0e0f0","sres":"a892a8ef","kc":"d6d33e3650372c00"}
 {"kind":"comp128","source":"upstream","version":2,"ki":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rand":"ffffffffffffffffffffffffffffffff","sres":"f699f0ba","kc":"ba87114f0350bc00"}

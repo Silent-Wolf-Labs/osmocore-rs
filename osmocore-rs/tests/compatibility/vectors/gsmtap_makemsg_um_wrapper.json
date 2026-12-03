@@ -1,7 +1,7 @@
 {
   "case":"gsmtap_makemsg_um_wrapper",
   "api":"gsmtap_makemsg",
-  "libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311",
+  "libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643",
   "input":{
     "arfcn":66,
     "timeslot":0,

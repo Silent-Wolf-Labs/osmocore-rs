@@ -1,8 +1,8 @@
 {
-  "revision": "950430e829a3dc1d162aa241bc0505745c5a7311",
+  "revision": "d2886bf3e648284ec798947b87f70022cf64d643",
   "files": {
-    "src/core/socket.c": "b67a08155f74b355131e69603da44e60505c19ad3fe914f6f6f227ad9da4501f",
-    "include/osmocom/core/socket.h": "a6223d585fd1388f77748729c1e6aa1afbdf7d5247f821ec053b879b951456da",
-    "tests/socket/socket_test.c": "0d241d38b2cc8500d6d1e2a1d5c769c181124afa3f7b511f8571888ee72eb248"
+    "src/core/socket.c": "5daf14e6e12766fac2a9f91c0ce4c473bb2c8c61a4b534981fef26e65f058395",
+    "include/osmocom/core/socket.h": "8d76b451e400eb88980155e8af5517126efb53f55e668dc664a39bfac0e3cf98",
+    "tests/socket/socket_test.c": "a473f4d217c67d5c532d434920f30306c9b96c4171fa1ea448ed51db0a18c1b6"
   }
 }

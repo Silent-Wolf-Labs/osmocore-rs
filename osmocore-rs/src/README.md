@@ -121,7 +121,7 @@ in-repository `libosmocore/` checkout. The sibling `gsmtap-rs/reference/` hosts
 harnesses and validates fixture integrity/provenance; it is not a Rust dependency
 or an alternative behavior oracle. Never substitute a system C installation.
 
-Older fixtures pin revision `950430e829a3dc1d162aa241bc0505745c5a7311`. Later
+Older fixtures pin revision `d2886bf3e648284ec798947b87f70022cf64d643`. Later
 fixtures pin exact source/header/compiler/generator hashes with upstream revision
 `unknown` because the local snapshot lacks Git metadata. The parent Rust Git
 revision is not C provenance. Convolutional linked-binary observations have

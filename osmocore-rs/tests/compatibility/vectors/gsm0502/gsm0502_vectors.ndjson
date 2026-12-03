@@ -1,4 +1,4 @@
-{"schema":"gsm0502-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"gsm0502-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"constant","name":"GSM_TDMA_FN_DURATION_nS","value":4615384}
 {"kind":"constant","name":"GSM_TDMA_FN_DURATION_uS","value":4615}
 {"kind":"constant","name":"GSM_TDMA_SUPERFRAME","value":1326}

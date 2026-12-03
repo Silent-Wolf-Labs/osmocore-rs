@@ -1,11 +1,11 @@
 //! Shared fixture reader for the 3GPP TS 24.008 BCD numbers. Checks the shape of the C
 //! observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x7590ea472fc8351e;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x551e5ac93649ef85;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
-pub const SECTIONS: &[(&str, usize)] = &[("encode", 1094), ("decode", 818), ("decode_legacy", 802)];
-pub const UPSTREAM_COUNT: usize = 20;
+pub const SECTIONS: &[(&str, usize)] = &[("encode", 1096), ("decode", 818), ("decode_legacy", 802)];
+pub const UPSTREAM_COUNT: usize = 22;
 /// The byte every buffer holds beforehand.
 pub const GUARD: u8 = 0x55;
 
@@ -247,9 +247,9 @@ fn check(record: &Record) -> Result<(), String> {
         Body::Encode {
             input,
             h_len,
+            max_len,
             rc,
             out,
-            ..
         } => {
             let extent = 1 + h_len + input.len().div_ceil(2);
             if out.len() != extent + 1 {
@@ -259,12 +259,22 @@ fn check(record: &Record) -> Result<(), String> {
                     extent + 1
                 ));
             }
-            if usize::from(out[0]) != (extent - 1) % 256 {
+            // max_len is the size of the buffer, length byte included (upstream 9e62fa16).
+            let fits = extent <= usize::from(*max_len);
+            if *rc == -5 {
+                if fits {
+                    return Err("encode refused a number that fits".to_owned());
+                }
+                return guard_only("encode", out);
+            }
+            if !fits {
+                return Err("encode wrote past max_len".to_owned());
+            }
+            if usize::from(out[0]) != extent - 1 {
                 return Err("encode must write the length byte first".to_owned());
             }
             guard_only("encode's header", &out[1..1 + h_len])?;
             match *rc {
-                -5 => guard_only("encode", &out[1..]),
                 -22 => guard_only("encode", &out[extent..]),
                 rc if rc == extent as i32 => guard_only("encode", &out[extent..]),
                 rc => Err(format!("bad encode result {rc}")),
@@ -372,8 +382,8 @@ pub fn check_corruptions(text: &str) {
             r#""max_len":255,"rc":8,"out":"07ffffffff21436555""#,
         ),
         replace(
+            r#""max_len":9,"rc":-5,"out":"555555555555555555555555""#,
             r#""max_len":9,"rc":-5,"out":"0a5555555555555555555555""#,
-            r#""max_len":9,"rc":-5,"out":"0a2155555555555555555555""#,
         ),
         replace(
             r#""input_len":0,"h_len":0,"output_len":255,"rc":-5,"out":"0055""#,

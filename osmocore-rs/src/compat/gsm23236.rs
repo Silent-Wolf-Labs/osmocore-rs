@@ -118,8 +118,8 @@ pub fn osmo_nri_v_matches_ranges(nri_v: i16, nri_ranges: &OsmoNriRanges) -> bool
 /// `nri_bitlen` bits, the one at `nri_v` modulo their number. A bit length of 0 leaves only
 /// the value 0, and past 15 none. Returns -1 for a negative `nri_v`, which is kept.
 ///
-/// Where no value fits, C divides by zero and the process ends by `SIGFPE`; this returns -1
-/// with `nri_v` kept.
+/// Where no value fits, returns -1 with `nri_v` kept, as C does since d2886bf3. Before, C
+/// divided by zero and the process ended by `SIGFPE`.
 pub fn osmo_nri_v_limit_by_ranges(
     nri_v: &mut i16,
     nri_ranges: &OsmoNriRanges,
@@ -172,7 +172,7 @@ pub fn osmo_tmsi_nri_v_set(tmsi: &mut u32, nri_v: i16, nri_bitlen: u8) -> i32 {
 
 /// `osmo_tmsi_nri_v_limit_by_ranges`: [`osmo_nri_v_limit_by_ranges`] on the NRI in `tmsi`,
 /// written back. Returns -1 with `tmsi` kept for a bit length other than 1 to 15, or where
-/// no value of the list fits, where C divides by zero.
+/// no value of the list fits, where C before d2886bf3 divided by zero.
 pub fn osmo_tmsi_nri_v_limit_by_ranges(
     tmsi: &mut u32,
     nri_ranges: &OsmoNriRanges,

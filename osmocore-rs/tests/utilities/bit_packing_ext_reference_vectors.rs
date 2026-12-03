@@ -3,7 +3,7 @@ use osmocore_rs::base::bits::{pack_into_offset, unpack_into_offset};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
-const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 const COUNT: usize = 63_384;
 const OFFSETS: &[usize] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16];
 const COUNTS: &[usize] = &[1, 7, 8, 9, 15, 16, 17, 31, 32, 33];

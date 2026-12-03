@@ -73,13 +73,13 @@ fn metadata(line: &str, stage: &str) {
     );
     assert_eq!(meta["kind"], "metadata");
     assert_eq!(meta["stage"], stage);
-    assert_eq!(meta["revision"], "950430e829a3dc1d162aa241bc0505745c5a7311");
+    assert_eq!(meta["revision"], "d2886bf3e648284ec798947b87f70022cf64d643");
     assert_eq!(number(&meta, "int_bits"), 32);
     assert_eq!(meta["manifest"], MANIFEST);
 }
-const MANIFEST: &str = "src/core/crc16.c=c59ec3c0353c18ab72903ff831829cc8775e102b33d250cf552fb59e35b127c3;include/osmocom/core/crc16.h=fc6fc2a4dba7d60bae4b5406186f2ef0f6b4626b3599d12b72953382b7bb2ce9;src/core/crcXXgen.c.tpl=003824c93a86def704dfe0d7e835b97b1590ca92b7e34d6eeaf30a0c470a6c59;include/osmocom/core/crcXXgen.h.tpl=1945d6ed8688dd366cfb715b8d57c24b309db21c5ac56d4787a7e9339d650326;include/osmocom/core/crcgen.h=0a2dbb97b3fafa7293b172cc35120228c6a278b26e440191859a0791a41af67b;include/osmocom/core/bits.h=922f568b46a84f36a2c6208308a71ceb505088b217e7105f254725f029c297f7;src/core/Makefile.am=1804d0b242711232b424a76c56692edd05025dfb6be7e996e528cad3a2da5db7;src/core/crc8gen.c=22e2a2967d8b2f7f0a3192429f7374d4ff85347d8f076879df90b3f249f3d7b3;include/osmocom/core/crc8gen.h=224db44da888a8c5b2a7de0f3291836f9352968f27960672d129d403e5fb0eb9;src/core/crc16gen.c=43bae71b01fb77bc6fe85b022278bb119d45f7abe7246aec54319788ab9e7137;include/osmocom/core/crc16gen.h=10c853bcab13db78b0ac70de66ebd20cd43abac51b88864dc51c036b7062d904;src/core/crc32gen.c=b38571941727b1aa9dd396d60cc448ac4a34e2562fe69cb6e1617f0335386f8c;include/osmocom/core/crc32gen.h=012a9893ef2527cd2e1224d49aa97140d180c997140c9e1d2720c7e097da2baf;src/core/crc64gen.c=53b2bd8694e13359490a7680475a8b5e82c21bf4fdcc073bc75cd3dfc74f9fe3;include/osmocom/core/crc64gen.h=66fb92b362c7e177099189477f20af50217bcf1775037178c58072ad87313720;include/osmocom/core/Makefile.am=3474af2d135857e1da1814fbae33aff8b24292d7d740041d4454cdf72c49e83e";
-const BYTE_FINGERPRINT: u64 = 0x17f9ca55d5a4f2aa;
-const GENERIC_FINGERPRINT: u64 = 0x7383f40e597de00d;
+const MANIFEST: &str = "src/core/crc16.c=c59ec3c0353c18ab72903ff831829cc8775e102b33d250cf552fb59e35b127c3;include/osmocom/core/crc16.h=fc6fc2a4dba7d60bae4b5406186f2ef0f6b4626b3599d12b72953382b7bb2ce9;src/core/crcXXgen.c.tpl=003824c93a86def704dfe0d7e835b97b1590ca92b7e34d6eeaf30a0c470a6c59;include/osmocom/core/crcXXgen.h.tpl=1945d6ed8688dd366cfb715b8d57c24b309db21c5ac56d4787a7e9339d650326;include/osmocom/core/crcgen.h=0a2dbb97b3fafa7293b172cc35120228c6a278b26e440191859a0791a41af67b;include/osmocom/core/bits.h=922f568b46a84f36a2c6208308a71ceb505088b217e7105f254725f029c297f7;src/core/Makefile.am=0d79ca0dbe8ce8632c94c1241e65218830e530131dabbe29a5e217f03ee9eed1;src/core/crc8gen.c=22e2a2967d8b2f7f0a3192429f7374d4ff85347d8f076879df90b3f249f3d7b3;include/osmocom/core/crc8gen.h=224db44da888a8c5b2a7de0f3291836f9352968f27960672d129d403e5fb0eb9;src/core/crc16gen.c=43bae71b01fb77bc6fe85b022278bb119d45f7abe7246aec54319788ab9e7137;include/osmocom/core/crc16gen.h=10c853bcab13db78b0ac70de66ebd20cd43abac51b88864dc51c036b7062d904;src/core/crc32gen.c=b38571941727b1aa9dd396d60cc448ac4a34e2562fe69cb6e1617f0335386f8c;include/osmocom/core/crc32gen.h=012a9893ef2527cd2e1224d49aa97140d180c997140c9e1d2720c7e097da2baf;src/core/crc64gen.c=53b2bd8694e13359490a7680475a8b5e82c21bf4fdcc073bc75cd3dfc74f9fe3;include/osmocom/core/crc64gen.h=66fb92b362c7e177099189477f20af50217bcf1775037178c58072ad87313720;include/osmocom/core/Makefile.am=3474af2d135857e1da1814fbae33aff8b24292d7d740041d4454cdf72c49e83e";
+const BYTE_FINGERPRINT: u64 = 0xf213ed6f513f7fb4;
+const GENERIC_FINGERPRINT: u64 = 0x22a6435ce7fc5c23;
 
 pub fn byte_input(mode: u64) -> Vec<u8> {
     (0..260)
@@ -349,7 +349,7 @@ pub fn check_corruptions(fixture: &str, generic: bool) {
         ("\"case\":0,", ""),
         ("\"int_bits\":32", "\"int_bits\":64"),
         (
-            "950430e829a3dc1d162aa241bc0505745c5a7311",
+            "d2886bf3e648284ec798947b87f70022cf64d643",
             "0000000000000000000000000000000000000000",
         ),
         ("\"result\":0", "\"result\":1"),

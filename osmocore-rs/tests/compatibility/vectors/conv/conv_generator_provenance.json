@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "upstream_git_revision": "unknown",
-  "reference_manifest_sha256": "dcc2ab8e2341b5c8ccd7942ac79b34f977d477cdd1c4a95a949a666a963d8067",
+  "reference_manifest_sha256": "c1a122678e3b4b8509f8fae1a55c76c9a9b8f8151ea956008ccf5412220e5f67",
   "sha256": {
     "conv_vector.c": "cfbc5520d8f64d4f77d1a484a48cacda29857d984736bc75b03bfbcb29149f17",
     "run_conv_vector.sh": "1a45ea9d8eee9d5d9efeb6241b6a27a8506ff02f72024d0ed241dff4f4b0f1ed"
