@@ -121,8 +121,7 @@ pub fn pack_into_offset(
 ///
 /// Returns the ending output position `out_ofs + num_bits`, rather than the
 /// count newly written. Zero-bit calls return `out_ofs` and access neither
-/// slice, even with empty slices or offsets beyond their capacities. This
-/// differs from basic [`unpack_into`]'s zero-bit read/write behavior.
+/// slice, even with empty slices or offsets beyond their capacities.
 ///
 /// For positive counts, arithmetic overflow is checked first, then source
 /// capacity, then destination capacity. Errors leave the destination unchanged.
@@ -184,24 +183,10 @@ pub fn pack_into(dst: &mut [u8], src: &[u8], num_bits: usize) -> Result<usize, B
 /// Unpacks bytes into individual bits, most-significant bit first.
 ///
 /// Reads `ceil(num_bits / 8)` source bytes and writes `num_bits` output bytes,
-/// each containing zero or one. Returns the number of unpacked bytes. To match
-/// the C function, a zero-bit call with nonempty slices still reads the first
-/// source byte, writes its high bit to `dst[0]`, and returns one. Since Rust
-/// slices guarantee accessible storage, a zero-bit call with an empty source
-/// or destination returns the corresponding capacity error instead.
+/// each containing zero or one. Returns the number of unpacked bytes. A zero-bit
+/// call returns zero and accesses neither slice, even when both are empty.
 /// Capacity errors leave the destination unchanged.
 pub fn unpack_into(dst: &mut [u8], src: &[u8], num_bits: usize) -> Result<usize, BitError> {
-    if num_bits == 0 {
-        if dst.is_empty() {
-            return Err(BitError::OutputTooShort);
-        }
-        let Some(&first) = src.first() else {
-            return Err(BitError::InputTooShort);
-        };
-        dst[0] = first >> 7;
-        return Ok(1);
-    }
-
     let input_len = packed_len(num_bits);
     if src.len() < input_len {
         return Err(BitError::InputTooShort);
@@ -303,17 +288,20 @@ mod tests {
         assert_eq!(packed, [0xa5]);
 
         let mut unpacked = [0xa5];
-        assert_eq!(unpack_into(&mut unpacked, &[0x80], 0), Ok(1));
-        assert_eq!(unpacked, [1]);
+        assert_eq!(unpack_into(&mut unpacked, &[0x80], 0), Ok(0));
+        assert_eq!(unpacked, [0xa5]);
     }
 
     #[test]
-    fn zero_bit_packing_accepts_empty_slices_without_writing() {
+    fn zero_bit_calls_accept_empty_slices_without_writing() {
         assert_eq!(pack_into(&mut [], &[], 0), Ok(0));
         let mut dst = [0xa5];
         assert_eq!(pack_into(&mut dst, &[], 0), Ok(0));
         assert_eq!(dst, [0xa5]);
-        assert_eq!(unpack_into(&mut [], &[], 0), Err(BitError::OutputTooShort));
+        assert_eq!(unpack_into(&mut [], &[], 0), Ok(0));
+        assert_eq!(unpack_into(&mut [], &[0], 0), Ok(0));
+        assert_eq!(unpack_into(&mut dst, &[], 0), Ok(0));
+        assert_eq!(dst, [0xa5]);
     }
 
     #[test]
@@ -355,9 +343,6 @@ mod tests {
         );
         assert_eq!(dst, [0xa5]);
         assert_eq!(unpack_into(&mut dst, &[], 1), Err(BitError::InputTooShort));
-        assert_eq!(dst, [0xa5]);
-        assert_eq!(unpack_into(&mut [], &[0], 0), Err(BitError::OutputTooShort));
-        assert_eq!(unpack_into(&mut dst, &[], 0), Err(BitError::InputTooShort));
         assert_eq!(dst, [0xa5]);
     }
 }

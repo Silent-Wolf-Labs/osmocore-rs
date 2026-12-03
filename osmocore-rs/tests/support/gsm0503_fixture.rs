@@ -1,8 +1,8 @@
 //! Shared GSM 05.03 xCCH fixture reader. Checks the shape of the C observations;
 //! the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x9689e739175d8581;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x58d9603ab0e8760e;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. The `coding` section mixes `encode` and `decode`
 /// records in the order the harness made them.
 pub const SECTIONS: &[(&str, usize)] = &[

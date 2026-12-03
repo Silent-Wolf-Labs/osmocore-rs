@@ -15,13 +15,13 @@ pub fn fingerprint(text: &str) -> u64 {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
 }
-const TEXT_HASH: u64 = 0x04eee8893d02480c;
-const REFERENCE_HASH: u64 = 0xc13de6d46e859cfd;
-const GENERATOR_HASH: u64 = 0x434be14b6d318ef3;
-const DIAGNOSTICS_HASH: u64 = 0x95d9c6678d8ab839;
+const TEXT_HASH: u64 = 0x2b1f115e7ea036d8;
+const REFERENCE_HASH: u64 = 0x2c70ef74389111da;
+const GENERATOR_HASH: u64 = 0x28cdd6a1df900d66;
+const DIAGNOSTICS_HASH: u64 = 0x4ce0dea1d6d64fc5;
 const INPUT_HASH: u64 = 0x99fb7448c0b91e80;
-const REFERENCE_SHA: &str = "151fa6367553e99b81fbe0fe4543ed747336c0b380b299963ae775b3fb2a5fc5";
-const GENERATOR_SHA: &str = "0629517cd95662f7b41c166cad152c059b44143d6940d50b0c66659f367bbbd5";
+const REFERENCE_SHA: &str = "f93935f4eaf518ef4db465238bfce18d49705e6d410ada97b14caae3c1e64402";
+const GENERATOR_SHA: &str = "4696825fee882a0318b36d505e51fa6778272f300fb440d96b1f5cb071a4a5aa";
 fn number<T: std::str::FromStr + ToString>(s: &str) -> T
 where
     T::Err: std::fmt::Debug,

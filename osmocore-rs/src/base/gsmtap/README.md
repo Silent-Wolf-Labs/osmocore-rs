@@ -152,7 +152,7 @@ outputs; the sibling utility validates their structure/provenance and supports
 packet inspection without acting as the behavior oracle.
 
 Older evidence records reference revision
-950430e829a3dc1d162aa241bc0505745c5a7311. Generation must use the local checkout's
+d2886bf3e648284ec798947b87f70022cf64d643. Generation must use the local checkout's
 headers and linked/runtime library. Ordinary Rust tests read committed packets
 and need no C installation or sibling repository. The [GSMTAP architecture](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/README.md#gsmtap-encoding-and-runtime-delivery) describes encoding
 and generic runtime composition.

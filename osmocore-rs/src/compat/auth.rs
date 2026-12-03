@@ -10,9 +10,9 @@
 //! available only with the `auth` feature, and return `-ENOENT` without it, as C does for
 //! an algorithm it has no implementation of.
 //!
-//! A TUAK resync checks AUTS with K as long as `k_len` says, as upstream fixed it in
-//! 99541457 (OS#7119); C at the reference revision took all 32 bytes of `umts.k`, so it
-//! rejected the AUTS of a USIM with a 16-byte K. An XOR-3G resync checks AUTS against
+//! A TUAK resync checks AUTS with K as long as `k_len` says, as C does since 99541457
+//! (OS#7119); before, C took all 32 bytes of `umts.k`, so it rejected the AUTS of a USIM
+//! with a 16-byte K. An XOR-3G resync checks AUTS against
 //! `rand_auts`, the RAND the USIM computed it for, where C uses the new `rand`
 //! (LB-001 and LB-006 in `docs/libosmocore-bugs.md`).
 

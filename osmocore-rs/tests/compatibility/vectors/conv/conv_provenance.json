@@ -3,7 +3,7 @@
   "upstream_git_revision": "unknown",
   "provenance_policy": "Approved content-hash snapshot; embedded version is descriptive, not revision verification",
   "embedded_version_descriptive": "1.14.1.1-95043",
-  "library": "src/core/.libs/libosmocore.so.22.4.1",
+  "library": "src/core/.libs/libosmocore.so.22.4.2",
   "backend_policy": "Existing linked runtime dispatcher inspected by pinned ELF symbols; isolated unchanged C sources with forced scalar/SSE/AVX pointers; no NEON execution",
   "sha256": {
     "src/core/conv.c": "3170277ff8d9e3cd273fb2a5216897a99c77481d96b12ca9bbdaf2894aba1fed",
@@ -14,17 +14,17 @@
     "src/core/conv_acc_sse_impl.h": "4bffeb15b1df870e40bd36329e0f8563e762f6f33b7baf4f7c436178ef92ec4f",
     "src/core/conv_acc_neon.c": "093cf633e2d4a54de23eee90fd398fc67b0ccde82fd48e4811d9b074b7cf8b80",
     "src/core/conv_acc_neon_impl.h": "f5cca36f3b32863f382c54fe148ccb114eeed5a95874d3f9f4b38c8f777ff7b6",
-    "config.h": "1147711d0ecb27135de209ff94129c095e069e8d937fb252e48ec6d3aed11a4f",
-    "config.h.in": "0bf06b2a601a225ada06c6159c6a7c9684ecfd1dbe4cbd2883a3f2ef85b88ea5",
-    "configure.ac": "e9bd77f33c1813a8341646ca237b8f25bfb91bccb11349eff2d0f3da25af5675",
-    "configure": "3ef8906b4c3a3d820823654e5c2eadd9af23ded03211a6738c7ebd46fd94bc2f",
+    "config.h": "78b264739c221d847e97d04fa78057b0e98b392c11c9c9e2d89f05b83373875f",
+    "config.h.in": "f03749ca83c8b5f50f6a60d111e33c88c49d4f7a9111feff12619e6aef7fffc2",
+    "configure.ac": "687908d418745d7d6387a2d0d3a26533b313b4e0b8da2433531a54a7d418a51a",
+    "configure": "025c1f698c3dc8fbde93e3570d2e3874d398b123164ee0784a02afaa477ec4a3",
     "Makefile.am": "0c6ebb0e65c7d55014fcaf347e3a74b03be1c38b9c1bc802b4a25b981a9bbbb4",
     "Makefile.in": "f2b01c74b990021ee1d273ab22f63d78ba1e5f85fb402ad3fbc219bc2aa7eff0",
-    "Makefile": "e7a21afcd8cd44e2a952ec5281bd84888a20602e1a0a3100d6cbb7637bd2db0e",
-    "src/core/Makefile.am": "1804d0b242711232b424a76c56692edd05025dfb6be7e996e528cad3a2da5db7",
-    "src/core/Makefile.in": "8436d203f8a21513b1cafae5e3cf38de7467643cfe4f76a5499e602dd59ad81b",
-    "src/core/Makefile": "d34c55cf87adf1e9074ea2de53665ab3624da4bf683e0dd8a3a3593d03e95aa6",
-    "src/core/libosmocore.map": "56220c97761cb1a5e5ab1338b4bfaba12e2189a77c6a9667d8fe22567e89c9f8",
+    "Makefile": "563c6f6c499a6687a0294588b79d06b396e79ca26ec37010000b0fcd5111d838",
+    "src/core/Makefile.am": "0d79ca0dbe8ce8632c94c1241e65218830e530131dabbe29a5e217f03ee9eed1",
+    "src/core/Makefile.in": "3705dd88f5e05e81cda3cce3ed27d8f98181af5a0a27e65d4393b4c132be9944",
+    "src/core/Makefile": "f0e89cce1866c2a973249760c76866b350521b175a44003a116b2a302278bb58",
+    "src/core/libosmocore.map": "0fe97fc38b9663e5c0bc5c3519f36359c08a4a81f970b323e2a7964b6ed7de96",
     "include/osmocom/core/conv.h": "c670a76690e86a122929c84ca41223b5b8774f0d0c25479226706135630d4132",
     "include/osmocom/core/bits.h": "922f568b46a84f36a2c6208308a71ceb505088b217e7105f254725f029c297f7",
     "include/osmocom/core/bit16gen.h": "927d65fa34c9cc59cf777fadabea4a7d370f934eebf85f24c0c25a540a8df895",
@@ -39,6 +39,6 @@
     "include/osmocom/core/Makefile.am": "3474af2d135857e1da1814fbae33aff8b24292d7d740041d4454cdf72c49e83e",
     "tests/conv/conv.c": "02518ac877c7a6f1c5b3922c80e8a5201dbba15514a6d0f6c6632394cd6d6650",
     "tests/conv/conv.h": "581ad648a971947e88aea7c7e72a24998ee838baa636abb173f832bd5d306a4d",
-    "src/core/.libs/libosmocore.so.22.4.1": "f452c264ec62f77420e96bfdf3c66a64b40ba025f1c8629ca8c1244bae45bf40"
+    "src/core/.libs/libosmocore.so.22.4.2": "1cc23a603bbda695be45fee77a24409230519a44ee68b651d1a5f93fd7827ec4"
   }
 }

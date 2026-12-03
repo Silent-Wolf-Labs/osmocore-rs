@@ -1,4 +1,4 @@
-{"schema":"sockaddr_str-v1","libosmocore_commit":"950430e829a3dc1d162aa241bc0505745c5a7311"}
+{"schema":"sockaddr_str-v1","libosmocore_commit":"d2886bf3e648284ec798947b87f70022cf64d643"}
 {"kind":"constant","name":"AF_UNSPEC","value":0}
 {"kind":"constant","name":"AF_INET","value":2}
 {"kind":"constant","name":"AF_INET6","value":10}

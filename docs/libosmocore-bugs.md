@@ -9,7 +9,8 @@ explains what counts as a bug and why Rust doesn't reproduce it.
 Each row gives:
 
 - **C:** what the C function does, at the reference revision in the
-  [test guide](../osmocore-rs/tests/README.md) unless it says otherwise.
+  [test guide](../osmocore-rs/tests/README.md) unless it says otherwise. For a bug fixed
+  upstream, what it did before the fix.
 - **Should:** what the specification or C's documented contract asks for.
 - **osmocore-rs:** what the preferred API and `compat::` do. Where a C function has no
   error result to report bad input with, `compat` gives C's value and the preferred API
@@ -111,3 +112,11 @@ Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
 | Id | C function | C | Should | osmocore-rs | Upstream |
 | --- | --- | --- | --- | --- | --- |
 | LB-039 | `gsm0503_rach_ext_encode`, `gsm0503_rach_encode`, the decoders and SCH | Use the low bits of an RA above 255 or 2047 and of a BSIC above 63, and return 0 though documented to return a negative value on error | Return an error | `Bsic::new` and `rach_encode` return `None` | Unreported |
+
+## Packed bits
+
+Details: [base guide](../osmocore-rs/src/base/README.md#packed-bits-and-cursor-based-bit-vectors).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-040 | `osmo_pbit2ubit` | With zero bits, reads `in[0]`, writes its top bit to `out[0]` and returns 1 | Read and write nothing and return 0 | `unpack_into` returns 0 and touches neither slice | Fixed, 36e92721 (OS#7052, not from this work) |

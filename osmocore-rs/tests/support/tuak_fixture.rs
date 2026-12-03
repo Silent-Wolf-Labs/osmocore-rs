@@ -2,8 +2,8 @@
 //! authentication core. Checks the shape of the C observations; the expected results come
 //! only from the recording.
 
-pub const FINGERPRINT: u64 = 0xc88abc9fe5ba3b58;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x972a16715243695f;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
 pub const SECTIONS: &[(&str, usize)] = &[
     ("opc", 36),

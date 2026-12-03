@@ -38,6 +38,10 @@ results with committed observations from the C `libosmocore` implementation.
 The JSON files in `compatibility/vectors/` are the expected C results, including buffer
 contents where those are part of the API contract.
 
+The C reference revision is libosmocore `d2886bf3e648284ec798947b87f70022cf64d643`
+(master on 2026-12-02), built from the local `libosmocore/` checkout. Every fixture was
+generated from it, and the runners' pinned sources were checked against it.
+
 | Cargo target | Responsibility |
 | --- | --- |
 | `public_api` | Cross-subsystem public API contracts and compatibility distinctions |
@@ -312,14 +316,14 @@ suite reads the committed fixture and does not need the sibling project.
 `bit_packing_reference_vectors.rs` compares both public bit-conversion APIs
 against every C observation in `compatibility/vectors/bit_packing_vectors.json`. The fixture
 records all 9,016 calls, complete source and destination buffers, return
-values, and pinned C provenance, including C's zero-bit unpacking behavior.
+values, and pinned C provenance, including C's zero-bit calls.
 The runner verifies hashes of `bits.c` and `bits.h` before generating output.
 The conformance test requires the frozen case names and order, exact fields,
 and integer/string types; unexpected or malformed records fail rather than
 being skipped.
 The Rust API reports safe slice-capacity errors when a call lacks backing
 storage; those cases are covered by unit tests rather than unsafe C calls.
-The unit tests also cover empty zero-bit packing, zero-bit unpacking errors,
+The unit tests also cover zero-bit calls with empty slices,
 maximum `usize` counts, and raw nonbinary input shifting.
 
 Regenerate the fixture from the repository root with:
@@ -399,7 +403,7 @@ The sibling's `reference/msgb/msgb_vector.c` calls the actual APIs, including in
 `reference/msgb/run_msgb_vector.sh` pins msgb source/header/upstream tests and panic
 source/header, rebuilds the required local core library, and selects it at link
 and runtime. All five files were compared byte-for-byte with upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-08. The runner contains
+`d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02. The runner contains
 the verified SHA-256 hashes. It fails on missing/mismatched source or unsupported
 ABI instead of falling back. The ABI is 8-bit bytes, 32-bit unsigned int,
 64-bit unsigned long, and 64-bit pointers.
@@ -496,7 +500,7 @@ The conversion crate compares Rust results against C and tests safety difference
 The runner's `--layers` mode additionally pins `bits.h`, `utils.h`, the endian
 header template, its `Makefile.am` generation rule, and generated `bit16gen.h`
 and `bit32gen.h`. The template/rule/bits/utils files were compared byte-for-byte
-with upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-08.
+with upstream revision `d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02.
 The generated headers were reproduced from that template using the verified
 `XX` replacement rule and compared byte-for-byte. Their SHA-256 hashes are
 pinned in the runner and recorded in each observation. Headers/library still
@@ -574,8 +578,7 @@ copy independence, and preservation of unwritten bytes and removed-area markers.
 plus local logging source/header and the assertion header. Logging is initialized
 without targets so legitimate copy-failure logging does not cause an unrelated
 panic. The logging files were verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-09; the assertion header
-was already verified on 2026-10-08. The fixture ABI additionally records 32-bit
+`d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02, as was the assertion header. The fixture ABI additionally records 32-bit
 signed int. The runner builds, links, and loads only the required local checkout.
 
 `msgb/msgb_resize_reference_vectors.rs` registers conformance, corruption,
@@ -674,7 +677,7 @@ Ordinary Cargo tests require no C installation.
 `reference/msgb/run_msgb_vector.sh --adapters` uses only the required local C
 checkout. It additionally pins `src/core/utils.c`, `utils.h`, and `linuxlist.h`;
 new source/list dependencies were verified byte-for-byte against revision
-`950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-09. The queue harness
+`d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02. The queue harness
 uses GNU C11 because the upstream list macros use `typeof`. Its libtalloc
 link supplies the existing C library's allocation dependency. Fixtures and
 validators are shared byte-for-byte between repositories.
@@ -723,7 +726,7 @@ extra records, and malformed framing. Ordinary Cargo tests require no C build.
 
 `reference/prim/run_prim_vector.sh` verifies SHA-256 hashes for `prim.c`, `prim.h`,
 `utils.c`, `utils.h`, `msgb.c`, and `msgb.h`, verified byte-for-byte against
-revision `950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-09. It builds,
+revision `d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02. It builds,
 links, and selects runtime libraries only from the required local C checkout.
 It requires the observed ABI: 32-bit unsigned int/operation enum and 64-bit
 unsigned long/pointers. It fails on source or ABI mismatch.
@@ -790,7 +793,7 @@ of the fingerprint. Rust conformance compares every observation.
 
 `reference/crc/run_crc_vector.sh` pins 16 local source/header/template/build-rule
 and generated-file hashes. Nongenerated files were verified byte-for-byte at
-revision `950430e829a3dc1d162aa241bc0505745c5a7311` on 2026-10-09. All eight
+revision `d2886bf3e648284ec798947b87f70022cf64d643` on 2026-12-02. All eight
 generated CRC files match the verified templates' `XX` substitutions. Build,
 link and runtime selection use only the required local C checkout; mismatches
 fail. The observed ABI requires 32-bit `int` and 8-bit bytes.
@@ -997,9 +1000,9 @@ one Keccak run and random inputs. It also records `osmo_auth_gen_vec2` and
 subscriber type, with valid and corrupted AUTS. The harness replays upstream's
 `tuak_test` output. `tuak/reference_vectors.rs` replays the records against `gsm::tuak`,
 `compat::auth` and, where the preferred API can express the inputs, `UmtsSubscriber`.
-With a 16-byte K, C checks AUTS with all 32 bytes of its key buffer; the test checks that
-the preferred resync accepts the AUTS C rejects and gives the vector C gives for the
-other. Without the `auth` feature, the tests check that `compat::auth` reports TUAK as
+With a 16-byte K, the harness makes each AUTS from K and from the whole 32-byte key
+buffer; C, `compat::auth` and the preferred resync accept the first and reject the second.
+Without the `auth` feature, the tests check that `compat::auth` reports TUAK as
 missing. Regenerate it from `gsmtap-rs` with `reference/tuak/run_tuak_vector.sh`.
 
 `tuak/behavior.rs` covers what the recording can't: operator key and RES lengths, OP
@@ -1079,7 +1082,7 @@ decode leaves, `strncmp`'s byte differences and messages that carry no identity.
 functions, starting with upstream's `test_bcd_number_encode_decode` from `gsm0408_test`
 replayed: encoding every digit and filler character, invalid characters in each position
 and numbers up to 21 digits with headers of 0 to 4 bytes and limits around the length
-byte, and numbers of 506 to 600 digits where the length byte wraps; decoding every byte as
+byte, and numbers of 506 to 600 digits, too long for any length byte; decoding every byte as
 a digit byte, fillers in each position, every output length, header lengths past the IE,
 input lengths and the longest IE; and the legacy decoder on the same inputs.
 `gsm48_ie/reference_vectors.rs` replays every record against `compat::gsm48_ie`, checking

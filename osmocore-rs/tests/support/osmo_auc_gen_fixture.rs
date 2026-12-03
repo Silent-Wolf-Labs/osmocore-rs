@@ -2,10 +2,10 @@
 //! program, with its arguments, exit status, stdout and stderr. Checks the shape of the C
 //! observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x0fa748fb61715b8b;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x9c86d42f934547a6;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order: the upstream test script's commands, then the harness's.
-pub const SECTIONS: &[(&str, usize)] = &[("upstream", 19), ("harness", 118)];
+pub const SECTIONS: &[(&str, usize)] = &[("upstream", 21), ("harness", 118)];
 
 /// One run of the program.
 #[derive(Clone, Debug, PartialEq, Eq)]

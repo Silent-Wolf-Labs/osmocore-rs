@@ -53,12 +53,12 @@ pub fn fingerprint(text: &str) -> u64 {
     })
 }
 
-pub const FIXTURE_FINGERPRINT: u64 = 0xbc8634bcd895dac5;
+pub const FIXTURE_FINGERPRINT: u64 = 0x5bcce9675377ceb9;
 const CASE_FINGERPRINT: u64 = 0x529c28b7cd5a5459;
 const BACKENDS: [&str; 4] = ["linked-dispatch", "scalar", "sse", "avx"];
-const REFERENCE_SHA: &str = "dcc2ab8e2341b5c8ccd7942ac79b34f977d477cdd1c4a95a949a666a963d8067";
-const GENERATOR_SHA: &str = "f804518da23c393ead4fb3647d6f995a3ea73d8306a2e0f9d3df18eb96d9e89c";
-const LIBRARY_SHA: &str = "f452c264ec62f77420e96bfdf3c66a64b40ba025f1c8629ca8c1244bae45bf40";
+const REFERENCE_SHA: &str = "c1a122678e3b4b8509f8fae1a55c76c9a9b8f8151ea956008ccf5412220e5f67";
+const GENERATOR_SHA: &str = "50a7910d383438c1bd21b7cfb0a7d29a60b0fac53ce92008962aec38a7e9c284";
+const LIBRARY_SHA: &str = "1cc23a603bbda695be45fee77a24409230519a44ee68b651d1a5f93fd7827ec4";
 const HARNESS_SHA: &str = "cfbc5520d8f64d4f77d1a484a48cacda29857d984736bc75b03bfbcb29149f17";
 const RUNNER_SHA: &str = "1a45ea9d8eee9d5d9efeb6241b6a27a8506ff02f72024d0ed241dff4f4b0f1ed";
 const STRINGS: &[&str] = &[
@@ -724,8 +724,8 @@ pub fn validate_fingerprint(text: &str) {
 /// Pins complete local manifests and joins their source entries to metadata.
 /// No sibling repository or C installation is needed by ordinary tests.
 pub fn validate_manifests(reference: &str, generator: &str, fixture: &Fixture) {
-    assert_eq!(fingerprint(reference), 0x144cae78eeb44ce8);
-    assert_eq!(fingerprint(generator), 0xb3cd974c3aa81cb3);
+    assert_eq!(fingerprint(reference), 0x486dfa355fcda4c0);
+    assert_eq!(fingerprint(generator), 0xe58d5c6348005e06);
     assert!(reference.contains("\"upstream_git_revision\": \"unknown\""));
     assert!(reference.contains("\"embedded_version_descriptive\": \"1.14.1.1-95043\""));
     assert!(generator.contains(&format!(
@@ -736,7 +736,7 @@ pub fn validate_manifests(reference: &str, generator: &str, fixture: &Fixture) {
         for (manifest, file, field) in [
             (
                 reference,
-                "src/core/.libs/libosmocore.so.22.4.1",
+                "src/core/.libs/libosmocore.so.22.4.2",
                 "library_sha256",
             ),
             (generator, "conv_vector.c", "harness_sha256"),

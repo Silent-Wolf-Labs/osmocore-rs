@@ -2,8 +2,8 @@
 //! `gprs_cipher_run`, the input helpers, key lengths and names. Checks the shape of the
 //! C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0xbfa6451a0eb1c36d;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0xe4258106bbceb110;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 pub const GUARD: u8 = 0x55;
 pub const GUARD_BYTES: usize = 4;
 pub const MAX_BLOCK: u16 = 1523;

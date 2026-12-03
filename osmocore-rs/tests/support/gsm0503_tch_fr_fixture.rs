@@ -1,8 +1,8 @@
 //! Shared reader for the GSM 05.03 TCH/FS, TCH/EFS and FACCH/F fixture. Checks the
 //! shape of the C observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x61160d5de4bbf2e8;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x1dbdaa538657d307;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Bytes after each destination, which the harness fills with `FILL`.
 pub const GUARD: usize = 4;
 pub const FILL: u8 = 0xa5;

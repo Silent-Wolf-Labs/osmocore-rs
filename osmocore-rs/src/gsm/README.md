@@ -216,7 +216,7 @@ algorithms are for test SIMs, so use them to interoperate, not to protect anythi
 | Milenage with a K, OP or OPc other than 16 bytes, or IND out of range | Returns `-EINVAL`, -2 or -3 | `AuthError`, and nothing changes |
 | TUAK with an OP or OPc other than 32 bytes | Returns `-EINVAL` | `AuthError::OperatorKeyLength`. `K` holds only 16 or 32 bytes |
 | A RES length other than 4 or 8 for Milenage, or 4, 8 or 16 for TUAK | Returns `-EINVAL` | `ResLength` has only those three, and Milenage returns `AuthError::ResLength` for 16 |
-| TUAK resync for a 16-byte K | Checks AUTS with all 32 bytes of the key buffer, so it rejects the USIM's AUTS ([LB-001](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)), fixed upstream in 99541457 | Checks AUTS with K as it is, and so does `compat::auth` |
+| TUAK resync for a 16-byte K | Before upstream 99541457, checked AUTS with all 32 bytes of the key buffer, so it rejected the USIM's AUTS ([LB-001](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). At the reference revision it uses K as it is | Checks AUTS with K as it is, and so does `compat::auth` |
 | A TUAK output length TUAK doesn't define, or a K of another length | Returns `-EINVAL` | Doesn't compile, or `K::new` fails |
 | Resync with AUTS that matches, then an IND out of range | Moves SQN to the USIM's, as TS 33.102 6.3.5 has the HE do, then fails | Checks IND first, fails and changes nothing. `compat::auth` keeps C's result |
 | Resync with a bad AUTS and IND out of range | -1 | `AuthError::IndRange` |
@@ -312,8 +312,9 @@ C's behavior for each of them, apart from the bugs.
 
 C's `osmo_gen_home_network_domain` asks for a buffer of at least 33 bytes, but writes 34
 with the NUL. `compat::gsm23003` takes a 34-byte array, and the MME domain functions an
-array of `GSM23003_MME_DOMAIN_LEN`, so neither can overflow. libosmogsm doesn't export
-`osmo_sai_name` and its variants, though `gsm23003.h` declares them.
+array of `GSM23003_MME_DOMAIN_LEN`, so neither can overflow. Before upstream c40749ee,
+libosmogsm didn't export `osmo_sai_name` and its variants, though `gsm23003.h` declared
+them.
 
 ## Identity encodings
 
@@ -373,8 +374,8 @@ behavior for each of them, apart from the two bugs upstream fixed in 9e62fa16.
 | Input | C | Rust |
 | --- | --- | --- |
 | The header bytes | Left as they were, for the caller to write | `encode` writes the ones it's given |
-| A header and digits of more than 255 bytes | Writes the length byte modulo 256 and every digit: 511 digits give a length of 0 and write 257 bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `BcdNumberError::TooLong` |
-| A length byte equal to `max_len` | Writes `max_len + 1` bytes, one past a buffer of `max_len` bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | No `max_len`: `encode` returns a `Vec` |
+| A header and digits of more than 255 bytes | Before upstream 9e62fa16, wrote the length byte modulo 256 and every digit: 511 digits gave a length of 0 and wrote 257 bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). At the reference revision it returns `-EIO` and writes nothing | `BcdNumberError::TooLong` |
+| A length byte equal to `max_len` | Before upstream 9e62fa16, wrote `max_len + 1` bytes, one past a buffer of `max_len` bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). At the reference revision it returns `-EIO` and writes nothing | No `max_len`: `encode` returns a `Vec` |
 | An invalid character | Returns `-EINVAL` after the length byte and the digits before it | `BcdNumberError::Digits` when parsed, and nothing written |
 | A filler before the last nibble | Writes a NUL there, then the digits after it | The number ends there |
 | An output buffer too short | Writes the digits that fit and returns `-ENOSPC` | No output buffer |
@@ -414,7 +415,7 @@ behavior for each of them, apart from the bugs.
 
 | Input | C | Rust |
 | --- | --- | --- |
-| `osmo_nri_v_limit_by_ranges` where no value of the list fits in the bit length: an empty list, ranges all past it, or a bit length past 15 | Divides by zero: the process ends by `SIGFPE` ([LB-005](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `limit` returns `None`; `compat` returns -1, as the upstream fix d2886bf3 does |
+| `osmo_nri_v_limit_by_ranges` where no value of the list fits in the bit length: an empty list, ranges all past it, or a bit length past 15 | Before upstream d2886bf3, divided by zero: the process ended by `SIGFPE` ([LB-005](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). At the reference revision it returns -1 | `limit` returns `None`; `compat` returns -1 |
 | The list's text, `osmo_nri_ranges_to_str_buf` and `osmo_nri_ranges_to_str_c` | Its documentation says `23..42,123..142`, but it writes no commas: `23..42123..142` ([LB-019](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `Display` and `compat` write the commas |
 | An NRI too large for the bit length, in `osmo_tmsi_nri_v_set` | Keeps its low bits | `NriError::TooLarge` |
 | NRI text with leading whitespace or a sign, like ` 5`, `+5` or `-0` | Taken, as `strtoll` takes it | `NriError::Syntax` |

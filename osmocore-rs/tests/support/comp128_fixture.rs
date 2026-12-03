@@ -1,8 +1,8 @@
 //! Shared fixture reader for COMP128 and XOR-2G. Checks the shape of the C
 //! observations; the expected results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x41dc148a0d9601ee;
-pub const COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+pub const FINGERPRINT: u64 = 0x2ed95ede8ec0f897;
+pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 /// Record counts in file order. Each kind has one contiguous section.
 pub const SECTIONS: &[(&str, usize)] = &[("comp128", 3083), ("xor_2g", 297)];
 /// Upstream's comp128_test.c checks 1024 vectors each for v2 and v3.

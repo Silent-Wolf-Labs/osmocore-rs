@@ -15,8 +15,8 @@
     "src/core/tdef.c"
   ],
   "sha256": {
-    "config.h": "1147711d0ecb27135de209ff94129c095e069e8d937fb252e48ec6d3aed11a4f",
-    "configure.ac": "e9bd77f33c1813a8341646ca237b8f25bfb91bccb11349eff2d0f3da25af5675",
+    "config.h": "78b264739c221d847e97d04fa78057b0e98b392c11c9c9e2d89f05b83373875f",
+    "configure.ac": "687908d418745d7d6387a2d0d3a26533b313b4e0b8da2433531a54a7d418a51a",
     "include/osmocom/core/backtrace.h": "d00dfde43476529c183b25c365292fe363ecd3ee5575cefa45194d7a1c67d3cf",
     "include/osmocom/core/bit16gen.h": "927d65fa34c9cc59cf777fadabea4a7d370f934eebf85f24c0c25a540a8df895",
     "include/osmocom/core/bit32gen.h": "dac4631b3a38d3fba61af5c739cf1823d2a5cd2f460a511aeef04412601a4cf0",
@@ -25,7 +25,7 @@
     "include/osmocom/core/defs.h": "bccce01d5d10f2f6e110245bb860ef028a8b6a946789359fb300ae09b221122d",
     "include/osmocom/core/fsm.h": "0cebf2516eab59512814ad010f8df2550ceb945ac9d16c14a2692c05ef229c52",
     "include/osmocom/core/gsmtap_util.h": "dadf1c4a7f1d9638b7c0972f5354dd01bcb1712b647d5b11e43f3882cc62269a",
-    "include/osmocom/core/linuxlist.h": "9015f71c9e30755d48f8f8597c8a5362cb98f5acccf5149b9cf6a5a6b508e39f",
+    "include/osmocom/core/linuxlist.h": "a57fb15ed2a9f026b4841aceaae7bcbfad282367f8530035bd0ea11fbcaf6016",
     "include/osmocom/core/linuxrbtree.h": "398abbcf31e641676abe5b68cac7fd8c95f8da3320ce2a50fcd98476b5b016be",
     "include/osmocom/core/logging.h": "7454572bcd4655f9cd87d8fe64e87f10bc17c322a14669982dfb62bcff002c55",
     "include/osmocom/core/logging_internal.h": "02431c2ed05f7c20c2d0f184278c28a3670f51e1af3a765856c35c8b27b33b45",
@@ -40,7 +40,7 @@
     "include/osmocom/core/utils.h": "3a66898c8a085693541404cf47a5d18588432fceae668609edcc0ae24219c70d",
     "include/osmocom/core/write_queue.h": "9a8062e793c33dd4fab3ee75b22563ea2dc2336732863dbf1542894b5406267d",
     "include/osmocom/vty/logging.h": "ea53b347ce813969e75c658b6f7dd20e81e2cc457d4056f7b00a4bf69b573a09",
-    "src/core/Makefile.am": "1804d0b242711232b424a76c56692edd05025dfb6be7e996e528cad3a2da5db7",
+    "src/core/Makefile.am": "0d79ca0dbe8ce8632c94c1241e65218830e530131dabbe29a5e217f03ee9eed1",
     "src/core/backtrace.c": "80f5a109160f51f66cce687fc36b7724aea1bab51b95b17fe3d73f10e9b9658b",
     "src/core/fsm.c": "7089379eefd1a11271152b74e29151e5873ad7125e1d65516af814c78bb6bddc",
     "src/core/logging.c": "13a0adeda85a762695f4b8c338f5b272b81774a15780c218ac4ccd13b21b2d0d",

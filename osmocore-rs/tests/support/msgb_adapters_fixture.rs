@@ -14,7 +14,7 @@ const EXTRA_HASHES: &[(&str, &str)] = &[
     ),
     (
         "list_header_sha256",
-        "9015f71c9e30755d48f8f8597c8a5362cb98f5acccf5149b9cf6a5a6b508e39f",
+        "a57fb15ed2a9f026b4841aceaae7bcbfad282367f8530035bd0ea11fbcaf6016",
     ),
 ];
 #[derive(Debug)]
@@ -187,7 +187,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
         }
         assert_eq!(
             r["libosmocore_commit"],
-            "950430e829a3dc1d162aa241bc0505745c5a7311"
+            "d2886bf3e648284ec798947b87f70022cf64d643"
         );
         for (key, val) in [
             ("c_uint_bits", 32),
@@ -349,7 +349,7 @@ pub fn validated_records(fixture: &str) -> Vec<Record> {
     assert_eq!(fingerprint(fixture), FROZEN_FINGERPRINT);
     records
 }
-const FROZEN_FINGERPRINT: u64 = 0x37cdbc85488669dd;
+const FROZEN_FINGERPRINT: u64 = 0xf18351996cfd9d85;
 #[cfg(test)]
 pub fn check_corruptions(fixture: &str) {
     for (from, to) in [

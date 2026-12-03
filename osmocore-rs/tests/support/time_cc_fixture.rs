@@ -12,13 +12,13 @@ pub fn fingerprint(text: &str) -> u64 {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
 }
-const TEXT_HASH: u64 = 0xa2ee3659631ad0a1;
-const REFERENCE_HASH: u64 = 0x04574c0d977731bc;
-const GENERATOR_HASH: u64 = 0x6aa076d90713d7fa;
-const DIAGNOSTICS_HASH: u64 = 0xe4fee62e58e5ab1a;
+const TEXT_HASH: u64 = 0x4ae1d1940ef8369f;
+const REFERENCE_HASH: u64 = 0x1776cdf9c637ca73;
+const GENERATOR_HASH: u64 = 0x0db552e8cf2f231e;
+const DIAGNOSTICS_HASH: u64 = 0x4a7dc9c3fff7136c;
 const INPUT_HASH: u64 = 0x557742451d06e0f1;
-const REFERENCE_SHA: &str = "782c22f7112724bac91f6132bdf2e21ed679b09af57b70be950419078d98a2d7";
-const GENERATOR_SHA: &str = "2b35e42c040f38b86bce8c2a7b04514936c755025592f4df14c8ee1da3082226";
+const REFERENCE_SHA: &str = "e96617f3f06520d45d6e6ca697202365ca383b7ba50b68d16567cf11a19ce7fd";
+const GENERATOR_SHA: &str = "d431198bdd7c4b49ac77d776c298ad29d7816e680ac3226f8d625b21d54ad7a9";
 const INPUT_KEYS: &str = "scenario step op arg mono_s mono_ns wall_s wall_us fail a b c d e";
 const TRACE_KEYS: &str = "a active arg b bindings c counter d deadline_s deadline_us e fail flag forget gran last mono_ns mono_s op previous reported scenario sink start step sum threshold timers total type wall_s wall_us work";
 fn parse(line: &str) -> Record {

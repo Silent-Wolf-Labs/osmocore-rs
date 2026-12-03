@@ -109,7 +109,7 @@ error semantics unchanged and removes all networking instrumentation.
 
 Relevant local C reference: `src/core/socket.c`, `include/osmocom/core/socket.h`
 and `tests/socket/socket_test.c` at verified upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 | Upstream useful capability | Rust-native implementation |
 | --- | --- |

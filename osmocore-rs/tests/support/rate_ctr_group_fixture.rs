@@ -38,14 +38,14 @@ pub fn fingerprint(text: &str) -> u64 {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
 }
-const REFERENCE_SHA: &str = "c0b68d194e29b5e211c11302aa47651bcf2c337f44346185ef38b6fe19f4d1cd";
-const GENERATOR_SHA: &str = "2c9a80a91356c3744bbf79009a3fffb426b869822709c50367e6bbc9891f699b";
+const REFERENCE_SHA: &str = "a18392723b4af1ea378f5eb7d1eab28c079c2f76423748e36e1799642db678f8";
+const GENERATOR_SHA: &str = "9b518a5a3f1bad6cd98e96c50bd9153a1f3382f197b5ad07bfd2e183e20f8200";
 const HASHES: [u64; 5] = [
-    0x8efed7d171341c6e,
-    0x8fd005ad64add4a4,
-    0xf06b6f5b1c0ef51e,
-    0x6806b641e35b9537,
-    0x7933c2e040b4f760,
+    0xa0864ac3ed50a0ad,
+    0x04679fab79b4df30,
+    0xcf52d40c24cc0b18,
+    0xbfeac0b00f32b83e,
+    0xdbc67db22c3aef3b,
 ];
 const INPUT_HASH: u64 = 0xc325ef169ba7ff5d;
 fn num<T: std::str::FromStr + ToString>(s: &str) -> T

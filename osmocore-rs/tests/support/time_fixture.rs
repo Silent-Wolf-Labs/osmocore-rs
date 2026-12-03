@@ -11,11 +11,11 @@ pub fn fingerprint(text: &str) -> u64 {
     })
 }
 // Frozen only from reviewed direct C output and provenance, never Rust results.
-const FIXTURE_HASH: u64 = 0x4dbf606dc8c53412;
-const REFERENCE_HASH: u64 = 0xd015d75caf116081;
-const GENERATOR_HASH: u64 = 0xf1893904528f8be6;
-const REFERENCE_SHA: &str = "121fc015fbf3cb02918545f9f4a0a6d273aee4e53b20f7280822b1865485b204";
-const GENERATOR_SHA: &str = "a595c39014c53401b45337bd8077a046ddfd1a355a524f74ac24a070a6d2d2c4";
+const FIXTURE_HASH: u64 = 0x3f2c49b71476eec9;
+const REFERENCE_HASH: u64 = 0xe1fd82d9e5148d90;
+const GENERATOR_HASH: u64 = 0xf068b8a2ed653277;
+const REFERENCE_SHA: &str = "c34bcd58f5eb2893bdbbc5c881b8d730cfbb84b704518b66eb47916e0143c906";
+const GENERATOR_SHA: &str = "09805b5c7f965de90b19b9ab3d3c7bb7a533ee656833cb64c02ba0ae15f88faf";
 
 fn parse(line: &str) -> Record {
     let body = line.strip_prefix('{').unwrap().strip_suffix('}').unwrap();

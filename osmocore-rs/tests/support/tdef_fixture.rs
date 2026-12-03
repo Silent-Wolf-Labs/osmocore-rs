@@ -12,12 +12,12 @@ pub fn fingerprint(text: &str) -> u64 {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
 }
-const FIXTURE_HASH: u64 = 0xa693ea7abb5b6dc5;
-const REFERENCE_HASH: u64 = 0x2540bd851292c9ce;
-const GENERATOR_HASH: u64 = 0xbaa3ad4c9b687d18;
-const DIAGNOSTICS_HASH: u64 = 0x60636bd0f1608f93;
-const REFERENCE_SHA: &str = "54a1a6dd5d19fe4c1f41f70248fda49a32f79a5bcfee5ac2b022351a8deb01ed";
-const GENERATOR_SHA: &str = "840d937c9bd51dd035f3e65e7b1281893ab81bb207237c8887b941583ef525f0";
+const FIXTURE_HASH: u64 = 0xeafa12133a0afe08;
+const REFERENCE_HASH: u64 = 0x1c4036233c67384d;
+const GENERATOR_HASH: u64 = 0x7f45790339b84e66;
+const DIAGNOSTICS_HASH: u64 = 0x4dfc7271fd3524ec;
+const REFERENCE_SHA: &str = "8139857364d7030f0c1b8750cd483f47bce173f40333f7d8035ce99007db6e3b";
+const GENERATOR_SHA: &str = "3cbd75a57321ee5a4a1367a63c01fbf3f48b442a69664721805f55f60272081d";
 
 fn parse(line: &str) -> Record {
     let body = line.strip_prefix('{').unwrap().strip_suffix('}').unwrap();

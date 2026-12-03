@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use osmocore_rs::base::hexparse::parse_into;
 
-const LIBOSMOCORE_COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const LIBOSMOCORE_COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 const EXPECTED_CASES: &[&str] = &[
     "empty",
     "empty_zero_capacity",

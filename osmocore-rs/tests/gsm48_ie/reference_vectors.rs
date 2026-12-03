@@ -53,39 +53,20 @@ fn fixture_is_well_formed() {
     fixture::check_corruptions(FIXTURE);
 }
 
-/// The result libosmocore's documented contract gives for an encode C recorded: `max_len`
-/// is the size of the output, so the length byte, header and digits must fit in it, or the
-/// call returns -5 and writes nothing. C at the reference revision checked only the length
-/// byte, wrote one byte more and let the length byte wrap (LB-004, fixed upstream in
-/// 9e62fa16). Everything else is C's record.
-fn contract_encode(input: &[u8], h_len: usize, max_len: u8, rc: i32, out: &[u8]) -> (i32, Vec<u8>) {
-    let digits = input.split(|&byte| byte == 0).next().unwrap_or_default();
-    let extent = 1 + h_len + digits.len().div_ceil(2);
-    if extent > usize::from(max_len) {
-        (-5, Vec::new())
-    } else {
-        (rc, out.to_vec())
-    }
-}
-
 #[test]
 fn encoding_matches_c() {
-    let (mut checked, mut corrected) = (0, 0);
+    let mut checked = 0;
     for record in records() {
         let Body::Encode {
             input,
             h_len,
             max_len,
-            rc: c_rc,
-            out: c_out,
+            rc,
+            out,
         } = record.body
         else {
             continue;
         };
-        let (rc, out) = contract_encode(&input, h_len, max_len, c_rc, &c_out);
-        if (rc, &out) != (c_rc, &c_out) {
-            corrected += 1;
-        }
         let mut buf = [GUARD; BUF_SIZE];
         assert_eq!(
             gsm48_encode_bcd_number(&mut buf, max_len, h_len, &input),
@@ -111,8 +92,6 @@ fn encoding_matches_c() {
         checked += 1;
     }
     assert_eq!(checked, fixture::SECTIONS[0].1);
-    // The fixture records the overflow and the wrap, which the contract turns into -5.
-    assert!(corrected > 0);
 }
 
 #[test]

@@ -123,7 +123,8 @@ fn limit_picks_each_value_in_turn() {
     assert_eq!(picked, [10, 20, 21, 30, 31, 32, 10, 20, 21, 30, 31, 32, 10]);
 }
 
-/// C ends the process by SIGFPE for these: no value of the list fits in the bit length.
+/// No value of the list fits in the bit length. C before d2886bf3 ended the process by
+/// SIGFPE for these.
 #[test]
 fn limit_without_a_value_that_fits_is_none() {
     let bitlen = NriBitlen::new(8).unwrap();

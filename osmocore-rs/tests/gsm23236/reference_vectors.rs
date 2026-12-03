@@ -246,22 +246,15 @@ fn limits_match_c() {
             } => {
                 let mut value = nri_v;
                 let rc = osmo_nri_v_limit_by_ranges(&mut value, &c_list(&ranges), nri_bitlen);
-                // Where C divides by zero, compat fails and keeps the value.
-                let expected = match outcome {
-                    Outcome::Signal(_) => Outcome::Returned { rc: -1, out: nri_v },
-                    returned => returned,
+                assert_eq!(Outcome::Returned { rc, out: value }, outcome);
+                let Outcome::Returned { rc, out } = outcome else {
+                    unreachable!("the reader rejects a limit call ended by a signal");
                 };
-                assert_eq!(Outcome::Returned { rc, out: value }, expected);
                 let bitlen = u8::try_from(nri_bitlen).ok().and_then(NriBitlen::new);
                 if let (Some(bitlen), Some(index)) = (bitlen, nri(nri_v)) {
+                    // C fails where no value of the list fits in the bit length.
                     let limited = preferred(&ranges).limit(index, bitlen);
-                    match outcome {
-                        Outcome::Signal(_) => assert_eq!(limited, None),
-                        Outcome::Returned { rc, out } => {
-                            assert_eq!(rc, 0);
-                            assert_eq!(limited, nri(out));
-                        }
-                    }
+                    assert_eq!(limited, if rc == 0 { nri(out) } else { None });
                 }
             }
             Body::TmsiLimit {
@@ -272,17 +265,13 @@ fn limits_match_c() {
             } => {
                 let mut value = tmsi;
                 let rc = osmo_tmsi_nri_v_limit_by_ranges(&mut value, &c_list(&ranges), nri_bitlen);
-                let expected = match outcome {
-                    Outcome::Signal(_) => Outcome::Returned { rc: -1, out: tmsi },
-                    returned => returned,
+                assert_eq!(Outcome::Returned { rc, out: value }, outcome);
+                let Outcome::Returned { rc, out } = outcome else {
+                    unreachable!("the reader rejects a limit call ended by a signal");
                 };
-                assert_eq!(Outcome::Returned { rc, out: value }, expected);
                 if let Some(bitlen) = NriBitlen::new(nri_bitlen) {
                     let limited = preferred(&ranges).limit_tmsi(tmsi, bitlen);
-                    match outcome {
-                        Outcome::Signal(_) => assert_eq!(limited, None),
-                        Outcome::Returned { out, .. } => assert_eq!(limited, Some(out)),
-                    }
+                    assert_eq!(limited, if rc == 0 { Some(out) } else { None });
                 }
             }
             _ => continue,

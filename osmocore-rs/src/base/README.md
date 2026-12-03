@@ -58,9 +58,9 @@ and unsafe slice boundaries are checked in Rust.
 ## Packed bits and cursor-based bit vectors
 
 [bits.rs](bits.rs) covers basic and offset packed/unpacked conversion, including
-selectable LSB ordering. Basic zero-bit packing performs no access; basic
-zero-bit unpacking still writes the first source bit and returns one when both
-slices are nonempty. Empty slices then return a capacity error. Raw basic input
+selectable LSB ordering. Basic zero-bit packing and unpacking return zero and
+access neither slice. Before upstream 36e92721, C's zero-bit unpacking wrote the
+first source bit and returned one ([LB-040](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). Raw basic input
 bytes preserve C shifting rather than being silently restricted to 0/1.
 Extended packing treats nonzero unpacked bytes as one, preserves surrounding
 bits, and checks offset overflow before capacities. Zero-width offset operations

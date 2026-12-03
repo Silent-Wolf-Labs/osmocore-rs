@@ -115,7 +115,7 @@ headers and linked/runtime library. Targeted modes are `--layers`, `--resize`
 and `--adapters`; the base mode covers storage. Pinned dependencies include
 panic/assertion, logging without targets, utils/list headers and generated
 endian headers plus their template/rule. Relevant sources were verified against
-revision 950430e829a3dc1d162aa241bc0505745c5a7311 on 2026-10-08/09; generated
+revision d2886bf3e648284ec798947b87f70022cf64d643 on 2026-12-02; generated
 headers were reproduced and compared. The queue harness uses GNU C11 for
 upstream typeof list macros, with libtalloc supplying C allocation dependency.
 Both repositories ran replay/integrity/corruption checks and shared-artifact
