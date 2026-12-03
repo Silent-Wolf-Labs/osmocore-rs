@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! xCCH, TCH/F, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
+//! xCCH, TCH/F, TCH/H, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use osmocore_rs::base::conv;
 use osmocore_rs::coding::gsm0503::{
-    Bsic, FrBitOrder, Gsm0503Code, RachFormat, TCH_FR_BURSTS_BITS, TchFrCodec, TchFrFrame,
-    XCCH_L2_BYTES, rach_decode, rach_encode, sch_decode, sch_encode, tch_fr_decode, tch_fr_encode,
-    xcch_decode, xcch_encode,
+    Bsic, FrBitOrder, Gsm0503Code, RachFormat, TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchFrCodec,
+    TchFrFrame, TchHrFrame, XCCH_L2_BYTES, rach_decode, rach_encode, sch_decode, sch_encode,
+    tch_fr_decode, tch_fr_encode, tch_hr_decode, tch_hr_encode, xcch_decode, xcch_encode,
 };
 use std::hint::black_box;
 
@@ -111,6 +111,40 @@ fn tch_fr(c: &mut Criterion) {
     }
 }
 
+fn tch_hr(c: &mut Criterion) {
+    let mut hr = [0u8; 14];
+    for (index, byte) in hr.iter_mut().enumerate() {
+        *byte = (index * 37) as u8;
+    }
+    // Mode 3, a voiced frame.
+    hr[4] |= 0x30;
+    let l2: [u8; XCCH_L2_BYTES] = std::array::from_fn(|index| (index * 53) as u8);
+    for (name, frame) in [("hr", TchHrFrame::Hr(hr)), ("facch", TchHrFrame::Facch(l2))] {
+        let mut bursts = [0u8; TCH_HR_BURSTS_BITS];
+        tch_hr_encode(&mut bursts, Some(&frame));
+        let clean = bursts.map(|bit| if bit == 0 { 127i8 } else { -127 });
+        // Every 16th soft bit is wrong. The protected bits still decode.
+        let mut noisy = clean;
+        for soft in noisy.iter_mut().step_by(16) {
+            *soft = -*soft;
+        }
+        assert_eq!(tch_hr_decode(&clean, true).frame, Some(frame), "{name}");
+        assert!(tch_hr_decode(&noisy, true).frame.is_some(), "{name}");
+
+        let mut group = c.benchmark_group(format!("gsm0503/tch_hr/{name}"));
+        group.bench_function("encode", |b| {
+            b.iter(|| tch_hr_encode(&mut bursts, Some(black_box(&frame))))
+        });
+        group.bench_function("decode_clean", |b| {
+            b.iter(|| tch_hr_decode(black_box(&clean), true))
+        });
+        group.bench_function("decode_noisy", |b| {
+            b.iter(|| tch_hr_decode(black_box(&noisy), true))
+        });
+        group.finish();
+    }
+}
+
 /// Soft bits for a burst, with every 9th one wrong.
 fn soften<const N: usize>(burst: [u8; N]) -> ([i8; N], [i8; N]) {
     let clean = burst.map(|bit| if bit == 0 { 127i8 } else { -127 });
@@ -155,5 +189,5 @@ fn rach_sch(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, xcch, tch_fr, rach_sch, codes);
+criterion_group!(benches, xcch, tch_fr, tch_hr, rach_sch, codes);
 criterion_main!(benches);

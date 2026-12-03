@@ -79,7 +79,10 @@ to make a Rust test pass.
    When C is wrong, record the bug and its evidence in the subsystem README's
    C-versus-Rust table, add it to `docs/libosmocore-bugs.md` with the next
    `LB-` id, take the expected value from the specification or the contract
-   (never from Rust), and implement the correct behavior. When a bug is
+   (never from Rust), and implement the correct behavior. Where C's results are
+   correct but its documentation misleads or it leaves a known weakness to its
+   callers, that is technical debt, not a bug: add it to
+   `docs/libosmocore-technical-debt.md` with the next `TD-` id instead. When a bug is
    reported or fixed upstream, update its register row and, for merged fixes,
    the README's upstream contributions. `compat::` keeps C's non-bug
    contracts, such as status codes and buffer semantics, and follows upstream

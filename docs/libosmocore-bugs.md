@@ -27,6 +27,11 @@ the Rust tests expect the value the specification or the contract gives.
 A new bug gets the next id, a row here, and a row in its subsystem guide's table. When a
 report or fix lands upstream, its row's upstream column changes. Ids aren't reused.
 
+A bug is a result that breaks the specification or C's documented contract. Where C
+behaves correctly but its documentation misleads or it leaves a known weakness to its
+callers, that is technical debt, kept apart in the
+[technical debt register](libosmocore-technical-debt.md).
+
 ## Upstream contributions
 
 These have been reported upstream from this work so far:

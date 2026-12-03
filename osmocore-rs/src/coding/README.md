@@ -9,11 +9,11 @@ follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for the channels,
 [codes.rs](gsm0503/codes.rs) for the convolutional codes,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
-patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F, and
-[rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
-synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR and EFR),
-FACCH/F, RACH and SCH have channel coding so far. TCH/H, CSD, PDTCH and AMR aren't
-implemented.
+patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
+[tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, and [rach.rs](gsm0503/rach.rs) and
+[sch.rs](gsm0503/sch.rs) for the access and synchronisation bursts. xCCH (SACCH, SDCCH
+and BCCH), TCH/F speech (FR and EFR), FACCH/F, TCH/H speech (HR), FACCH/H, RACH and SCH
+have channel coding so far. CSD, PDTCH and AMR aren't implemented.
 
 ### xCCH
 
@@ -57,6 +57,57 @@ Differences from C:
 Every TCH/F encode, decode and FACCH/F call the harness records is compared with C,
 including untouched burst positions, along with the interleaver, the burst mapping and
 the bit orders. The FR parameter lengths are a rule rather than a list.
+
+### TCH/H speech and FACCH/H
+
+`tch_hr_encode` encodes a `TchHrFrame` (HR or a stolen FACCH block) into a TCH/H block,
+and `tch_hr_decode` decodes soft bits back. `tch_hr_facch_encode` and
+`tch_hr_facch_decode` code FACCH/H on its own. The HR bit orders come from
+[`codec`](../codec/README.md); the frame's two mode bits pick the voiced or unvoiced
+order.
+
+A speech block takes the even data bits of its first two bursts and the odd data bits of
+the next two. FACCH/H takes six bursts: the even data bits of the first two, all of the
+middle two and the odd data bits of the last two. Neighbouring blocks start two bursts
+apart, so the caller keeps one burst buffer and passes a six-burst window from each
+block's first burst; the encoders write only the block's positions and stealing flags,
+as C does. `TCH_HR_INTERLEAVING` is TS 45.003's TCH/HS interleaving table, which follows
+no rule, and `tch_hr_interleave` writes only its half of the destination.
+
+Differences from C:
+
+- C picks the frame type from the length, and returns -1 for any other length.
+  `TchHrFrame::from_bytes` keeps C's length rule: 14 bytes are HR, 15 bytes HR after
+  RFC 5993's ToC octet, which is dropped unchecked as in C, and 23 bytes FACCH. C's
+  zero-length frame, which makes the receiver see a bad frame, is `None`.
+- `tch_hr_decode` is `gsm0503_tch_hr_decode2`. It returns `frame: None` where C
+  returns -1, and adds `stolen`, which C shows only through `n_bits_total`: 456 for
+  FACCH and 211 for speech. Speech bit errors count only the convolutionally coded
+  bits.
+- C's `odd` is `facch_start`, inverted; see the table below. Where a FACCH/H can't
+  start, the block always decodes as speech, as in C, and the stealing flags are
+  ignored. Rust reports the speech block's own four flags as `flags_stolen`, which C
+  doesn't: they are set on both speech blocks a FACCH/H replaces.
+- `tch_hr_facch_decode` returns `None` when the stealing flags don't mark FACCH. C then
+  returns -1 and leaves the counts unset.
+
+Every TCH/H encode, decode and FACCH/H call the harness records is compared with C,
+including untouched burst positions, along with the interleaver, its table and both bit
+orders. Upstream's `test_hr` and the FACCH/H half of `test_facch` are replayed.
+`flags_stolen` is checked against the flags in each recorded input.
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| Where a FACCH/H may start | `odd`, documented as an odd (1) or even (0) frame number, but meaning that no FACCH/H can start there ([TD-001](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `facch_start`, for the TS 45.002 clause 7 table 1 positions |
+| Second half of a FACCH/H, which can't start a FACCH/H | Decoded as speech with the stealing flags ignored. FACCH bits pass the 3-bit CRC about one time in eight | Decoded the same, with `flags_stolen` set |
+
+C's decoding matches TS 45.003, so this is technical debt rather than a bug: the
+documentation of `odd` is wrong, and the flags are left to the caller. Following it
+misses FACCH/H on odd frames such as FN 17 of subchannel 0, and looks for it on even
+frames where none can start, such as FN 4. osmo-bts-trx passes the start positions,
+and after a decoded FACCH/H it reports the second block as bad without decoding it. When
+the FACCH/H fails to decode, it decodes the second block as speech; `flags_stolen` lets
+a Rust caller discard it.
 
 ### RACH and SCH
 

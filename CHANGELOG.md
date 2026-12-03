@@ -68,6 +68,12 @@
   mapping on their own. Results match libosmocore.
 - `codec`, for libosmocodec's `src/codec`, with the FR and EFR frame sizes and bit
   orders.
+- TCH/H speech and FACCH/H channel coding in `coding::gsm0503`: `tch_hr_encode` and
+  `tch_hr_decode` for HR and stolen FACCH blocks, `tch_hr_facch_encode` and
+  `tch_hr_facch_decode`, and the TCH/H interleaver and its table. `tch_hr_decode` also
+  reports stealing flags that libosmocore ignores, so the second speech block a FACCH/H
+  replaces can be discarded. `codec` gains the HR
+  frame size and the voiced and unvoiced bit orders. Results match libosmocore.
 - RACH and SCH channel coding in `coding::gsm0503`: `rach_encode` and `rach_decode` for
   the 8-bit and 11-bit access bursts with the cell's `Bsic`, and `sch_encode` and
   `sch_decode`. Results match libosmocore, except that an RA or BSIC too large for its

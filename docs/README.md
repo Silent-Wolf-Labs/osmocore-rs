@@ -592,7 +592,9 @@ deliberately differs, they record the C bug or the Rust safety difference.
 
 Each C bug also has a row in the [libosmocore bug register](libosmocore-bugs.md),
 which links it to its subsystem guide and tracks whether it has been reported or
-fixed upstream.
+fixed upstream. Technical debt, where C behaves correctly but its documentation
+misleads or it leaves a known weakness to its callers, is kept apart in the
+[technical debt register](libosmocore-technical-debt.md).
 
 ### Supported families
 
