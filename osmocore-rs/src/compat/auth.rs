@@ -10,10 +10,11 @@
 //! available only with the `auth` feature, and return `-ENOENT` without it, as C does for
 //! an algorithm it has no implementation of.
 //!
-//! As in C, a TUAK resync checks AUTS with all 32 bytes of `umts.k`, whatever `k_len`
-//! says, so it rejects the AUTS of a USIM with a 16-byte K. The preferred
-//! [`UmtsSubscriber::resync`](crate::gsm::auth::UmtsSubscriber::resync) uses K as long as
-//! it is.
+//! A TUAK resync checks AUTS with K as long as `k_len` says, as upstream fixed it in
+//! 99541457 (OS#7119); C at the reference revision took all 32 bytes of `umts.k`, so it
+//! rejected the AUTS of a USIM with a 16-byte K. An XOR-3G resync checks AUTS against
+//! `rand_auts`, the RAND the USIM computed it for, where C uses the new `rand`
+//! (LB-001 and LB-006 in `docs/libosmocore-bugs.md`).
 
 use crate::gsm::auth::{
     Algorithm, Kc, Ki, SresDerivation, c2_bytes, c3, c4, c5, xor_2g, xor_3g_auts_sqn,
@@ -145,15 +146,12 @@ pub fn osmo_auth_gen_vec_auts2(
     rand: &[u8; 16],
 ) -> i32 {
     let rc = match aud.algo {
-        OSMO_AUTH_ALG_XOR_3G => xor_3g_auts(vec, aud, auts, rand),
+        OSMO_AUTH_ALG_XOR_3G => xor_3g_auts(vec, aud, auts, rand_auts, rand),
         #[cfg(feature = "auth")]
         OSMO_AUTH_ALG_MILENAGE => milenage::gen_vec_auts(vec, aud, auts, rand_auts, rand),
         #[cfg(feature = "auth")]
         OSMO_AUTH_ALG_TUAK => tuak::gen_vec_auts(vec, aud, auts, rand_auts, rand),
-        _ => {
-            let _ = rand_auts;
-            ENOENT
-        }
+        _ => ENOENT,
     };
     if rc < 0 {
         return rc;
@@ -221,13 +219,14 @@ fn xor_3g_auts(
     vec: &mut OsmoAuthVector,
     aud: &mut OsmoSubAuthData2,
     auts: &[u8; 14],
+    rand_auts: &[u8; 16],
     rand: &[u8; 16],
 ) -> i32 {
     let k = match xor_3g_key(aud) {
         Ok(k) => k,
         Err(rc) => return rc,
     };
-    let Some(sqn_ms) = xor_3g_auts_sqn(&k, rand, auts) else {
+    let Some(sqn_ms) = xor_3g_auts_sqn(&k, rand_auts, auts) else {
         return -1;
     };
     aud.umts.sqn_ms = sqn_ms;
@@ -365,13 +364,13 @@ mod tuak {
         rand_auts: &[u8; 16],
         rand: &[u8; 16],
     ) -> i32 {
-        let topc = match keys(aud) {
-            Ok((_, topc)) => topc,
+        let (k, topc) = match keys(aud) {
+            Ok(keys) => keys,
             Err(rc) => return rc,
         };
-        // C passes the size of the key buffer, not k_len.
-        let whole_buffer = K::new(&aud.umts.k).expect("32 bytes");
-        let Ok(sqn) = Tuak::new(&whole_buffer, &topc).auts_sqn(rand_auts, auts) else {
+        // K as long as `k_len` says. Before 99541457, C took all 32 bytes of the buffer
+        // (LB-001 in docs/libosmocore-bugs.md).
+        let Ok(sqn) = Tuak::new(&k, &topc).auts_sqn(rand_auts, auts) else {
             return -1;
         };
         aud.umts.sqn_ms = sqn_value(&sqn);

@@ -7,6 +7,7 @@
 //! The preferred API is [`crate::gsm::gsm23003`], whose types hold only valid MCCs and
 //! MNCs and whose domain parsers take only the form 3GPP TS 23.003 gives.
 
+use crate::gsm::gsm23003::{Gummei, Plmn};
 use std::cmp::Ordering;
 
 /// `GSM23003_IMSI_MIN_DIGITS`.
@@ -499,10 +500,18 @@ fn number(field: &[u8], hex: bool) -> Option<(u64, usize)> {
     Some((value, start + digits))
 }
 
-/// `osmo_parse_home_network_domain`, with C's `sscanf` matching: returns 0 once both
-/// numbers are read, whatever follows them, -1 if the input ends before the first, and
-/// otherwise -22 with the MNC kept if it was read. `out` is cleared first, and the
-/// three-digit flag is always false.
+/// Whether `input`, up to its NUL, is a name TS 23.003 section 19 defines, which C's
+/// `sscanf` format only approximates (LB-015 in `docs/libosmocore-bugs.md`): it also takes
+/// any suffix or none, fields shorter than three digits, signs, leading spaces and `0x`.
+fn is_spec_domain(input: &[u8], parse: impl FnOnce(&str) -> bool) -> bool {
+    std::str::from_utf8(c_text(input)).is_ok_and(parse)
+}
+
+/// `osmo_parse_home_network_domain`: parses `epc.mncMNC.mccMCC.3gppnetwork.org`, as C
+/// documents it, and returns 0. `out` is cleared first, and the three-digit flag is always
+/// false. Where C's `sscanf` fails, this gives C's result: -1 if the input ends before the
+/// first number, and otherwise -22 with the MNC kept if it was read. Text C accepts that
+/// isn't such a name returns -22 with `out` cleared.
 pub fn osmo_parse_home_network_domain(out: &mut OsmoPlmnId, input: &[u8]) -> i32 {
     *out = OsmoPlmnId::default();
     let format = [
@@ -524,15 +533,20 @@ pub fn osmo_parse_home_network_domain(out: &mut OsmoPlmnId, input: &[u8]) -> i32
     });
     match rc {
         EOF => EOF,
-        2 => 0,
+        2 if is_spec_domain(input, |text| Plmn::from_home_network_domain(text).is_ok()) => 0,
+        2 => {
+            *out = OsmoPlmnId::default();
+            -EINVAL
+        }
         _ => -EINVAL,
     }
 }
 
-/// `osmo_parse_mme_domain`, with C's `sscanf` matching: returns 0 once all four numbers
-/// are read, whatever follows them, -1 if the input ends before the first, and otherwise
-/// -22 with the fields read so far kept. `out` is cleared first, and the three-digit flag is
-/// always false.
+/// `osmo_parse_mme_domain`: parses `mmecMMEC.mmegiMMEGI.mme.epc.mncMNC.mccMCC.3gppnetwork.org`,
+/// as C documents it, and returns 0. `out` is cleared first, and the three-digit flag is
+/// always false. Where C's `sscanf` fails, this gives C's result: -1 if the input ends
+/// before the first number, and otherwise -22 with the fields read so far kept. Text C
+/// accepts that isn't such a name returns -22 with `out` cleared.
 pub fn osmo_parse_mme_domain(out: &mut OsmoGummei, input: &[u8]) -> i32 {
     *out = OsmoGummei::default();
     let format = [
@@ -566,7 +580,11 @@ pub fn osmo_parse_mme_domain(out: &mut OsmoGummei, input: &[u8]) -> i32 {
     });
     match rc {
         EOF => EOF,
-        4 => 0,
+        4 if is_spec_domain(input, |text| Gummei::from_mme_domain(text).is_ok()) => 0,
+        4 => {
+            *out = OsmoGummei::default();
+            -EINVAL
+        }
         _ => -EINVAL,
     }
 }

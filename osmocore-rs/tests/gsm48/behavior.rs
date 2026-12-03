@@ -173,11 +173,12 @@ fn a_failed_decode_zeroes_the_tmsi_that_c_documents_as_reserved() {
 }
 
 #[test]
-fn compat_cmp_returns_byte_differences_for_digits() {
+fn compat_cmp_returns_minus_one_zero_or_one_for_digits() {
+    // C on glibc returns -8 and 8 here, the byte difference (LB-018).
     let a = OsmoMobileIdentity::with_digits(GSM_MI_TYPE_IMSI, b"123456");
     let b = OsmoMobileIdentity::with_digits(GSM_MI_TYPE_IMSI, b"923456");
-    assert_eq!(osmo_mobile_identity_cmp(Some(&a), Some(&b)), -8);
-    assert_eq!(osmo_mobile_identity_cmp(Some(&b), Some(&a)), 8);
+    assert_eq!(osmo_mobile_identity_cmp(Some(&a), Some(&b)), -1);
+    assert_eq!(osmo_mobile_identity_cmp(Some(&b), Some(&a)), 1);
     assert_eq!(osmo_mobile_identity_cmp(None, None), 0);
 }
 

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! C's 3GPP TS 23.236 NRI functions, with C's `int16_t` values and status codes, its
-//! truncating TMSI writes, its bit lengths of 0 and past 15, its overlap rule for invalid
-//! ranges, its list text without commas, its `strtoll` VTY parser and its VTY messages.
+//! truncating TMSI writes, its bit lengths of 0 and past 15, its `strtoll` VTY parser and
+//! its VTY messages. The list's text and the overlap check follow C's documentation where
+//! C at the reference revision doesn't.
 //!
 //! The preferred API is [`crate::gsm::gsm23236`], whose values and ranges are valid by
 //! construction.
@@ -43,8 +44,8 @@ impl OsmoNriRange {
         NriRange::new(first, last).ok()
     }
 
-    /// C's rule: a value of either range lies within the other. A range whose first value is
-    /// past its last holds no values, but still overlaps a range that holds one of its ends.
+    /// C's rule: a value of either range lies within the other, which for ranges whose first
+    /// value is at most their last means they share a value.
     fn overlaps(self, other: Self) -> bool {
         let holds = |range: Self, value: i16| range.first <= value && value <= range.last;
         holds(other, self.first)
@@ -203,13 +204,16 @@ pub fn osmo_nri_range_validate(range: &OsmoNriRange, nri_bitlen: u8) -> i32 {
     if range.first > range.last { -3 } else { 0 }
 }
 
-/// `osmo_nri_range_overlaps_ranges`: whether `range` and a range of the list overlap, by
-/// C's rule for ranges whose first value is past their last.
+/// `osmo_nri_range_overlaps_ranges`: whether any value of `range` is in the list, as C
+/// documents it. A range whose first value is past its last holds no values, so it overlaps
+/// nothing; C at the reference revision takes it as overlapping a range that holds one of
+/// its ends (LB-020 in `docs/libosmocore-bugs.md`).
 pub fn osmo_nri_range_overlaps_ranges(range: &OsmoNriRange, nri_ranges: &OsmoNriRanges) -> bool {
-    nri_ranges
-        .entries()
-        .into_iter()
-        .any(|entry| entry.overlaps(*range))
+    range.first <= range.last
+        && nri_ranges
+            .entries()
+            .into_iter()
+            .any(|entry| entry.overlaps(*range))
 }
 
 /// `osmo_nri_ranges_add`: adds the values of `add`, joining the entries it overlaps or
@@ -350,26 +354,13 @@ pub fn osmo_nri_ranges_vty_del(
     0
 }
 
-/// The text C writes for the list: `empty`, or each entry as `first..last`, with no
-/// separator.
-fn c_text(nri_ranges: &OsmoNriRanges) -> String {
-    if nri_ranges.0.is_empty() {
-        return "empty".to_owned();
-    }
-    nri_ranges
-        .0
-        .ranges()
-        .iter()
-        .map(ToString::to_string)
-        .collect()
-}
-
-/// `osmo_nri_ranges_to_str_buf`: writes C's text of the list into `buf` as `snprintf` does,
-/// as much as fits before a NUL, and returns its full length. C's documentation gives the
-/// text as `23..42,123..142`, but no commas are written: that list gives `23..42123..142`.
-/// [`NriRanges`]'s `Display` writes the commas.
+/// `osmo_nri_ranges_to_str_buf`: writes the list's text into `buf` as `snprintf` does, as
+/// much as fits before a NUL, and returns its full length. The text is `empty`, or the
+/// ranges as `23..42,123..142`, as C documents it and [`NriRanges`]'s `Display` writes it.
+/// C at the reference revision writes no commas: `23..42123..142` (LB-019 in
+/// `docs/libosmocore-bugs.md`).
 pub fn osmo_nri_ranges_to_str_buf(buf: &mut [u8], nri_ranges: &OsmoNriRanges) -> i32 {
-    let text = c_text(nri_ranges);
+    let text = nri_ranges.0.to_string();
     if let Some(room) = buf.len().checked_sub(1) {
         let len = text.len().min(room);
         buf[..len].copy_from_slice(&text.as_bytes()[..len]);
@@ -378,8 +369,8 @@ pub fn osmo_nri_ranges_to_str_buf(buf: &mut [u8], nri_ranges: &OsmoNriRanges) ->
     text.len() as i32
 }
 
-/// `osmo_nri_ranges_to_str_c`: C's text of the list, as [`osmo_nri_ranges_to_str_buf`]
-/// writes it, with no commas.
+/// `osmo_nri_ranges_to_str_c`: the list's text, as [`osmo_nri_ranges_to_str_buf`] writes
+/// it.
 pub fn osmo_nri_ranges_to_str_c(nri_ranges: &OsmoNriRanges) -> String {
-    c_text(nri_ranges)
+    nri_ranges.0.to_string()
 }

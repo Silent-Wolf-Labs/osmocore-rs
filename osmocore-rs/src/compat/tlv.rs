@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The C TLV contracts: integer status codes, partly written outputs, and lengths that
-//! truncate to their field instead of failing.
+//! The C TLV contracts: integer status codes and partly written outputs. A length or tag
+//! that doesn't fit its field is
+//! [`TlvError::ValueTooLong`](crate::gsm::tlv::TlvError::ValueTooLong) or
+//! [`TlvError::TagTooLarge`](crate::gsm::tlv::TlvError::TagTooLarge),
+//! where C truncates it or writes one that parses back as something else (LB-034 in
+//! `docs/libosmocore-bugs.md`).
 //!
 //! `msgb_put` aborts in C when a message has no room. These functions return
 //! [`TlvError::Msgb`](crate::gsm::tlv::TlvError::Msgb) instead, having written nothing for that element.
 
 use crate::base::msgb::Msgb;
 use crate::gsm::tlv::{
-    self, ParseFailure, TlvDefinition, TlvError, TlvParsed, TlvProtocol, TlvType, gan_header,
-    parse_layout, tvlv_header,
+    self, ParseFailure, TlvDefinition, TlvError, TlvParsed, TlvProtocol, TlvType,
+    checked_variable_len, checked_variable_tag, gan_header, parse_layout, tvlv_header,
 };
 
 const ERR_OFS_BEYOND_BUFFER: i32 = -1;
@@ -110,10 +114,10 @@ pub fn tlv_parse2<'a>(
     }
 }
 
-/// Appends one element, truncating `len` to the format's length field as C does.
-/// `value` must hold the truncated length. Formats with one value byte read
-/// `value[0]`, which C does whatever `len` is; an empty `value` is
-/// [`TlvError::ValueMissing`].
+/// Appends one element. A `len` past the format's length field is
+/// [`TlvError::ValueTooLong`], where C truncates it to the field. `value` must hold `len`
+/// bytes. Formats with one value byte read `value[0]`, which C does whatever `len` is; an
+/// empty `value` is [`TlvError::ValueMissing`].
 pub fn tlv_encode_one(
     msg: &mut Msgb,
     kind: TlvType,
@@ -127,16 +131,29 @@ pub fn tlv_encode_one(
         TlvType::Fixed => msg.put_tv_fixed(tag, bytes(len as usize)?)?,
         TlvType::T => msg.put_v(tag)?,
         TlvType::Tv => msg.put_tv(tag, *value.first().ok_or(TlvError::ValueMissing)?)?,
-        TlvType::Tlv => msg.put_tlv(tag, bytes(usize::from(len as u8))?)?,
-        TlvType::Tl16v => msg.put_tl16v(tag, bytes(usize::from(len as u16))?)?,
-        TlvType::Tvlv => msgb_tvlv_put(msg, tag, len as u16, value)?,
+        TlvType::Tlv => msg.put_tlv(tag, bytes(fits(len, u8::MAX.into())?)?)?,
+        TlvType::Tl16v => msg.put_tl16v(tag, bytes(fits(len, u16::MAX.into())?)?)?,
+        TlvType::Tvlv => msgb_tvlv_put(msg, tag, length_u16(len)?, value)?,
         TlvType::SingleTv => {
             let low = *value.first().ok_or(TlvError::ValueMissing)? & 0x0f;
             msg.put_v((tag << 4) | low)?;
         }
-        TlvType::VtvlvGan => msgb_vtvlv_gan_put(msg, u16::from(tag), len as u16, value)?,
+        TlvType::VtvlvGan => msgb_vtvlv_gan_put(msg, u16::from(tag), length_u16(len)?, value)?,
     }
     Ok(0)
+}
+
+/// `len` if it is at most `max`.
+fn fits(len: u32, max: u32) -> Result<usize, TlvError> {
+    if len > max {
+        return Err(TlvError::ValueTooLong);
+    }
+    Ok(len as usize)
+}
+
+/// `len` for the Tvlv and GAN writers, which check their own 15-bit limit.
+fn length_u16(len: u32) -> Result<u16, TlvError> {
+    u16::try_from(len).map_err(|_| TlvError::ValueTooLong)
 }
 
 /// Appends every element in tag order and returns the bytes written. An error leaves
@@ -173,10 +190,11 @@ pub fn tlv_encode_ordered(
     Ok((msg.tail_offset() - before) as i32)
 }
 
-/// Appends a Tvlv element. C accepts lengths from `0x8000`, whose first length byte
-/// has the high bit set, so a parser reads them as the one-byte form. `value` must hold
-/// `len` bytes.
+/// Appends a Tvlv element. A length from `0x8000` is [`TlvError::ValueTooLong`]: C writes
+/// it, but its first length byte has the high bit set, so a parser reads it as the one-byte
+/// form. `value` must hold `len` bytes.
 pub fn msgb_tvlv_put(msg: &mut Msgb, tag: u8, len: u16, value: &[u8]) -> Result<(), TlvError> {
+    checked_variable_len(usize::from(len))?;
     let value = value
         .get(..usize::from(len))
         .ok_or(TlvError::ValueMissing)?;
@@ -186,6 +204,7 @@ pub fn msgb_tvlv_put(msg: &mut Msgb, tag: u8, len: u16, value: &[u8]) -> Result<
 
 /// Prepends a Tvlv element, with the same lengths as [`msgb_tvlv_put`].
 pub fn msgb_tvlv_push(msg: &mut Msgb, tag: u8, len: u16, value: &[u8]) -> Result<(), TlvError> {
+    checked_variable_len(usize::from(len))?;
     let value = value
         .get(..usize::from(len))
         .ok_or(TlvError::ValueMissing)?;
@@ -197,21 +216,24 @@ pub fn msgb_tvlv_push(msg: &mut Msgb, tag: u8, len: u16, value: &[u8]) -> Result
 /// [`msgb_tvlv_put`]. Returns the value's backing offset. C documents the value as not
 /// yet reserved, but reserves it.
 pub fn msgb_tvl_put(msg: &mut Msgb, tag: u8, len: u16) -> Result<usize, TlvError> {
+    checked_variable_len(usize::from(len))?;
     let (header, header_len) = tvlv_header(tag, len);
     let start = msg.put(header_len + usize::from(len))?;
     msg.write_parts(start, &[&header[..header_len]]);
     Ok(start + header_len)
 }
 
-/// Appends a GAN element. C accepts tags and lengths from `0x8000`, whose high bit it
-/// can't represent, so a parser reads them as 15-bit values. `value` must hold `len`
-/// bytes.
+/// Appends a GAN element. A tag or length from `0x8000` is [`TlvError::TagTooLarge`] or
+/// [`TlvError::ValueTooLong`]: C writes it, but can't represent its high bit, so a parser
+/// reads it as a 15-bit value. `value` must hold `len` bytes.
 pub fn msgb_vtvlv_gan_put(
     msg: &mut Msgb,
     tag: u16,
     len: u16,
     value: &[u8],
 ) -> Result<(), TlvError> {
+    checked_variable_tag(tag)?;
+    checked_variable_len(usize::from(len))?;
     let value = value
         .get(..usize::from(len))
         .ok_or(TlvError::ValueMissing)?;
@@ -226,6 +248,8 @@ pub fn msgb_vtvlv_gan_push(
     len: u16,
     value: &[u8],
 ) -> Result<(), TlvError> {
+    checked_variable_tag(tag)?;
+    checked_variable_len(usize::from(len))?;
     let value = value
         .get(..usize::from(len))
         .ok_or(TlvError::ValueMissing)?;
@@ -235,6 +259,8 @@ pub fn msgb_vtvlv_gan_push(
 
 /// Prepends a GAN tag and length, with the same range as [`msgb_vtvlv_gan_put`].
 pub fn msgb_vtvl_gan_push(msg: &mut Msgb, tag: u16, len: u16) -> Result<(), TlvError> {
+    checked_variable_tag(tag)?;
+    checked_variable_len(usize::from(len))?;
     let (header, header_len) = gan_header(tag, len);
     msg.push_parts(&[&header[..header_len]]).map(drop)
 }
@@ -267,29 +293,21 @@ pub const fn vtvlv_gan_gross_len(tag: u16, len: u16) -> u16 {
     }
 }
 
-/// Merges `source` into `destination` and returns 0, keeping C's result: each merged
-/// tag ends with length zero. C copies the value but never sets the length, so a caller
-/// using `TLVP_LEN` sees an empty element. [`TlvParsed::merge`] keeps the length.
+/// Merges `source` into `destination` and returns 0: each tag `source` has with a
+/// non-empty value replaces `destination`'s, as [`TlvParsed::merge`] does. C copies the
+/// value but leaves its length at zero, so a caller using `TLVP_LEN` sees an empty element
+/// (LB-035 in `docs/libosmocore-bugs.md`).
 pub fn osmo_tlvp_merge<'a>(destination: &mut TlvParsed<'a>, source: &TlvParsed<'a>) -> i32 {
-    for ie in source.iter() {
-        if !ie.value.is_empty() {
-            destination.set(ie.tag, Some(&ie.value[..0]));
-        }
-    }
+    destination.merge(source);
     0
 }
 
-/// Returns the lengths that C's copy keeps. C allocates each value only if the new,
-/// still empty entry already has one, so it copies none: every tag of the copy is
-/// absent, with its length left in place. Clone a [`TlvParsed`] for a real copy.
-pub fn osmo_tlvp_copy(original: Option<&TlvParsed<'_>>) -> [u16; 256] {
-    let mut lengths = [0; 256];
-    if let Some(original) = original {
-        for ie in original.iter() {
-            lengths[usize::from(ie.tag)] = ie.value.len() as u16;
-        }
-    }
-    lengths
+/// A copy of `original`, or an empty [`TlvParsed`] for `None`, as C documents it. C
+/// allocates each value only if the new, still empty entry already has one, so its copy
+/// has every length and no values (LB-036 in `docs/libosmocore-bugs.md`). The copy
+/// borrows the same bytes, which C's would have duplicated.
+pub fn osmo_tlvp_copy<'a>(original: Option<&TlvParsed<'a>>) -> TlvParsed<'a> {
+    original.cloned().unwrap_or_default()
 }
 
 /// Returns the first two value bytes in host byte order, or `None` if there are fewer,

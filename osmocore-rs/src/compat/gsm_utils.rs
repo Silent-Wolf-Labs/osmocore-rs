@@ -247,8 +247,9 @@ pub fn gsm_7bit_decode_n(text: &mut [u8], user_data: &[u8], length: u8) -> i32 {
 }
 
 /// Decodes like [`gsm_7bit_decode_n`], skipping a user data header if `ud_hdr_ind` isn't
-/// zero. As in C, a header longer than the message makes the septet count wrap
-/// around in 8 bits, and decoding then reads on past the octets `length` implies.
+/// zero. A header that takes all the septets or more leaves none to decode, so the text is
+/// empty. In C the septet count wraps around in 8 bits there, and decoding reads on past
+/// the octets `length` implies (LB-032 in `docs/libosmocore-bugs.md`).
 pub fn gsm_7bit_decode_n_hdr(text: &mut [u8], user_data: &[u8], length: u8, ud_hdr_ind: u8) -> i32 {
     let Some(limit) = text.len().checked_sub(1) else {
         return 0;
@@ -258,8 +259,8 @@ pub fn gsm_7bit_decode_n_hdr(text: &mut [u8], user_data: &[u8], length: u8, ud_h
         0 => 0,
         _ => gsm_utils::header_septets(user_data.first().copied().unwrap_or(0)),
     };
-    let count = length.wrapping_sub(first as u8);
-    let decoded = gsm_utils::unpack_text(user_data, first, usize::from(count), octets, limit);
+    let count = usize::from(length).saturating_sub(first);
+    let decoded = gsm_utils::unpack_text(user_data, first, count, octets, limit);
     write_text(text, &decoded)
 }
 

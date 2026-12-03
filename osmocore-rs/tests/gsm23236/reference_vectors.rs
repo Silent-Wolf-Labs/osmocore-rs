@@ -192,7 +192,7 @@ fn list_changes_match_c() {
 
 #[test]
 fn queries_match_c() {
-    let mut checked = 0;
+    let (mut checked, mut corrected) = (0, 0);
     for body in bodies() {
         match body {
             Body::Matches {
@@ -209,8 +209,13 @@ fn queries_match_c() {
                 ranges,
                 first,
                 last,
-                overlaps,
+                overlaps: c_overlaps,
             } => {
+                // C documents whether any value of the range is in the list. A range whose
+                // first value is past its last has none, though C at the reference revision
+                // takes it as overlapping a range that holds one of its ends (LB-020).
+                let overlaps = first <= last && c_overlaps;
+                corrected += usize::from(overlaps != c_overlaps);
                 let query = OsmoNriRange { first, last };
                 assert_eq!(
                     osmo_nri_range_overlaps_ranges(&query, &c_list(&ranges)),
@@ -225,6 +230,7 @@ fn queries_match_c() {
         checked += 1;
     }
     assert_eq!(checked, fixture::SECTIONS[6].1 + fixture::SECTIONS[7].1);
+    assert!(corrected > 0);
 }
 
 #[test]
@@ -286,6 +292,28 @@ fn limits_match_c() {
     assert_eq!(checked, fixture::SECTIONS[8].1 + fixture::SECTIONS[9].1);
 }
 
+/// The list's text as C documents it: `empty`, or the ranges as `23..42,123..142`. C at the
+/// reference revision leaves out the commas (LB-019).
+fn documented_text(ranges: &Ranges) -> String {
+    if ranges.is_empty() {
+        return "empty".to_owned();
+    }
+    let texts: Vec<_> = ranges.iter().map(|(a, b)| format!("{a}..{b}")).collect();
+    texts.join(",")
+}
+
+/// What `snprintf` returns and leaves in a buffer of `buflen` guard bytes, and one more
+/// past it, for `text`.
+fn snprintf(text: &str, buflen: usize) -> (i32, Vec<u8>) {
+    let mut buf = vec![GUARD; buflen + 1];
+    if let Some(room) = buflen.checked_sub(1) {
+        let len = text.len().min(room);
+        buf[..len].copy_from_slice(&text.as_bytes()[..len]);
+        buf[len] = 0;
+    }
+    (i32::try_from(text.len()).unwrap(), buf)
+}
+
 #[test]
 fn text_matches_c() {
     let mut checked = 0;
@@ -297,23 +325,17 @@ fn text_matches_c() {
                 rc,
                 out,
             } => {
+                let text = documented_text(&ranges);
+                assert_eq!((rc, out), snprintf(&text.replace(',', ""), buflen));
                 let mut buf = vec![GUARD; buflen + 1];
-                assert_eq!(
-                    osmo_nri_ranges_to_str_buf(&mut buf[..buflen], &c_list(&ranges)),
-                    rc
-                );
-                assert_eq!(buf, out);
+                let rc = osmo_nri_ranges_to_str_buf(&mut buf[..buflen], &c_list(&ranges));
+                assert_eq!((rc, buf), snprintf(&text, buflen));
             }
             Body::ToStrC { ranges, out } => {
-                let text = osmo_nri_ranges_to_str_c(&c_list(&ranges));
-                assert_eq!(text.as_bytes(), out);
-                // The preferred text has the commas C's leaves out.
-                let preferred = preferred(&ranges).to_string();
-                assert_eq!(preferred.replace(',', ""), text);
-                assert_eq!(
-                    preferred.matches(',').count(),
-                    ranges.len().saturating_sub(1)
-                );
+                let text = documented_text(&ranges);
+                assert_eq!(out, text.replace(',', "").as_bytes());
+                assert_eq!(osmo_nri_ranges_to_str_c(&c_list(&ranges)), text);
+                assert_eq!(preferred(&ranges).to_string(), text);
             }
             _ => continue,
         }

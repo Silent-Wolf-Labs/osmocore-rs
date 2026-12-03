@@ -590,6 +590,10 @@ status codes, output buffers and sentinels, and follow upstream fixes. Where
 Rust emulates C behavior, the subsystem guides document the contract; where it
 deliberately differs, they record the C bug or the Rust safety difference.
 
+Each C bug also has a row in the [libosmocore bug register](libosmocore-bugs.md),
+which links it to its subsystem guide and tracks whether it has been reported or
+fixed upstream.
+
 ### Supported families
 
 | Family | Supported scope | Boundary |

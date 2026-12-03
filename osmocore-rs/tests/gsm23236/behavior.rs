@@ -155,13 +155,28 @@ fn limit_without_a_value_that_fits_is_none() {
 }
 
 #[test]
-fn compat_text_has_no_commas() {
+fn compat_text_has_the_documented_commas() {
+    // C at the reference revision writes 23..42123..142 (LB-019).
     let list = OsmoNriRanges::from(set(&[(23, 42), (123, 142)]));
-    assert_eq!(osmo_nri_ranges_to_str_c(&list), "23..42123..142");
+    assert_eq!(osmo_nri_ranges_to_str_c(&list), "23..42,123..142");
     let mut buf = [0xaa; 8];
-    assert_eq!(osmo_nri_ranges_to_str_buf(&mut buf, &list), 14);
-    assert_eq!(&buf, b"23..421\0");
-    assert_eq!(osmo_nri_ranges_to_str_buf(&mut [], &list), 14);
+    assert_eq!(osmo_nri_ranges_to_str_buf(&mut buf, &list), 15);
+    assert_eq!(&buf, b"23..42,\0");
+    assert_eq!(osmo_nri_ranges_to_str_buf(&mut [], &list), 15);
+}
+
+#[test]
+fn compat_reversed_ranges_overlap_nothing() {
+    // C at the reference revision says 9..3 overlaps 3..5, which holds its end (LB-020).
+    let list = OsmoNriRanges::from(set(&[(3, 5)]));
+    assert!(!osmo_nri_range_overlaps_ranges(
+        &OsmoNriRange { first: 9, last: 3 },
+        &list
+    ));
+    assert!(osmo_nri_range_overlaps_ranges(
+        &OsmoNriRange { first: 5, last: 9 },
+        &list
+    ));
 }
 
 #[test]

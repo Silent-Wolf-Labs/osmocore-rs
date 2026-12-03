@@ -49,12 +49,15 @@ fn every_gan_length_round_trips_up_to_the_limit() {
 }
 
 #[test]
-fn compat_lengths_from_0x8000_are_misread_by_the_parser() {
+fn compat_rejects_lengths_from_0x8000() {
+    // C writes this, but the first length byte has its high bit set, so it parses back as
+    // a one-byte zero (LB-034).
     let mut msg = Msgb::new(0xffff).unwrap();
-    compat::msgb_tvlv_put(&mut msg, 0x10, 0x8000, &vec![0xab; 0x8000]).unwrap();
-    // The first length byte has its high bit set, so it reads as a one-byte zero.
-    let (ie, used) = parse_one(&TlvDefinition::all(TlvType::Tvlv), msg.data()).unwrap();
-    assert_eq!((ie.value.len(), used), (0, 2));
+    assert_eq!(
+        compat::msgb_tvlv_put(&mut msg, 0x10, 0x8000, &vec![0xab; 0x8000]),
+        Err(TlvError::ValueTooLong)
+    );
+    assert_eq!(msg.data(), &[] as &[u8]);
 }
 
 #[test]
@@ -181,12 +184,16 @@ fn encode_one_rejects_what_it_cannot_write() {
 }
 
 #[test]
-fn gan_tags_above_the_limit_are_rejected_only_by_the_preferred_api() {
+fn gan_tags_above_the_limit_are_rejected() {
+    // C writes 80 00 00 for the compat call, which parses back as tag 0 (LB-034).
     let mut msg = Msgb::new(16).unwrap();
     assert_eq!(msg.put_vtvlv_gan(0x8000, &[]), Err(TlvError::TagTooLarge));
     assert_eq!(msg.push_vtvl_gan(0x8000, 0), Err(TlvError::TagTooLarge));
-    compat::msgb_vtvlv_gan_put(&mut msg, 0x8000, 0, &[]).unwrap();
-    assert_eq!(msg.data(), [0x80, 0x00, 0x00]);
+    assert_eq!(
+        compat::msgb_vtvlv_gan_put(&mut msg, 0x8000, 0, &[]),
+        Err(TlvError::TagTooLarge)
+    );
+    assert_eq!(msg.data(), &[] as &[u8]);
 }
 
 #[test]

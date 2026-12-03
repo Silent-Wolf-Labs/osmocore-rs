@@ -55,14 +55,15 @@ fn the_length_byte_counts_at_most_255_bytes() {
 }
 
 #[test]
-fn c_wraps_the_length_byte() {
+fn compat_refuses_a_length_byte_that_would_wrap() {
+    // C before 9e62fa16 wrote a length byte of 0 and 257 bytes here (LB-004).
     let input = "1".repeat(511);
     let mut buf = [0x55; 300];
     assert_eq!(
         gsm48_encode_bcd_number(&mut buf, 255, 0, input.as_bytes()),
-        257
+        -5
     );
-    assert_eq!(buf[0], 0);
+    assert!(buf.iter().all(|&byte| byte == 0x55));
     assert_eq!(number(&input).encode(&[]), Err(BcdNumberError::TooLong));
 }
 
@@ -90,19 +91,23 @@ fn decoding_takes_what_c_takes() {
 }
 
 #[test]
-fn c_max_len_bounds_the_length_byte_not_the_buffer() {
-    // Two digits make a length byte of 1, which a max_len of 1 allows, and two bytes.
+fn compat_max_len_is_the_buffer_size() {
+    // Two digits take the length byte and one more: two bytes.
     let mut buf = [0x55; 3];
-    assert_eq!(gsm48_encode_bcd_number(&mut buf, 1, 0, b"12"), 2);
+    assert_eq!(gsm48_encode_bcd_number(&mut buf, 2, 0, b"12"), 2);
     assert_eq!(buf, [0x01, 0x21, 0x55]);
+    // C before 9e62fa16 took a max_len of 1 here and wrote both bytes (LB-004).
+    let mut buf = [0x55; 3];
+    assert_eq!(gsm48_encode_bcd_number(&mut buf, 1, 0, b"12"), -5);
+    assert_eq!(buf, [0x55; 3]);
 }
 
 #[test]
 fn compat_encoding_stops_where_c_would_overflow() {
-    // C would write three bytes here.
+    // A max_len past the buffer: C would write three bytes here.
     let mut buf = [0x55; 2];
     assert_eq!(gsm48_encode_bcd_number(&mut buf, 255, 0, b"123"), -5);
-    assert_eq!(buf, [0x02, 0x55]);
+    assert_eq!(buf, [0x55; 2]);
     assert_eq!(gsm48_encode_bcd_number(&mut [], 255, 0, b"1"), -5);
 }
 

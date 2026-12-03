@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! C's 3GPP TS 24.008 BCD number functions, with C's output buffers and status codes, its
-//! partial writes, its 8-bit length byte and its `max_len` that bounds the length byte
-//! rather than the buffer.
+//! C's 3GPP TS 24.008 BCD number functions, with C's output buffers, status codes and
+//! partial writes, and `max_len` as the size of the output buffer, as upstream's fix for
+//! OS#7126 made it.
 //!
 //! The preferred API is [`crate::gsm::gsm48_ie`], whose
 //! [`BcdNumber`](crate::gsm::gsm48_ie::BcdNumber) writes the header too and refuses what
@@ -27,23 +27,23 @@ fn character(nibble: u8) -> u8 {
 /// `input` after `h_len` header bytes, which are left as they are. `input` ends at its first
 /// NUL or its end. Returns the bytes written.
 ///
-/// The length byte is the header and digit bytes modulo 256. Past `max_len`, the call
-/// returns -5 with only the length byte written. `max_len` bounds the length byte, so a call
-/// writes up to `max_len + 1` bytes. A character other than a digit, `*`, `#`, `a`, `b` or
-/// `c` returns -22 after the digits before it are written.
+/// `max_len` is the size of `bcd_lv`, as libosmogsm's callers pass it: if the length byte,
+/// header and digits don't fit in it, the call returns -5 and writes nothing. A character
+/// other than a digit, `*`, `#`, `a`, `b` or `c` returns -22 after the length byte and the
+/// digits before it are written.
 ///
-/// Where C would write past `bcd_lv`, this returns -5 with only the length byte written, and
-/// an empty `bcd_lv` returns -5 untouched.
+/// libosmocore before 9e62fa16 checked only the length byte against `max_len`, so it wrote
+/// one byte more than `max_len`, and let the length byte wrap modulo 256 (LB-004 in
+/// `docs/libosmocore-bugs.md`). This follows the fix. Where `bcd_lv` is shorter than
+/// `max_len` and C would write past it, this also returns -5 and writes nothing.
 pub fn gsm48_encode_bcd_number(bcd_lv: &mut [u8], max_len: u8, h_len: usize, input: &[u8]) -> i32 {
     let input = input.split(|&byte| byte == 0).next().unwrap_or_default();
     let extent = 1 + h_len + input.len().div_ceil(2);
-    let Some(length) = bcd_lv.first_mut() else {
-        return EIO;
-    };
-    *length = (extent - 1) as u8;
-    if *length > max_len || bcd_lv.len() < extent {
+    if extent > usize::from(max_len) || bcd_lv.len() < extent {
         return EIO;
     }
+    // At most 254, since `extent` fits in `max_len`.
+    bcd_lv[0] = (extent - 1) as u8;
     let digits = &mut bcd_lv[1 + h_len..extent];
     for (i, &byte) in input.iter().enumerate() {
         let Some(nibble) = nibble(byte) else {

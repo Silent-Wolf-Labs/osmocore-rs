@@ -197,7 +197,7 @@ fn message(headroom: usize) -> Msgb {
 }
 
 #[test]
-fn encode_one_matches_c_where_lengths_fit_and_truncates_in_compat() {
+fn encode_one_matches_c_where_lengths_fit() {
     let (mut rejected, mut accepted) = (0, 0);
     for record in records() {
         let Record::EncodeOne {
@@ -215,17 +215,23 @@ fn encode_one_matches_c_where_lengths_fit_and_truncates_in_compat() {
         // The formats that read one value byte do so whatever the length.
         let bytes = value((len as usize).max(1));
 
-        let mut msg = message(PUT_HEADROOM);
-        let actual = compat::tlv_encode_one(&mut msg, kind, tag, len, &bytes).unwrap();
-        assert_eq!(actual, rc, "{context}");
-        assert!(out.matches(msg.data()), "{context}");
-
         let fits = match kind {
             TlvType::Tlv => len <= 0xff,
             TlvType::Tl16v => len <= 0xffff,
             TlvType::Tvlv | TlvType::VtvlvGan => len as usize <= VARIABLE_MAX,
             _ => true,
         };
+        // C truncates a length that doesn't fit its field (LB-034); both APIs reject it.
+        let mut msg = message(PUT_HEADROOM);
+        let actual = compat::tlv_encode_one(&mut msg, kind, tag, len, &bytes);
+        if fits {
+            assert_eq!(actual, Ok(rc), "{context}");
+            assert!(out.matches(msg.data()), "{context}");
+        } else {
+            assert_eq!(actual, Err(TlvError::ValueTooLong), "{context}");
+            assert_eq!(msg.data(), &[] as &[u8], "{context}");
+        }
+
         let mut msg = message(PUT_HEADROOM);
         let result = encode_one(&mut msg, kind, tag, &bytes[..len as usize]);
         if matches!(kind, TlvType::Tv | TlvType::SingleTv) && len == 0 {
@@ -388,7 +394,7 @@ fn check_msgb(
 
 #[test]
 fn msgb_methods_match_c_and_reject_what_c_cannot_represent() {
-    let (mut matched, mut rejected, mut wide) = (0, 0, 0);
+    let (mut matched, mut rejected, mut wide, mut compat_rejected) = (0, 0, 0, 0);
     for record in records() {
         let Record::Msgb {
             op,
@@ -404,11 +410,28 @@ fn msgb_methods_match_c_and_reject_what_c_cannot_represent() {
         };
         let context = format!("{op} tag {tag} len {len} num {num}");
 
+        // C writes tags and lengths from 0x8000 that parse back as something else
+        // (LB-034). Both APIs reject them and leave the message as it was.
         let mut msg = prepared(&op);
+        let before = msg.data().to_vec();
         if let Some(result) = compat_op(&mut msg, &op, tag, len) {
-            let returned = result.unwrap_or_else(|error| panic!("{context}: {error}"));
-            check_msgb(&msg, returned, ret, headroom, &out, &context);
-            wide += 1;
+            match result {
+                Ok(returned) => {
+                    check_msgb(&msg, returned, ret, headroom, &out, &context);
+                    wide += 1;
+                }
+                Err(TlvError::ValueTooLong) => {
+                    assert!(usize::from(len) > VARIABLE_MAX, "{context}");
+                    assert_eq!(msg.data(), before, "{context}");
+                    compat_rejected += 1;
+                }
+                Err(TlvError::TagTooLarge) => {
+                    assert!(usize::from(tag) > VARIABLE_MAX, "{context}");
+                    assert_eq!(msg.data(), before, "{context}");
+                    compat_rejected += 1;
+                }
+                Err(error) => panic!("{context}: {error}"),
+            }
         }
 
         let mut msg = prepared(&op);
@@ -432,8 +455,8 @@ fn msgb_methods_match_c_and_reject_what_c_cannot_represent() {
         }
     }
     assert!(
-        matched > 500 && rejected > 30 && wide > 100,
-        "{matched} {rejected} {wide}"
+        matched > 500 && rejected > 30 && wide > 100 && compat_rejected > 0,
+        "{matched} {rejected} {wide} {compat_rejected}"
     );
 }
 
@@ -562,7 +585,7 @@ fn shifting_matches_c() {
 fn merge_copy_and_patch_match_c() {
     let definitions = definitions();
     let mixed = &definitions["mixed"];
-    let mut checked = 0;
+    let (mut checked, mut merged_with_c_length_zero) = (0, 0);
     for record in records() {
         match record {
             Record::Merge {
@@ -583,16 +606,15 @@ fn merge_copy_and_patch_match_c() {
                 let tags: Vec<u8> = preferred.iter().map(|ie| ie.tag).collect();
                 assert_eq!(tags, expected);
                 for (tag, len, bytes) in result {
-                    // C keeps length zero for what it merged, where this keeps the bytes.
-                    assert_eq!(
-                        compat_dst.get(tag).unwrap().len(),
-                        usize::from(len),
-                        "{tag}"
-                    );
-                    if len == 0 && !bytes.is_empty() {
-                        assert_eq!(preferred.get(tag).unwrap(), bytes, "{tag}");
-                    } else {
-                        assert_eq!(preferred.get(tag).unwrap().len(), usize::from(len), "{tag}");
+                    // C copies the bytes but leaves the length zero for what it merged
+                    // (LB-035). Both APIs keep the bytes.
+                    for merged in [&compat_dst, &preferred] {
+                        if len == 0 && !bytes.is_empty() {
+                            merged_with_c_length_zero += 1;
+                            assert_eq!(merged.get(tag).unwrap(), bytes, "{tag}");
+                        } else {
+                            assert_eq!(merged.get(tag).unwrap().len(), usize::from(len), "{tag}");
+                        }
                     }
                 }
                 checked += 1;
@@ -603,16 +625,18 @@ fn merge_copy_and_patch_match_c() {
                 present,
             } => {
                 let (parsed, _) = parse(mixed, &input, [None, None]).unwrap();
-                let lengths = compat::osmo_tlvp_copy(Some(&parsed));
-                let actual: Vec<(u8, u16)> = (0..=255)
-                    .filter(|tag| lengths[usize::from(*tag)] != 0)
-                    .map(|tag| (tag, lengths[usize::from(tag)]))
+                let copy = compat::osmo_tlvp_copy(Some(&parsed));
+                // C's copy has the right lengths but no values at all (LB-036). This one
+                // has the lengths and the values.
+                assert!(present.is_empty());
+                let actual: Vec<(u8, u16)> = copy
+                    .iter()
+                    .filter(|ie| !ie.value.is_empty())
+                    .map(|ie| (ie.tag, ie.value.len() as u16))
                     .collect();
                 assert_eq!(actual, lens);
-                // C's copy has no values at all, which `clone` does not share.
-                assert!(present.is_empty());
-                assert_eq!(parsed.clone(), parsed);
-                assert_eq!(compat::osmo_tlvp_copy(None), [0; 256]);
+                assert_eq!(copy, parsed);
+                assert_eq!(compat::osmo_tlvp_copy(None), TlvParsed::default());
                 checked += 1;
             }
             Record::Patch { dst, src, result } => {
@@ -625,6 +649,7 @@ fn merge_copy_and_patch_match_c() {
         }
     }
     assert_eq!(checked, 3);
+    assert!(merged_with_c_length_zero > 0);
 }
 
 #[test]

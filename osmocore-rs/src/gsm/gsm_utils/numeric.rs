@@ -329,8 +329,9 @@ pub const fn dbm_to_rxlev(dbm: i32) -> u8 {
 ///
 /// The fields always agree, because a value can only come from a valid frame number
 /// or a valid T1, T2 and T3. Formats like `osmo_dump_gsmtime`, as
-/// `frame/t1/t2/t3/x`. `x` is the frame number's low byte modulo 52, not the frame
-/// number modulo 52, and differs from it from frame 256 on.
+/// `frame/t1/t2/t3/x`, where `x` is the frame number modulo 52, its place in a
+/// 52-multiframe. C prints the frame number's low byte modulo 52 there, which differs from
+/// frame 256 on (LB-029 in `docs/libosmocore-bugs.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GsmTime {
     frame: u32,
@@ -398,11 +399,7 @@ pub(crate) fn format_time(
     t2: u8,
     t3: u8,
 ) -> fmt::Result {
-    write!(
-        f,
-        "{frame:06}/{t1:02}/{t2:02}/{t3:02}/{:02}",
-        (frame as u8) % 52
-    )
+    write!(f, "{frame:06}/{t1:02}/{t2:02}/{t3:02}/{:02}", frame % 52)
 }
 
 /// Returns a frame number's reduced frame number.

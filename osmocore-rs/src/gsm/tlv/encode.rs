@@ -135,14 +135,14 @@ fn checked_len<T: TryFrom<usize>>(value: &[u8]) -> Result<T, TlvError> {
     T::try_from(value.len()).map_err(|_| TlvError::ValueTooLong)
 }
 
-fn checked_variable_len(len: usize) -> Result<u16, TlvError> {
+pub(crate) fn checked_variable_len(len: usize) -> Result<u16, TlvError> {
     if len > VARIABLE_MAX {
         return Err(TlvError::ValueTooLong);
     }
     Ok(len as u16)
 }
 
-fn checked_variable_tag(tag: u16) -> Result<u16, TlvError> {
+pub(crate) fn checked_variable_tag(tag: u16) -> Result<u16, TlvError> {
     if usize::from(tag) > VARIABLE_MAX {
         return Err(TlvError::TagTooLarge);
     }

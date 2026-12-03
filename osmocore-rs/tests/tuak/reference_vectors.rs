@@ -92,9 +92,20 @@ fn compat_vectors_match_c() {
     }
 }
 
+/// C at the reference revision checks AUTS with a 32-byte key even when K has 16 bytes
+/// (LB-001, fixed upstream in 99541457), so those records are compared separately.
+#[cfg_attr(not(feature = "auth"), allow(dead_code))]
+fn short_key(record: &Record) -> bool {
+    record.int("k_len") == 16
+}
+
 #[test]
 fn compat_resyncs_match_c() {
     for record in of_kind("gen_vec_auts") {
+        #[cfg(feature = "auth")]
+        if short_key(&record) {
+            continue;
+        }
         let (mut vec, mut aud) = (guarded_vector(&record), aud(&record));
         let rc = compat::osmo_auth_gen_vec_auts2(
             &mut vec,
@@ -339,12 +350,6 @@ mod preferred {
         assert_eq!(compared, 167);
     }
 
-    /// C checks AUTS with a 32-byte key even when K has 16 bytes; the preferred API
-    /// doesn't, so those records are compared separately.
-    fn short_key(record: &Record) -> bool {
-        record.int("k_len") == 16
-    }
-
     #[test]
     fn resyncs_match_c_with_a_32_byte_k() {
         let mut compared = 0;
@@ -375,6 +380,49 @@ mod preferred {
             compared += 1;
         }
         assert_eq!(compared, 32);
+    }
+
+    /// Runs compat's resync for `record` with C's subscriber data.
+    fn compat_resync(record: &Record) -> (i32, OsmoAuthVector, OsmoSubAuthData2) {
+        let (mut vec, mut aud) = (guarded_vector(record), aud(record));
+        let rc = compat::osmo_auth_gen_vec_auts2(
+            &mut vec,
+            &mut aud,
+            &record.array("auts"),
+            &record.array("rand_auts"),
+            &record.array("rand"),
+        );
+        (rc, vec, aud)
+    }
+
+    #[test]
+    fn compat_resyncs_with_a_16_byte_k_follow_the_fix() {
+        let records: Vec<_> = of_kind("gen_vec_auts")
+            .into_iter()
+            .filter(short_key)
+            .collect();
+        // The harness made each AUTS twice: from the 16-byte K, which C rejects, then from
+        // the whole 32-byte buffer, which C accepts. With the fix, each pair's outcomes
+        // swap, since the records differ only in AUTS.
+        let pairs: Vec<_> = records.iter().filter(|r| r.int("opc_is_op") == 0).collect();
+        assert_eq!(pairs.len(), 4);
+        for pair in pairs.chunks(2) {
+            let (from_k, from_buffer) = (pair[0], pair[1]);
+            assert_eq!((from_k.int("rc"), from_buffer.int("rc")), (-1, 0));
+            let (rc, vec, aud) = compat_resync(from_k);
+            assert_outcome(from_buffer, rc, &vec, &aud);
+            let (rc, vec, aud) = compat_resync(from_buffer);
+            assert_outcome(from_k, rc, &vec, &aud);
+        }
+        // With OP, C accepts an AUTS from the buffer, and the fix rejects it.
+        let with_op = records
+            .iter()
+            .find(|r| r.int("opc_is_op") == 1)
+            .expect("OP");
+        assert_eq!(with_op.int("rc"), 0);
+        let (rc, vec, aud) = compat_resync(with_op);
+        assert_eq!(rc, -1);
+        assert_eq!((vec, aud), (guarded_vector(with_op), self::aud(with_op)));
     }
 
     #[test]

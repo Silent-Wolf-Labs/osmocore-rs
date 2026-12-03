@@ -80,7 +80,7 @@ fn inputs_match_c() {
 
 #[test]
 fn runs_match_c() {
-    let mut preferred = 0;
+    let (mut preferred, mut refused) = (0, 0);
     for record in records() {
         let Record::Run {
             algo,
@@ -97,6 +97,14 @@ fn runs_match_c() {
         };
         let mut c = vec![gea_fixture::GUARD; usize::from(len) + gea_fixture::GUARD_BYTES];
         let dir = u32::try_from(dir).unwrap();
+        // C shifts a direction past 1 into the bearer bits (LB-010); compat returns -22 and
+        // writes nothing.
+        let (rc, out) = if rc == 0 && dir > 1 {
+            refused += 1;
+            (-22, Vec::new())
+        } else {
+            (rc, out)
+        };
         assert_eq!(
             compat::gprs_cipher_run(&mut c, len, algo, &key, iv, dir),
             rc,
@@ -127,4 +135,5 @@ fn runs_match_c() {
         preferred += 1;
     }
     assert!(preferred > 0);
+    assert_eq!(refused, 4);
 }

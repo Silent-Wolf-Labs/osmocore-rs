@@ -262,8 +262,10 @@ impl UmtsSubscriber {
 
     /// Resynchronizes from a USIM's AUTS, which it computed for `rand_auts`, then
     /// generates a vector for `rand`. Milenage and TUAK set `sqn` to the USIM's and move
-    /// on from there, as [`UmtsSubscriber::vector`] does. XOR-3G checks AUTS against
-    /// `rand`, not `rand_auts`, as in C, and uses the USIM's SQN itself in the vector.
+    /// on from there, as [`UmtsSubscriber::vector`] does. XOR-3G uses the USIM's SQN itself
+    /// in the vector. Every algorithm checks AUTS against `rand_auts`, as 3GPP TS 33.102
+    /// 6.3.3 has the USIM compute it; C's XOR-3G uses `rand` instead (LB-006 in
+    /// `docs/libosmocore-bugs.md`).
     ///
     /// Unlike C, this checks K, the operator key, the RES length and IND before AUTS, and
     /// changes nothing when it fails. TUAK checks AUTS with K as long as it is, where C
@@ -307,7 +309,7 @@ impl UmtsSubscriber {
             }
             UmtsAlgorithm::Xor3g => {
                 let k = &self.k_128()?.clone();
-                let sqn_ms = xor_3g_auts_sqn(k, rand, auts).ok_or(AuthError::AutsMismatch)?;
+                let sqn_ms = xor_3g_auts_sqn(k, rand_auts, auts).ok_or(AuthError::AutsMismatch)?;
                 self.sqn = sqn_ms;
                 Ok(Resync {
                     sqn_ms,

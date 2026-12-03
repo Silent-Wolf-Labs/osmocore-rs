@@ -36,15 +36,17 @@ result:
 
 | Input | C | Rust |
 | --- | --- | --- |
-| Empty mobile allocation | Divides by zero | `HopError::EmptyAllocation` |
-| Hopping sequence number above 63 | Can read past RNTABLE | `HopError::InvalidHsn` |
+| Empty mobile allocation | Divides by zero ([LB-021](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `HopError::EmptyAllocation` |
+| Hopping sequence number above 63 | Can read past RNTABLE ([LB-022](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `HopError::InvalidHsn` |
 | No block ends on the frame | Logs an error, returns the input | `block_start` returns `None` |
 | Frame can't carry CCCH | Returns a negative code | `ccch_block` returns `None` |
-| Reserved `CCCH_CONF` code | Wrapped arithmetic | `CcchConf::from_code` returns `None` |
-| `BS_AG_BLKS_RES` above 2 on a combined channel | Clamped or wrapped arithmetic | `PagingConfig::new` returns `None` |
+| Reserved `CCCH_CONF` code | Wrapped arithmetic ([LB-023](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `CcchConf::from_code` returns `None` |
+| `BS_AG_BLKS_RES` above 2 on a combined channel | Clamped or wrapped arithmetic ([LB-024](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `PagingConfig::new` returns `None` |
 
 `compat::gsm0502` keeps the C results for all but the first two rows, and returns
-`None` from the group helpers where C divides by zero. Frames exactly half a
+`None` from the group helpers where C divides by zero. The paging functions return an
+unsigned count with no error value, so for the last two rows compat can only give C's
+result; use the preferred API to reject those inputs. Frames exactly half a
 hyperframe apart each compare as later than the other, in both `frame_cmp` and C,
 so `frame_cmp` must not be used as a sort order.
 
@@ -55,15 +57,16 @@ ARFCNs and frequencies, mobile power levels, RxLev, GSM time, reduced frame numb
 TLLIs, classmark A5 support, RACH parameters and SMS and USSD 7-bit coding.
 
 Results match C, with these differences in the preferred API. `compat::gsm_utils`
-keeps C's integer and sentinel results for all but the first two rows.
+keeps C's integer and sentinel results for all but the first two rows. C's time
+conversions have no error result, so for those rows compat can only give C's result.
 
 | Input | C | Rust |
 | --- | --- | --- |
-| RFN of 42432 or more | Aborts | `rfn_to_frame` returns `None` |
-| dBm within 110 of `INT_MAX` | Overflows | `dbm_to_rxlev` returns 63 |
+| RFN of 42432 or more | Aborts ([LB-025](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `rfn_to_frame` returns `None` |
+| dBm within 110 of `INT_MAX` | Overflows ([LB-026](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `dbm_to_rxlev` returns 63 |
 | A band value that names no band | Returns -22 or `"invalid"` | `Band` can't hold one |
-| Frame number from the hyperframe on | Keeps it, and `t1` truncates | `GsmTime::from_frame` returns `None` |
-| T1, T2 or T3 out of range | Reduces the result, possibly oddly | `GsmTime::from_parts` returns `None` |
+| Frame number from the hyperframe on | Keeps it, and `t1` truncates ([LB-027](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `GsmTime::from_frame` returns `None` |
+| T1, T2 or T3 out of range | Reduces the result, possibly oddly ([LB-028](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `GsmTime::from_parts` returns `None` |
 | TLLI type with no conversion | `gprs_tmsi2tlli` returns 0 | `local_tlli` and `foreign_tlli` have no such input |
 
 Some C results look surprising, and both APIs keep them:
@@ -71,10 +74,13 @@ Some C results look surprising, and both APIs keep them:
 - **Uplink ARFCNs:** `freq10_to_arfcn` sets `ARFCN_UPLINK` on an uplink result, but
   `arfcn_to_freq10` returns nothing for an ARFCN with that flag, so the two don't
   round-trip until the flag is cleared.
-- **The last field of a formatted `GsmTime`:** this is the frame number's low byte
-  modulo 52, not the frame number modulo 52, so the two differ from frame 256 on.
 - **Reduced frame numbers:** an RFN over half the modulus from the current frame's
   RFN counts as the previous cycle, even when it's the larger of the two.
+
+`osmo_dump_gsmtime` ends with the frame number's low byte modulo 52, which differs from
+the frame number modulo 52 from frame 256 on ([LB-029](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). `GsmTime`'s text and
+`compat::gsm_utils::osmo_dump_gsmtime` end with the frame number modulo 52, its place in
+a 52-multiframe.
 
 A local TLLI of `0xffffffff` converts to the P-TMSI `0xffffffff`, the same value C
 uses for an error. `tlli_to_tmsi` tells them apart, and `compat::gsm_utils::gprs_tlli2tmsi`
@@ -90,18 +96,19 @@ API. The last column gives what `compat::gsm_utils` does.
 
 | Input | C | Preferred API | `compat::gsm_utils` |
 | --- | --- | --- | --- |
-| Byte 0xff | Reads past its table | No septet, packs as 0x7f | Same as preferred |
+| Byte 0xff | Reads past its table ([LB-031](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | No septet, packs as 0x7f | Same as preferred |
 | NUL in the text | Ends the text | A byte with no septet | Ends the text |
-| Padding above 7 | Shifts by a negative amount | `pack_septets` returns `None` | Returns -22 |
+| Padding above 7 | Shifts by a negative amount ([LB-030](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `pack_septets` returns `None` | Returns -22 |
 | Too little result space for `gsm_septet_encode` or `gsm_septet_pack` | Overruns | Returns a `Vec` | Returns -22 |
 | Input shorter than the septets | Reads past it | `None` | Missing octets read as zero |
-| Header longer than the message | The septet count wraps in 8 bits, and it reads on | `None` | C's result when the input covers the reads |
+| Header longer than the message | The septet count wraps in 8 bits, and it reads on ([LB-032](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `None` | Empty text |
 | Empty decode output | Aborts | No output limit | Returns 0 |
 | More than 255 septets to decode | Can't be passed | Decodes them | Takes `u8`, like C |
 
-Some C results look surprising, and both APIs keep them. Most come from C keeping the
-byte-to-septet map and the extension characters in one table, so each overwrites part of
-the other:
+Some C results don't follow the GSM 7-bit default alphabet of 3GPP TS 23.038, and both
+APIs still keep them ([LB-033](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)); a later change will follow the standard. Most come
+from C keeping the byte-to-septet map and the extension characters in one table, so each
+overwrites part of the other:
 
 - **Accented letters don't round-trip:** `Ä`, `Ö`, `Ñ`, `Ü`, `ä`, `ö`, `ñ` and `ü` encode
   to the right septets, but those decode to 0xbb, 0xae, 0xbd, 0x93, 0xa7, 0xbf, 0xa8 and
@@ -147,7 +154,7 @@ from its table 2. `Kasumi` and `Subkeys` don't show the subkeys in their `Debug`
 
 | Input | C | Rust |
 | --- | --- | --- |
-| A bearer past 5 bits or a direction past 1 bit | Shifted into the bits above their fields | `Bearer::new` returns `None` past 31, and the direction is a `bool`. `compat::kasumi` keeps C's result |
+| A bearer past 5 bits or a direction past 1 bit | Shifted into the bits above their fields, giving another input's keystream ([LB-009](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `Bearer::new` returns `None` past 31, and the direction is a `bool`. `compat::kasumi::_kasumi_kgcore`, which returns nothing, panics |
 | A length that isn't a whole number of bytes | Writes whole bytes, with keystream bits past the length | `kgcore` fills whole bytes. `compat::kasumi::_kasumi_kgcore` writes C's bytes |
 | Output shorter than the length | Writes past it | `compat::kasumi::_kasumi_kgcore` panics |
 | More than 65,535 bits | The bit count is 16 bits, so can't be asked for | `kgcore` fills any length |
@@ -169,8 +176,8 @@ GEA2, and nor does this crate.
 | --- | --- | --- |
 | A frame longer than 1,523 bytes | `gprs_cipher_run` returns `-ERANGE` | `gea3` and `gea4` fill any length. `compat::gea` returns -34 |
 | A key or output shorter than the cipher needs | Reads or writes past it | The functions take fixed-size keys. `compat::gea::gprs_cipher_run` returns -22 |
-| A direction past 1 | Shifted into the bearer bits | `Direction` has two values. `compat::gea` keeps C's result |
-| A SAPI from 16 on | Overflows an `int` | `input_ui` returns `None`, and `compat::gea` wraps |
+| A direction past 1 | Shifted into the bearer bits, giving another input's keystream ([LB-010](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `Direction` has two values. `compat::gea::gprs_cipher_run` returns -22 |
+| A SAPI from 16 on | Overflows an `int` ([LB-011](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `input_ui` returns `None`. `compat::gea` keeps to 32 bits, as TS 44.064 A.2.1's formula does |
 
 `compat::gea` has GEA3 and GEA4 and nothing else, as C does with no plugins loaded.
 
@@ -209,11 +216,11 @@ algorithms are for test SIMs, so use them to interoperate, not to protect anythi
 | Milenage with a K, OP or OPc other than 16 bytes, or IND out of range | Returns `-EINVAL`, -2 or -3 | `AuthError`, and nothing changes |
 | TUAK with an OP or OPc other than 32 bytes | Returns `-EINVAL` | `AuthError::OperatorKeyLength`. `K` holds only 16 or 32 bytes |
 | A RES length other than 4 or 8 for Milenage, or 4, 8 or 16 for TUAK | Returns `-EINVAL` | `ResLength` has only those three, and Milenage returns `AuthError::ResLength` for 16 |
-| TUAK resync for a 16-byte K | Checks AUTS with all 32 bytes of the key buffer, so it rejects the USIM's AUTS | Checks AUTS with K as it is. `compat::auth` keeps C's result |
+| TUAK resync for a 16-byte K | Checks AUTS with all 32 bytes of the key buffer, so it rejects the USIM's AUTS ([LB-001](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)), fixed upstream in 99541457 | Checks AUTS with K as it is, and so does `compat::auth` |
 | A TUAK output length TUAK doesn't define, or a K of another length | Returns `-EINVAL` | Doesn't compile, or `K::new` fails |
-| Resync with AUTS that matches, then an IND out of range | Moves SQN to the USIM's, then fails | Checks IND first, fails and changes nothing. `compat::auth` keeps C's result |
+| Resync with AUTS that matches, then an IND out of range | Moves SQN to the USIM's, as TS 33.102 6.3.5 has the HE do, then fails | Checks IND first, fails and changes nothing. `compat::auth` keeps C's result |
 | Resync with a bad AUTS and IND out of range | -1 | `AuthError::IndRange` |
-| XOR-3G resync | Checks AUTS against RAND, not the RAND it was made for | The same |
+| XOR-3G resync | Checks AUTS against the new RAND, not `rand_auts`, the RAND the USIM made it for ([LB-006](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Checks it against `rand_auts`, as TS 33.102 6.3.3 and TS 34.108 8.1.2 give it, and so does `compat::auth` |
 | The USIM's AUTN check | Compares SQN before the MAC, with no IND or age limit | The same, documented on `Milenage::check` |
 
 C keeps GSM and UMTS subscriber data in a union. `compat::auth` keeps them apart, so where
@@ -291,15 +298,15 @@ ignores the flag there. A domain name always has three MNC digits, so parsing on
 two-digit MNC under 100, as in C.
 
 Results match C, with these differences in the preferred API. `compat::gsm23003` keeps
-C's behavior for each of them.
+C's behavior for each of them, apart from the bugs.
 
 | Input | C | Rust |
 | --- | --- | --- |
 | An MCC or MNC past 999 | Names and compares any 16-bit value. The domain generators return `-EINVAL` | `Mcc::new` and `Mnc::new` return `None` |
 | An MNC from 100 with the two-digit flag | Keeps the flag, which names and comparisons ignore | `Mnc` always has three digits from 100 |
 | Text with a NUL in it | Ends at the NUL | Not a digit, so the text is invalid |
-| A domain with another suffix or none, or digits after the MCC | Parsed, and the rest ignored | `IdentityError::Domain` |
-| A domain field that's short, signed, has leading spaces or, for hex, a `0x` prefix | Parsed by `sscanf`, so `mnc-1` gives MNC 65535 | `IdentityError::Domain` |
+| A domain with another suffix or none, or digits after the MCC | Parsed, and the rest ignored ([LB-015](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `IdentityError::Domain`. `compat` returns -22 with the output cleared |
+| A domain field that's short, signed, has leading spaces or, for hex, a `0x` prefix | Parsed by `sscanf`, so `mnc-1` gives MNC 65535 ([LB-015](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `IdentityError::Domain`. `compat` returns -22 with the output cleared |
 | A domain that ends before its first field | Returns -1, `sscanf`'s `EOF` | `IdentityError::Domain` |
 | A domain that fails after some fields | Returns `-EINVAL`, and the fields read so far keep their values | Returns only the error |
 
@@ -331,13 +338,13 @@ Results match C, with these differences in the preferred API. `compat::gsm48` an
 
 | Input | C | Rust |
 | --- | --- | --- |
-| A PLMN in BCD with a hex nibble, or an F other than the MNC's third digit | Weighs each nibble by its decimal place, so `aaaaaa` gives 1110-1110 | `IdentityError::Bcd` |
+| A PLMN in BCD with a hex nibble, or an F other than the MNC's third digit | Weighs each nibble by its decimal place, so `aaaaaa` gives 1110-1110 ([LB-016](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `IdentityError::Bcd`. `compat` keeps C's value, since `osmo_plmn_from_bcd` returns nothing to report an error with |
 | An MCC or MNC past 999 to encode | Encodes its last three digits | The types hold none |
 | A Mobile Identity with hex digits | Decodes and encodes them with `allow_hex` | `MobileIdentityError::Malformed` to decode, and `MobileIdentityError::Digits` to parse |
 | An identity of type NONE or an unknown type | Holds any type byte; decoding returns `-EINVAL` and encoding `-ENOTSUP` | No such identity: `MobileIdentityError::UnknownType` |
 | Digits of the wrong length for the type | Encoding returns `-EINVAL` | `MobileIdentityError::Digits` when parsed |
-| A failed decode | Leaves type NONE and a TMSI of 0, though C documents `GSM_RESERVED_TMSI` | Returns only the error |
-| Two identities' digits compared | `strncmp`'s result: glibc gives the difference of the first differing bytes, though C documents -1, 0 or 1 | `Ord` |
+| A failed decode | Leaves type NONE and every byte of the union 0. C also documents a TMSI of `GSM_RESERVED_TMSI`, which the all-zero digits it documents share memory with ([LB-017](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Returns only the error. `compat` zeroes the union, as C does |
+| Two identities' digits compared | `strncmp`'s result: glibc gives the difference of the first differing bytes, though C documents -1, 0 or 1 ([LB-018](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `Ord`. `compat` returns -1, 0 or 1 |
 | The legacy `gsm48_generate_mid`, `osmo_mi_name` and `gsm48_mi_to_string` | Don't check the length, filler or digits, and encode any other character as 0 | In `compat::gsm48` only; the TMSI in decimal of `gsm48_mi_to_string` too |
 | Identity text with no NUL in C's union | `strlen` reads past the union | `compat::gsm48`'s text ends with the union |
 
@@ -361,26 +368,27 @@ libosmocore prints them, and parses from text with `FromStr`.
   the number ends at the first filler, where C's text ends.
 
 Results match C, with these differences in the preferred API. `compat::gsm48_ie` keeps C's
-behavior for each of them.
+behavior for each of them, apart from the two bugs upstream fixed in 9e62fa16.
 
 | Input | C | Rust |
 | --- | --- | --- |
 | The header bytes | Left as they were, for the caller to write | `encode` writes the ones it's given |
-| A header and digits of more than 255 bytes | Writes the length byte modulo 256 and every digit: 511 digits give a length of 0 and write 257 bytes | `BcdNumberError::TooLong` |
-| A length byte equal to `max_len` | Writes `max_len + 1` bytes, one past a buffer of `max_len` bytes | No `max_len`: `encode` returns a `Vec` |
+| A header and digits of more than 255 bytes | Writes the length byte modulo 256 and every digit: 511 digits give a length of 0 and write 257 bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `BcdNumberError::TooLong` |
+| A length byte equal to `max_len` | Writes `max_len + 1` bytes, one past a buffer of `max_len` bytes ([LB-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | No `max_len`: `encode` returns a `Vec` |
 | An invalid character | Returns `-EINVAL` after the length byte and the digits before it | `BcdNumberError::Digits` when parsed, and nothing written |
 | A filler before the last nibble | Writes a NUL there, then the digits after it | The number ends there |
 | An output buffer too short | Writes the digits that fit and returns `-ENOSPC` | No output buffer |
 | `gsm48_decode_bcd_number` on an input shorter than its length byte | Reads past the input | `compat::gsm48_ie` decodes only the input and returns `-EINVAL` |
 
-`compat::gsm48_ie::gsm48_encode_bcd_number` returns -5 with only the length byte written
-where C would write past the buffer it's given.
-
-libosmogsm's own callers pass the size of their buffer as `max_len`.
-`gsm48_encode_callerid` does it with a buffer of 13 bytes for calling and connected numbers
-and of 18 for redirecting ones, and `gsm0808_enc_msisdn` with 11, so numbers long enough
-for a length byte of exactly that size write one byte past the buffer. `BcdNumber` has no
-such limit to get wrong.
+C at the reference revision checks only the length byte against `max_len`, but
+libosmogsm's own callers pass the size of their buffer. `gsm48_encode_callerid` does it with
+a buffer of 13 bytes for calling and connected numbers and of 18 for redirecting ones, and
+`gsm0808_enc_msisdn` with 11, so numbers long enough for a length byte of exactly that size
+write one byte past the buffer. Upstream fixed this in 9e62fa16 (OS#7126): `max_len` is the
+buffer size, and a number that doesn't fit, or whose length byte would wrap, returns
+`-EIO` with nothing written. `compat::gsm48_ie::gsm48_encode_bcd_number` follows the fix,
+and also returns -5 with nothing written where its slice is shorter than `max_len` and C
+would write past it. `BcdNumber` has no `max_len` to get wrong.
 
 The layout and digits come from 3GPP TS 24.008 section 10.5.4.7 and table 10.5.118.
 
@@ -402,15 +410,15 @@ which say which MSC or SGSN of a pool gave out a TMSI or P-TMSI.
   A node calls it on a random TMSI to give it one of its NRIs.
 
 Results match C, with these differences in the preferred API. `compat::gsm23236` keeps C's
-behavior for each of them.
+behavior for each of them, apart from the bugs.
 
 | Input | C | Rust |
 | --- | --- | --- |
-| `osmo_nri_v_limit_by_ranges` where no value of the list fits in the bit length: an empty list, ranges all past it, or a bit length past 15 | Divides by zero: the process ends by `SIGFPE` | `limit` returns `None`; `compat` returns -1 |
-| The list's text, `osmo_nri_ranges_to_str_buf` and `osmo_nri_ranges_to_str_c` | Its documentation says `23..42,123..142`, but it writes no commas: `23..42123..142` | `Display` writes the commas; `compat` writes C's text |
+| `osmo_nri_v_limit_by_ranges` where no value of the list fits in the bit length: an empty list, ranges all past it, or a bit length past 15 | Divides by zero: the process ends by `SIGFPE` ([LB-005](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `limit` returns `None`; `compat` returns -1, as the upstream fix d2886bf3 does |
+| The list's text, `osmo_nri_ranges_to_str_buf` and `osmo_nri_ranges_to_str_c` | Its documentation says `23..42,123..142`, but it writes no commas: `23..42123..142` ([LB-019](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `Display` and `compat` write the commas |
 | An NRI too large for the bit length, in `osmo_tmsi_nri_v_set` | Keeps its low bits | `NriError::TooLarge` |
 | NRI text with leading whitespace or a sign, like ` 5`, `+5` or `-0` | Taken, as `strtoll` takes it | `NriError::Syntax` |
-| A negative value, or a range whose first value is past its last | Rejected by the functions, but `osmo_nri_range_overlaps_ranges` takes such a range as overlapping a range that holds one of its ends | Can't be built |
+| A negative value, or a range whose first value is past its last | Rejected by the functions, but `osmo_nri_range_overlaps_ranges` takes a range whose first value is past its last as overlapping a range that holds one of its ends, though it holds no values ([LB-020](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built. `compat` says it overlaps nothing |
 | A bit length of 0, or past 15 | Taken by the functions that check values: a value fits nothing at 0 bits, and only its sign is checked from 15 on | `NriBitlen::new` returns `None` |
 
 libosmocore's own pooling code reaches the division by zero. osmo-msc's VTY takes
@@ -432,22 +440,21 @@ write elements back. `shift_*` functions take elements from the front of a slice
 Results match C, with these differences in the preferred API. `compat::tlv` keeps
 C's behavior for each of them unless noted:
 
-- **Lengths that don't fit:** `tlv_encode_one` truncates a length to its field. Rust
-  returns `ValueTooLong`.
+- **Lengths that don't fit:** `tlv_encode_one` truncates a length to its field
+  ([LB-034](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). Both APIs return `ValueTooLong`.
 - **Lengths from `0x8000`:** C writes Tvlv and GAN lengths and GAN tags from `0x8000`
-  whose high bit its parser reads as the other form. Rust rejects them, so whatever
-  it writes parses back.
+  whose high bit its parser reads as the other form ([LB-034](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). Both APIs reject
+  them, so whatever they write parses back.
 - **No room:** `msgb_put` aborts in C. Rust returns an error and leaves the message
   unchanged. `encode` also undoes earlier elements, while `compat::tlv::tlv_encode`
   keeps them.
-- **`osmo_tlvp_merge`:** C copies each value but leaves its length at zero. Rust's
-  `TlvParsed::merge` keeps the length, and `compat::tlv::osmo_tlvp_merge` returns C's
-  empty result.
+- **`osmo_tlvp_merge`:** C copies each value but leaves its length at zero
+  ([LB-035](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). `TlvParsed::merge` and `compat::tlv::osmo_tlvp_merge` keep the length.
 - **`osmo_tlvp_copy`:** C copies no values, so every tag of the copy is absent with
-  only its length set. Clone a `TlvParsed` instead. `compat::tlv::osmo_tlvp_copy`
-  returns those lengths.
+  only its length set ([LB-036](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). `compat::tlv::osmo_tlvp_copy` returns a full
+  copy, as cloning a `TlvParsed` does.
 - **Reading past the input:** C reads one byte past an exhausted buffer for an LV tag,
-  and past a short value in `tlvp_val16_unal` and `tlv_encode_one`. Rust returns an
+  and past a short value in `tlvp_val16_unal` and `tlv_encode_one` ([LB-038](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)). Rust returns an
   error or `None`, and an LV tag on an exhausted input gives C's status.
 - **Logging:** C logs validation problems. Rust returns the first as an error naming
   its tag.
@@ -458,5 +465,5 @@ A `SingleTv` entry also takes priority over a tag's own entry, and `encode` shif
 tag into the upper half, so a `0xN0` tag loses its bits as it does in C.
 
 C's raw-pointer writers such as `tlv_put` have no Rust equivalent, because the `Msgb`
-methods write the same bytes. `msgb_vtvlv_gan_put` returns a wrong pointer in C, and
+methods write the same bytes. `msgb_vtvlv_gan_put` returns a wrong pointer in C ([LB-037](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)), and
 Rust returns nothing there.
