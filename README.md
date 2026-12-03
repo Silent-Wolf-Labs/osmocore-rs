@@ -70,11 +70,12 @@ found bugs in the C library. Fixes from this work have been merged upstream:
   crashes osmo-msc on a misconfigured pool.
   Fixed in [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187).
 
-In review, as part of the same report: osmo-msc and osmo-sgsn ignored the result of the
-NRI limit, so a TMSI could keep random NRI bits instead of a configured NRI. osmo-sgsn
-can't configure NRI ranges yet, so its change keeps the shared code in step
-([osmo-msc Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220),
-[osmo-sgsn Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223)).
+As part of the same report, osmo-msc and osmo-sgsn ignored the result of the NRI limit, so
+a TMSI could keep random NRI bits instead of a configured NRI. Fixed in osmo-msc
+[Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220). osmo-sgsn can't configure
+NRI ranges yet, so its change, in review as
+[Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), keeps the shared code in
+step.
 
 Every C bug found so far, reported or not, is tracked in the
 [libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and what Rust
