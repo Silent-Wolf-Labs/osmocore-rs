@@ -53,7 +53,8 @@ See the [crate README](osmocore-rs/README.md) for feature-specific usage and the
 ## Upstream contributions
 
 Recording libosmocore's results and checking them against the 3GPP specifications has
-found bugs in the C library. Fixes from this work have been merged upstream:
+found bugs and technical debt in the C library. Fixes from this work have been merged
+upstream:
 
 - **TUAK resynchronisation** ([OS#7119](https://osmocom.org/issues/7119)): with a 16-byte
   K, libosmocore checked AUTS with 32 key bytes and rejected every valid resync.
