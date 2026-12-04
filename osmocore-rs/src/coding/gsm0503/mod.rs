@@ -16,7 +16,8 @@
 //! ```
 //!
 //! [`tch_fr_encode`] codes an FR or EFR speech frame, or a stolen FACCH frame, into
-//! half of eight bursts, and [`tch_fr_decode`] decodes it again.
+//! half of eight bursts, and [`tch_fr_decode`] decodes it again. [`tch_hr_encode`] and
+//! [`tch_hr_decode`] do the same for HR speech on four bursts and FACCH/H on six.
 //!
 //! [`rach_encode`] and [`rach_decode`] code the 8-bit and 11-bit access bursts with the
 //! cell's [`Bsic`], and [`sch_encode`] and [`sch_decode`] the synchronisation burst.
@@ -41,6 +42,7 @@ mod rach;
 mod sch;
 mod tables;
 mod tch_fr;
+mod tch_hr;
 
 pub use codes::Gsm0503Code;
 pub use coding::{
@@ -48,7 +50,8 @@ pub use coding::{
     XCCH_STEALING_FLAG_OFFSETS, XcchDecoded, xcch_code, xcch_decode, xcch_encode,
 };
 pub use interleaving::{
-    tch_fr_deinterleave, tch_fr_interleave, xcch_deinterleave, xcch_interleave,
+    tch_fr_deinterleave, tch_fr_interleave, tch_hr_deinterleave, tch_hr_interleave,
+    xcch_deinterleave, xcch_interleave,
 };
 pub use mapping::{tch_burst_map, tch_burst_unmap, xcch_burst_map, xcch_burst_unmap};
 pub use parity::{
@@ -57,8 +60,14 @@ pub use parity::{
 };
 pub use rach::{Bsic, RACH_BURST_BITS, RachDecoded, RachFormat, rach_decode, rach_encode};
 pub use sch::{SCH_BURST_BITS, SCH_INFO_BITS, SCH_INFO_BYTES, sch_decode, sch_encode};
+pub use tables::TCH_HR_INTERLEAVING;
 pub use tch_fr::{
     FrBitOrder, TCH_BURST_BITS, TCH_BURST_DATA_BITS, TCH_FR_BURSTS_BITS, TCH_FR_CODED_BITS,
     TCH_FR_INTERLEAVED_BITS, TchFrCodec, TchFrDecoded, TchFrFrame, tch_fr_decode, tch_fr_encode,
     tch_fr_facch_decode, tch_fr_facch_encode,
+};
+pub use tch_hr::{
+    GSM_HR_BYTES_RTP_RFC5993, TCH_HR_BURSTS_BITS, TCH_HR_CODED_BITS, TCH_HR_INTERLEAVED_BITS,
+    TchHrDecoded, TchHrFrame, tch_hr_decode, tch_hr_encode, tch_hr_facch_decode,
+    tch_hr_facch_encode,
 };

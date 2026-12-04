@@ -47,7 +47,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `public_api` | Cross-subsystem public API contracts and compatibility distinctions |
 | `utilities` | Base64, BCD, bit packing, bitvec, hex parsing, PRBS, primitive metadata and CRC |
 | `gsm0502` | GSM 05.02 frame arithmetic, block mapping, hopping and paging groups |
-| `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, FACCH/F, RACH and SCH interleaving, burst mapping, encoding and decoding |
+| `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, TCH/H, FACCH/F, FACCH/H, RACH and SCH interleaving, burst mapping, encoding and decoding |
 | `a5` | A5/0 to A5/4 cipher streams and frame counts |
 | `kasumi` | KASUMI subkeys and blocks, the KGCORE keystream and count-based A5/3 and A5/4 |
 | `gea` | GEA3 and GEA4 keystreams, UI and I frame inputs, algorithm names, key lengths and C's results |

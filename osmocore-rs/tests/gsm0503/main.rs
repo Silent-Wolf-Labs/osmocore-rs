@@ -8,10 +8,13 @@ mod gsm0503_fixture;
 mod gsm0503_rach_sch_fixture;
 #[path = "../support/gsm0503_tch_fr_fixture.rs"]
 mod gsm0503_tch_fr_fixture;
+#[path = "../support/gsm0503_tch_hr_fixture.rs"]
+mod gsm0503_tch_hr_fixture;
 
 mod codes;
 mod rach_sch;
 mod tch_fr;
+mod tch_hr;
 
 mod reference_vectors;
 mod stealing_flags;

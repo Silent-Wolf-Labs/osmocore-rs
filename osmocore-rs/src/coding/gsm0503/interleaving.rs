@@ -3,7 +3,9 @@
 //! Interleaving coded blocks across bursts.
 
 use super::coding::{XCCH_BURST_DATA_BITS, XCCH_CODED_BITS};
+use super::tables::TCH_HR_INTERLEAVING;
 use super::tch_fr::{TCH_BURST_DATA_BITS, TCH_FR_CODED_BITS, TCH_FR_INTERLEAVED_BITS};
+use super::tch_hr::{TCH_HR_CODED_BITS, TCH_HR_INTERLEAVED_BITS};
 
 /// Returns where xCCH coded bit `k` goes in the interleaved block.
 const fn xcch_position(k: usize) -> usize {
@@ -49,6 +51,36 @@ pub fn tch_fr_deinterleave<T: Copy>(
 ) -> [T; TCH_FR_CODED_BITS] {
     std::array::from_fn(|k| {
         let (burst, index) = tch_fr_position(k);
+        interleaved[burst * TCH_BURST_DATA_BITS + index]
+    })
+}
+
+/// Returns the burst and data bit where TCH/HS coded bit `k` goes, from
+/// [`TCH_HR_INTERLEAVING`].
+pub(super) const fn tch_hr_position(k: usize) -> (usize, usize) {
+    let (burst, index) = TCH_HR_INTERLEAVING[k];
+    (burst as usize, index as usize)
+}
+
+/// Spreads a TCH/HS coded block across four bursts' worth of data bits. Writes only the
+/// block's half of `interleaved`: the even data bits of the first two bursts and the odd
+/// ones of the last two. The other half belongs to the neighbouring blocks.
+pub fn tch_hr_interleave<T: Copy>(
+    coded: &[T; TCH_HR_CODED_BITS],
+    interleaved: &mut [T; TCH_HR_INTERLEAVED_BITS],
+) {
+    for (k, bit) in coded.iter().enumerate() {
+        let (burst, index) = tch_hr_position(k);
+        interleaved[burst * TCH_BURST_DATA_BITS + index] = *bit;
+    }
+}
+
+/// Reverses [`tch_hr_interleave`], reading only the block's half of `interleaved`.
+pub fn tch_hr_deinterleave<T: Copy>(
+    interleaved: &[T; TCH_HR_INTERLEAVED_BITS],
+) -> [T; TCH_HR_CODED_BITS] {
+    std::array::from_fn(|k| {
+        let (burst, index) = tch_hr_position(k);
         interleaved[burst * TCH_BURST_DATA_BITS + index]
     })
 }

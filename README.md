@@ -89,6 +89,7 @@ and recorded inputs; the crate provides no C ABI or full libosmocore parity.
 
 - [Architecture and compatibility](docs/README.md): design, diagrams and supported boundaries.
 - [libosmocore bug register](docs/libosmocore-bugs.md): C bugs found and their upstream status.
+- [libosmocore technical debt](docs/libosmocore-technical-debt.md): weaknesses that aren't bugs.
 - [Changelog](CHANGELOG.md): unreleased user-facing changes.
 - [Test guide](osmocore-rs/tests/README.md): fixture evidence and developer checks.
 - [Repository](https://github.com/Silent-Wolf-Labs/osmocore-rs).
