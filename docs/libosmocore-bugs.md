@@ -44,7 +44,7 @@ debt entry:
 | LB-002 `osmo_sai_name*` not exported | Gerrit only | [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100), merged as c40749ee |
 | TD-002 (was LB-003) TUAK test not run by `make check` | Gerrit only | [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092), merged as 794590b5 |
 | LB-004 BCD number encoders write one byte too many | [OS#7126](https://osmocom.org/issues/7126) | [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), merged as 9e62fa16, with osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150), merged as 88027e4ae |
-| LB-005 NRI limit divides by zero | [OS#7146](https://osmocom.org/issues/7146) | [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as d2886bf3. So that their libvlr copies check the result: osmo-msc [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28, and osmo-sgsn [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), in review |
+| LB-005 NRI limit divides by zero | [OS#7146](https://osmocom.org/issues/7146) | [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as d2886bf3. So that their libvlr copies check the result: osmo-msc [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28, and osmo-sgsn [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0 |
 
 ## Authentication and ciphers
 

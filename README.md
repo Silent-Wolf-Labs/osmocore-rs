@@ -74,9 +74,9 @@ upstream:
 As part of the same report, osmo-msc and osmo-sgsn ignored the result of the NRI limit, so
 a TMSI could keep random NRI bits instead of a configured NRI. Fixed in osmo-msc
 [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220). osmo-sgsn can't configure
-NRI ranges yet, so its change, in review as
-[Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), keeps the shared code in
-step.
+NRI ranges yet, so its change,
+[Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0,
+keeps the shared code in step.
 
 Every C bug found so far, reported or not, is tracked in the
 [libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and what Rust
