@@ -117,6 +117,7 @@ Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
 | Id | C function | C | Should | osmocore-rs | Upstream |
 | --- | --- | --- | --- | --- | --- |
 | LB-039 | `gsm0503_rach_ext_encode`, `gsm0503_rach_encode`, the decoders and SCH | Use the low bits of an RA above 255 or 2047 and of a BSIC above 63, and return 0 though documented to return a negative value on error | Return an error | `Bsic::new` and `rach_encode` return `None` | Unreported |
+| LB-041 | `gsm0503_pdtch_decode` | For CS-1, returns the USF through `usf_p` with its three bits reversed: d(0) as the most significant bit, so USF 1 reads as 4 and 3 as 6. CS-2 to CS-4, the encoder and the decoded block's own first byte take d(0) as the least significant bit | The block's USF, as for CS-2 to CS-4 | `PdtchDecoded::usf` is the block's USF | Unreported |
 
 ## Packed bits
 

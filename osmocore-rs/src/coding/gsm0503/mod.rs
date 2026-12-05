@@ -38,6 +38,7 @@ mod coding;
 mod interleaving;
 mod mapping;
 mod parity;
+mod pdtch;
 mod rach;
 mod sch;
 mod tables;
@@ -57,6 +58,9 @@ pub use mapping::{tch_burst_map, tch_burst_unmap, xcch_burst_map, xcch_burst_unm
 pub use parity::{
     AMR_CRC6, AMR_CRC14, CS234_CRC16, FIRE_CRC40, MCS_CRC8_HDR, MCS_CRC12, RACH_CRC6, SCH_CRC10,
     TCH_EFR_CRC8, TCH_FR_CRC3,
+};
+pub use pdtch::{
+    CodingScheme, PDTCH_BURSTS_BITS, PdtchBlock, PdtchDecoded, pdtch_decode, pdtch_encode,
 };
 pub use rach::{Bsic, RACH_BURST_BITS, RachDecoded, RachFormat, rach_decode, rach_encode};
 pub use sch::{SCH_BURST_BITS, SCH_INFO_BITS, SCH_INFO_BYTES, sch_decode, sch_encode};

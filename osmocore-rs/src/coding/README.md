@@ -10,10 +10,11 @@ follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for the channels,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
 patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
-[tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, and [rach.rs](gsm0503/rach.rs) and
-[sch.rs](gsm0503/sch.rs) for the access and synchronisation bursts. xCCH (SACCH, SDCCH
-and BCCH), TCH/F speech (FR and EFR), FACCH/F, TCH/H speech (HR), FACCH/H, RACH and SCH
-have channel coding so far. CSD, PDTCH and AMR aren't implemented.
+[tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
+[rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
+synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR and EFR),
+FACCH/F, TCH/H speech (HR), FACCH/H, PDTCH CS-1 to CS-4, RACH and SCH have channel
+coding so far. CSD, EGPRS and AMR aren't implemented.
 
 ### xCCH
 
@@ -108,6 +109,36 @@ frames where none can start, such as FN 4. osmo-bts-trx passes the start positio
 and after a decoded FACCH/H it reports the second block as bad without decoding it. When
 the FACCH/H fails to decode, it decodes the second block as speech; `flags_stolen` lets
 a Rust caller discard it.
+
+### PDTCH CS-1 to CS-4
+
+`pdtch_encode` encodes a `PdtchBlock` into four bursts, every position written, with the
+stealing flags of its `CodingScheme`. `pdtch_decode` picks the coding scheme whose flags
+are nearest the received ones, the first on a tie, and decodes with it. CS-1 is coded
+like xCCH, CS-2 and CS-3 use the punctured `Gsm0503Code::Cs2` and `Cs3` codes, and CS-4
+has no convolutional code. The decoder returns the Uplink State Flag (USF) even when the
+parity check fails; CS-2 to CS-4 take the nearest of the eight USF code words. The code
+words are sums of the three that TS 45.003 gives for each USF bit, so only those are
+kept.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| CS-1 USF | `usf_p` gets the three bits reversed, so USF 1 reads as 4, unlike CS-2 to CS-4 and the decoded block's own first byte ([LB-041](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `usf` is the block's USF |
+| Spare bits of the last byte (CS-2, CS-3, CS-4) | Left as they were in the caller's buffer | 0 |
+| CS-4 counts | 0 bit errors, or all 444 when the parity check fails, and written even when the pointers are null, unlike CS-1 to CS-3 ([TD-004](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | The same values. There are no pointers |
+| Block length | `l2_len` picks the scheme; any other length returns -1 | `PdtchBlock::from_bytes` keeps the rule |
+| Failed parity check | Returns -1 and leaves the destination alone | `block: None`, with the scheme, USF and counts |
+
+C's in-tree callers, osmo-bts and trxcon, pass no USF pointer, so the CS-1 USF doesn't
+reach them.
+
+Every encode and decode the harness records is compared with C: every bit of a block in
+each scheme, each USF in each scheme, the eight GPRS blocks of upstream's `test_pdtch`,
+and blocks with erased bursts, bit flips, noise, erasures and the stealing flags of each
+scheme or none. On CS-1 the expected USF is C's with the bits put back in order; the
+spare bits are compared under a mask.
 
 ### RACH and SCH
 
