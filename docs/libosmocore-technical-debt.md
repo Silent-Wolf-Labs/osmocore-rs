@@ -19,7 +19,24 @@ Each row gives:
 - **Upstream:** unreported, reported, in review or fixed, as in the bug register.
 
 A new entry gets the next `TD-` id, a row here, and a mention in its subsystem guide.
-Ids aren't reused.
+Ids aren't reused. An entry moved from the bug register keeps its old `LB-` id in its
+row.
+
+## Authentication and ciphers
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-002 (was LB-003) | `tests/testsuite.at` | Builds `tuak_test` but never runs it. TUAK's results were correct | `make check` didn't cover TUAK, so a regression there would have gone unnoticed | Not applicable | Fixed, 794590b5 |
+
+## Identities and numbers
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-003 (was LB-017) | `osmo_mobile_identity_decode` | A failure returns an error and zeroes the struct, so the TMSI is 0. The documentation promises both all-zero digits and `tmsi == GSM_RESERVED_TMSI`, which share a union and can't both hold; `_from_l3_buf` leaves `GSM_RESERVED_TMSI` when its own checks fail | A caller that tests the TMSI against `GSM_RESERVED_TMSI` after a failure, as documented, doesn't see it; the documentation should match the union | Preferred: error only. `compat`: zeroes, as C does | Unreported |
 
 ## Channel coding
 

@@ -30,19 +30,21 @@ report or fix lands upstream, its row's upstream column changes. Ids aren't reus
 A bug is a result that breaks the specification or C's documented contract. Where C
 behaves correctly but its documentation misleads or it leaves a known weakness to its
 callers, that is technical debt, kept apart in the
-[technical debt register](libosmocore-technical-debt.md).
+[technical debt register](libosmocore-technical-debt.md). LB-003 and LB-017 turned out
+to be technical debt and moved there as TD-002 and TD-003; their ids stay unused here.
 
 ## Upstream contributions
 
-These have been reported upstream from this work so far:
+These have been reported upstream from this work so far, including one technical
+debt entry:
 
-| Bug | Report | Fix |
+| Entry | Report | Fix |
 | --- | --- | --- |
 | LB-001 TUAK resync with a 16-byte K | [OS#7119](https://osmocom.org/issues/7119) | [Gerrit 44088](https://gerrit.osmocom.org/c/libosmocore/+/44088), merged as libosmocore 99541457 |
 | LB-002 `osmo_sai_name*` not exported | Gerrit only | [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100), merged as c40749ee |
-| LB-003 TUAK test not run by `make check` | Gerrit only | [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092), merged as 794590b5 |
+| TD-002 (was LB-003) TUAK test not run by `make check` | Gerrit only | [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092), merged as 794590b5 |
 | LB-004 BCD number encoders write one byte too many | [OS#7126](https://osmocom.org/issues/7126) | [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), merged as 9e62fa16, with osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150), merged as 88027e4ae |
-| LB-005 NRI limit divides by zero | [OS#7146](https://osmocom.org/issues/7146) | [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as d2886bf3. So that their libvlr copies check the result: osmo-msc [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28, and osmo-sgsn [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), in review |
+| LB-005 NRI limit divides by zero | [OS#7146](https://osmocom.org/issues/7146) | [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as d2886bf3. So that their libvlr copies check the result: osmo-msc [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28, and osmo-sgsn [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0 |
 
 ## Authentication and ciphers
 
@@ -51,7 +53,6 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | Id | C function | C | Should | osmocore-rs | Upstream |
 | --- | --- | --- | --- | --- | --- |
 | LB-001 | TUAK `gen_vec_auts` | Checks AUTS with all 32 bytes of the key buffer for a 16-byte K, so it rejects the USIM's AUTS | Use K as provisioned (TS 35.231) | Both use K as it is | Fixed, 99541457 |
-| LB-003 | `tests/testsuite.at` | Builds `tuak_test` but never runs it | Run it in `make check` | Not applicable | Fixed, 794590b5 |
 | LB-006 | XOR-3G `gen_vec_auts` | Takes AK and MAC-S from the new RAND, not `rand_auts`, the RAND the AUTS was made for | Use the RAND of the failed challenge (TS 33.102 6.3.3, TS 34.108 8.1.2). Every AUTS the harness recorded was made for the new RAND, so C accepted them all | Both use `rand_auts` | Unreported |
 | LB-007 | `osmo-auc-gen` | Shifts by the IND length, undefined from 31 bits | Reject lengths past the SQN | Example checks in 64 bits | Unreported |
 | LB-008 | `osmo_a5` | A frame number from 1326 x 2^20 overflows an `int` shift | Defined result for any 32-bit count | Unsigned arithmetic | Unreported |
@@ -72,7 +73,6 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | LB-014 | `osmo_cgi_name_c`, `osmo_cgi_ps_name_c`, `osmo_sai_name_c` | Don't check `talloc_size` for NULL, unlike the other `_c` variants | Return NULL on allocation failure | Not applicable | Unreported |
 | LB-015 | `osmo_parse_home_network_domain`, `osmo_parse_mme_domain` | `sscanf` takes any suffix or none, short, signed and spaced fields and `0x`; `mnc-1` gives 65535; empty text returns -1 | Parse the TS 23.003 section 19 names, as documented | Preferred: `IdentityError::Domain`. `compat`: -22 with the output cleared | Unreported |
 | LB-016 | `osmo_plmn_from_bcd`, `gsm48_decode_lai2` | Weighs a hex nibble by its decimal place, so `aaaaaa` gives 1110-1110 | Reject non-decimal digits (TS 24.008 10.5.1.3) | Preferred: `IdentityError::Bcd`. `compat`: C's value, since the C function returns nothing to report an error with | Unreported |
-| LB-017 | `osmo_mobile_identity_decode` | A failure zeroes the struct, so the TMSI is 0. The documentation promises both all-zero digits and `tmsi == GSM_RESERVED_TMSI`, which share a union; `_from_l3_buf` leaves `GSM_RESERVED_TMSI` when its own checks fail | Documentation that matches the union | Preferred: error only. `compat`: zeroes, as C does | Unreported |
 | LB-018 | `osmo_mobile_identity_cmp` | Returns `strncmp`'s result, a byte difference on glibc such as -55, though documented as -1, 0 or 1 | -1, 0 or 1 | Preferred: `Ord`. `compat`: -1, 0 or 1 | Unreported |
 | LB-005 | `osmo_nri_v_limit_by_ranges` | Divides by zero (`SIGFPE`) when no range value fits the bit length; reachable from osmo-msc's VTY | Return an error | Preferred: `None`. `compat`: -1, as the fix does | Fixed, d2886bf3 |
 | LB-019 | `osmo_nri_ranges_to_str_buf`, `_c` | Writes no commas: `23..42123..142` | `23..42,123..142`, as documented | Both write the commas | Unreported |

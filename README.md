@@ -53,7 +53,8 @@ See the [crate README](osmocore-rs/README.md) for feature-specific usage and the
 ## Upstream contributions
 
 Recording libosmocore's results and checking them against the 3GPP specifications has
-found bugs in the C library. Fixes from this work have been merged upstream:
+found bugs and technical debt in the C library. Fixes from this work have been merged
+upstream:
 
 - **TUAK resynchronisation** ([OS#7119](https://osmocom.org/issues/7119)): with a 16-byte
   K, libosmocore checked AUTS with 32 key bytes and rejected every valid resync.
@@ -73,9 +74,9 @@ found bugs in the C library. Fixes from this work have been merged upstream:
 As part of the same report, osmo-msc and osmo-sgsn ignored the result of the NRI limit, so
 a TMSI could keep random NRI bits instead of a configured NRI. Fixed in osmo-msc
 [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220). osmo-sgsn can't configure
-NRI ranges yet, so its change, in review as
-[Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), keeps the shared code in
-step.
+NRI ranges yet, so its change,
+[Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0,
+keeps the shared code in step.
 
 Every C bug found so far, reported or not, is tracked in the
 [libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and what Rust
