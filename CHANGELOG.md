@@ -68,6 +68,11 @@
   mapping on their own. Results match libosmocore.
 - `codec`, for libosmocodec's `src/codec`, with the FR and EFR frame sizes and bit
   orders.
+- PDTCH CS-1 to CS-4 (GPRS) channel coding in `coding::gsm0503`: `pdtch_encode` and
+  `pdtch_decode` with `PdtchBlock`, `CodingScheme` and `PdtchDecoded`, which picks the
+  coding scheme from the stealing flags and returns the USF. Results match
+  libosmocore, except that CS-1 returns the USF in the right bit order and spare bits
+  decode as 0.
 - TCH/H speech and FACCH/H channel coding in `coding::gsm0503`: `tch_hr_encode` and
   `tch_hr_decode` for HR and stolen FACCH blocks, `tch_hr_facch_encode` and
   `tch_hr_facch_decode`, and the TCH/H interleaver and its table. `tch_hr_decode` also

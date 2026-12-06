@@ -4,6 +4,8 @@
 mod gsm0503_codes_fixture;
 #[path = "../support/gsm0503_fixture.rs"]
 mod gsm0503_fixture;
+#[path = "../support/gsm0503_pdtch_fixture.rs"]
+mod gsm0503_pdtch_fixture;
 #[path = "../support/gsm0503_rach_sch_fixture.rs"]
 mod gsm0503_rach_sch_fixture;
 #[path = "../support/gsm0503_tch_fr_fixture.rs"]
@@ -12,6 +14,7 @@ mod gsm0503_tch_fr_fixture;
 mod gsm0503_tch_hr_fixture;
 
 mod codes;
+mod pdtch;
 mod rach_sch;
 mod tch_fr;
 mod tch_hr;
