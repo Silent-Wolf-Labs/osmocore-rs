@@ -14,12 +14,13 @@ patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
 and TCH/H, with [amr.rs](gsm0503/amr.rs) and [amr_dtx.rs](gsm0503/amr_dtx.rs) for the AMR
 types and DTX detection,
 [tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [csd.rs](gsm0503/csd.rs) for the circuit
-switched data channels, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
+switched data channels, [pdtch.rs](gsm0503/pdtch.rs) for GPRS,
+[egprs.rs](gsm0503/egprs.rs) for EGPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
 synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
 FACCH/F, TCH/H speech (HR and AMR), FACCH/H, the CSD data channels (TCH/F14.4, F9.6,
-F4.8, H4.8, F2.4 and H2.4), PDTCH CS-1 to CS-4, RACH and SCH have channel coding so far.
-EGPRS isn't implemented.
+F4.8, H4.8, F2.4 and H2.4), PDTCH CS-1 to CS-4, EGPRS PDTCH MCS-1 to MCS-9, RACH and
+SCH have channel coding so far.
 
 ### xCCH
 
@@ -291,6 +292,55 @@ each scheme, each USF in each scheme, the eight GPRS blocks of upstream's `test_
 and blocks with erased bursts, bit flips, noise, erasures and the stealing flags of each
 scheme or none. On CS-1 the expected USF is C's with the bits put back in order; the
 spare bits are compared under a mask.
+
+### EGPRS PDTCH MCS-1 to MCS-9
+
+As in C, only the network's direction is coded: `pdtch_egprs_encode` encodes a downlink
+`EgprsDownlinkBlock` and `pdtch_egprs_decode` decodes uplink bursts. A downlink block's
+length gives its `Mcs`: 27, 33, 42, 49, 60, 78, 118, 142 or 154 bytes. Its CPS field
+gives the puncturing (TS 44.060 10.4.8a), and `from_bytes` refuses a CPS value that
+names another MCS or none. MCS-1 to MCS-4 go on four GMSK bursts like GPRS, with the
+CS-4 stealing flags and USF code words; MCS-5 to MCS-9 on four 8PSK bursts of 348 bits,
+three to a symbol, as `EgprsBursts::as_slice` gives them. MCS-7 to MCS-9 carry two data
+blocks, each punctured as the CPS field says. Puncturing, the MCS-5 interleaver and the
+8PSK USF code words come from the rules and tables of TS 45.003 5.1.5 to 5.1.13, not
+C's tables.
+
+The decoder finds the header type from its parity check, not the stealing bits, the
+MCS-5 and MCS-6 header first on 8PSK bursts, as C does. The CPS field then gives the
+MCS. It returns the uplink block, 27 to 155 bytes, or, when a data block's parity check
+fails, `block: None` with the MCS and counts. When the first data block of MCS-7 to
+MCS-9 fails, the second isn't decoded and the counts are the first's.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| MCS-5 to MCS-9 USF | Sent with its three bits reversed, so USF 1 goes out as 4 and 3 as 6 ([LB-047](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | The USF's code word |
+| MCS-1 P1 | Sends coded bit 71 and leaves out 73 ([LB-048](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Sends 73 and leaves out 71 |
+| `n_bits_total` | Every bit of the mother code, the ones puncturing leaves out included: 588 to 1836 a data block ([LB-049](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `total_bits`: the coded data bits sent, 372 for MCS-1 to MCS-4, 1248 for MCS-5 and MCS-6, 612 a data block for MCS-7 to MCS-9 |
+| Spare bits of the last byte | Left as they were in the caller's buffer | 0 |
+| Block length | `l2_len` picks the MCS; any other length returns -1 | `EgprsDownlinkBlock::from_bytes` keeps the rule |
+| CPS values without an MCS, or of another type | `-1` on encode; `-EIO`, `-EINVAL` or `-ENOTSUP` on decode | `EgprsBlockError::Cps` and `EgprsDecodeError::Cps` |
+| Burst length | `-EOVERFLOW` unless 464 or 1392 soft bits | `EgprsDecodeError::Length` |
+| Failed data parity check | `-EFAULT`, with the counts | `block: None`, with the MCS and counts |
+
+The MCS interleavers, burst maps and puncturing tables stay private: their split buffers
+only make sense inside the block coder, and the encode and decode comparisons cover
+every bit.
+
+Every encode and decode the harness records is compared with C: each CPS value of each
+MCS, each USF, every header bit and sampled data bits, invalid lengths; and uplink
+blocks of each CPS value at several amplitudes, with erased bursts, bit flips, noise,
+erasures, a lost header, lost data or half of it, inverted stealing bits, downlink
+bursts, and all-zero, all-one and random soft bits. C has no uplink encoder, so the
+harness codes uplink blocks from C's own primitives, the CRCs, codes, puncturing tables,
+interleavers and burst maps, with MCS-1 P1 corrected as the specification gives it.
+Upstream's EGPRS `test_pdtch` block is replayed against `coding_test.ok`. The expected
+bursts take the LB-047 and LB-048 corrections: Rust's bursts for USF u are C's for USF
+u reversed, and MCS-1 P1 bursts may differ at the two positions of coded bits 71 and
+73. C counts two bit errors in a clean MCS-1 P1 uplink block coded as the
+specification gives it; Rust counts none.
 
 ### RACH and SCH
 
