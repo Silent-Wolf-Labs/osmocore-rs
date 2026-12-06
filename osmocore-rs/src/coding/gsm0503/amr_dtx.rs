@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! AMR DTX frame types and their detection in TCH/AFS blocks.
+//! AMR DTX frame types and their detection in TCH/AFS and TCH/AHS blocks.
 
 use super::amr::{AmrCodecId, IN_BAND_16, nearest_id};
 use super::tch_fr::TCH_FR_CODED_BITS;
+use super::tch_hr::TCH_HR_CODED_BITS;
 
 /// The kind of an AMR block during discontinuous transmission (DTX), C's
 /// `enum gsm0503_amr_dtx_frames`. The values match C's.
@@ -93,26 +94,41 @@ impl std::fmt::Display for AmrDtxFrame {
     }
 }
 
-/// The result of [`detect_afs_dtx_frame`].
+/// The result of [`detect_afs_dtx_frame`] and [`detect_ahs_dtx_frame`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AmrDtxDetection {
     /// The frame type, [`AmrDtxFrame::Other`] if no DTX block matched.
     pub frame: AmrDtxFrame,
-    /// The in-band data the block carries: for a SID_FIRST its CMI or CMC/CMR, for the
-    /// marker window of a SID_UPDATE and for an ONSET its CMI. `None` for
-    /// [`AmrDtxFrame::Other`].
+    /// The in-band data the block carries. A SID_FIRST, SID_FIRST_P1, SID_FIRST_P2 and
+    /// SID_FIRST_INH carry the CMI or the CMC/CMR, as the block's phase says. The marker
+    /// window of a TCH/AFS SID_UPDATE, a TCH/AHS SID_UPDATE, a SID_UPDATE_INH and an
+    /// ONSET carry the CMI. `None` for [`AmrDtxFrame::Other`].
     pub in_band: Option<AmrCodecId>,
     /// Marker or in-band bits that disagree with the frame type's pattern. An unknown
     /// soft bit of 0 counts as an error. 0 for [`AmrDtxFrame::Other`].
     pub bit_errors: u32,
-    /// Bits compared: 212 for a SID frame's identification marker, 228 for an ONSET's
-    /// repeated in-band data, 0 for [`AmrDtxFrame::Other`].
+    /// Bits compared: 212 for a SID frame's identification marker, 228 for a TCH/AFS
+    /// ONSET's repeated in-band data and 114 for that of a TCH/AHS SID_FIRST_P2 or
+    /// ONSET, 0 for [`AmrDtxFrame::Other`].
     pub total_bits: u32,
 }
 
-/// The identification marker of TCH/AFS SID frames, repeated (3GPP TS 45.003 clauses
-/// 3.9.1.3 and 3.9.2.2).
+impl AmrDtxDetection {
+    const NONE: Self = Self {
+        frame: AmrDtxFrame::Other,
+        in_band: None,
+        bit_errors: 0,
+        total_bits: 0,
+    };
+}
+
+/// The identification marker of TCH/AFS SID frames and of the TCH/AHS SID_FIRST_P1 and
+/// SID_UPDATE_INH, repeated (3GPP TS 45.003 clauses 3.9.1.3, 3.9.2.2, 3.10.2.2 and
+/// 3.10.3.2).
 const MARKER: [u8; 9] = [0, 1, 0, 0, 1, 1, 1, 1, 0];
+/// The inverse marker of the TCH/AHS SID_UPDATE and SID_FIRST_INH (clauses 3.10.1.3 and
+/// 3.10.5.2).
+const MARKER_INVERSE: [u8; 9] = [1, 0, 1, 1, 0, 0, 0, 0, 1];
 
 /// Fewer than one in eight of the compared bits may be wrong.
 const fn tolerated(errors: u32, total: u32) -> bool {
@@ -178,10 +194,95 @@ pub fn detect_afs_dtx_frame(coded: &[i8; TCH_FR_CODED_BITS]) -> AmrDtxDetection 
             return found(AmrDtxFrame::AfsOnset, id, repeated);
         }
     }
-    AmrDtxDetection {
-        frame: AmrDtxFrame::Other,
-        in_band: None,
-        bit_errors: 0,
-        total_bits: 0,
+    AmrDtxDetection::NONE
+}
+
+/// Where a TCH/AHS block's identification marker starts: after 16 in-band bits.
+const AHS_MARKER_START: usize = 16;
+
+/// Whether the soft bit `soft` disagrees with `bit`; an unknown soft bit of 0 always does.
+fn wrong(soft: i8, bit: u8) -> bool {
+    soft == 0 || bit != u8::from(soft < 0)
+}
+
+/// Compares the 212-bit identification marker of a TCH/AHS block, c(16) to c(227), with
+/// `even` at the even positions and `odd` at the odd ones; c(k) holds the marker's bit
+/// k - 16. Returns the errors and the bits compared.
+fn compare_ahs_marker(
+    coded: &[i8; TCH_HR_CODED_BITS],
+    even: &[u8; 9],
+    odd: &[u8; 9],
+) -> (u32, u32) {
+    let errors = (AHS_MARKER_START..TCH_HR_CODED_BITS)
+        .filter(|&k| {
+            let marker = if k % 2 == 0 { even } else { odd };
+            wrong(coded[k], marker[(k - AHS_MARKER_START) % 9])
+        })
+        .count();
+    (errors as u32, (TCH_HR_CODED_BITS - AHS_MARKER_START) as u32)
+}
+
+/// Compares `code`, repeated, with every other bit of a TCH/AHS block from `start`: 114
+/// bits. Returns the errors and the bits compared.
+fn compare_ahs_repeated(
+    coded: &[i8; TCH_HR_CODED_BITS],
+    start: usize,
+    code: &[u8; 16],
+) -> (u32, u32) {
+    let errors = (0..TCH_HR_CODED_BITS / 2)
+        .filter(|&k| wrong(coded[start + 2 * k], code[k % 16]))
+        .count();
+    (errors as u32, (TCH_HR_CODED_BITS / 2) as u32)
+}
+
+/// Detects a TCH/AHS DTX block in a deinterleaved TCH/H block of 228 soft bits, C's
+/// `gsm0503_detect_ahs_dtx_frame2` (3GPP TS 45.003 clause 3.10).
+///
+/// A SID_UPDATE and a SID_FIRST_P1 are recognised by their identification markers. A
+/// block whose first two bursts were sent before speech resumed is inhibited: the odd
+/// bits of its last two bursts carry the inverse marker instead, so a SID_FIRST_INH shows
+/// the SID_FIRST_P1 marker at the even positions and the inverse at the odd ones, and a
+/// SID_UPDATE_INH the other way round. A SID_FIRST_P2 is recognised by its in-band data
+/// repeated in the even bits, an ONSET by its CMI repeated in the odd ones. Each needs
+/// fewer than one in eight compared bits wrong.
+///
+/// C's inhibit detectors compare the odd bits from c(33) rather than c(17), against the
+/// marker restarted there, and run on past the 228-bit block, so they miss correctly sent
+/// INH frames (LB-046). C leaves `mode_id` alone for SID frames; this also decodes their
+/// in-band data.
+pub fn detect_ahs_dtx_frame(coded: &[i8; TCH_HR_CODED_BITS]) -> AmrDtxDetection {
+    let in_band = || nearest_id(&IN_BAND_16, |index| coded[index]);
+    let markers = [
+        (AmrDtxFrame::AhsSidUpdate, &MARKER_INVERSE, &MARKER_INVERSE),
+        (AmrDtxFrame::AhsSidFirstInh, &MARKER, &MARKER_INVERSE),
+        (AmrDtxFrame::AhsSidUpdateInh, &MARKER_INVERSE, &MARKER),
+        (AmrDtxFrame::AhsSidFirstP1, &MARKER, &MARKER),
+    ];
+    for (frame, even, odd) in markers {
+        let (bit_errors, total_bits) = compare_ahs_marker(coded, even, odd);
+        if tolerated(bit_errors, total_bits) {
+            return AmrDtxDetection {
+                frame,
+                in_band: Some(in_band()),
+                bit_errors,
+                total_bits,
+            };
+        }
     }
+    // SID_FIRST_P2 in the even bits, ONSET in the odd ones.
+    for (frame, start) in [(AmrDtxFrame::AhsSidFirstP2, 0), (AmrDtxFrame::AhsOnset, 1)] {
+        for id in AmrCodecId::ALL {
+            let (bit_errors, total_bits) =
+                compare_ahs_repeated(coded, start, &IN_BAND_16[usize::from(id.get())]);
+            if tolerated(bit_errors, total_bits) {
+                return AmrDtxDetection {
+                    frame,
+                    in_band: Some(id),
+                    bit_errors,
+                    total_bits,
+                };
+            }
+        }
+    }
+    AmrDtxDetection::NONE
 }

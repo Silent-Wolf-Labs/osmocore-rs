@@ -36,8 +36,8 @@ const CONV_CODED_BITS: usize = 211;
 const MODE_BITS: [usize; 2] = [34, 35];
 /// Stealing flag positions in a burst: `hl` goes with the odd data bits, `hu` with the
 /// even ones.
-const HL: usize = 57;
-const HU: usize = 58;
+pub(super) const HL: usize = 57;
+pub(super) const HU: usize = 58;
 /// The bursts a FACCH/H sub-block goes to: the first two take even data bits of bursts
 /// 0 to 3, the next two the odd data bits of bursts 4 and 5, then 2 and 3.
 const FACCH_BURSTS: [usize; 8] = [0, 1, 2, 3, 4, 5, 2, 3];
@@ -195,7 +195,7 @@ pub fn tch_hr_facch_decode(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> Option<XcchDeco
 
 /// Whether a speech block's stealing flags, `hu` of bursts 0 and 1 and `hl` of bursts 2
 /// and 3, sum to less than zero, so lean to 1.
-fn speech_flags_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
+pub(super) fn speech_flags_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
     (0..4)
         .map(|burst| i32::from(bursts[burst * TCH_BURST_BITS + if burst < 2 { HU } else { HL }]))
         .sum::<i32>()
@@ -204,7 +204,7 @@ fn speech_flags_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
 
 /// Whether a block is FACCH: the `hu` flags of its first four bursts and the `hl` flags
 /// of its last four sum to less than zero, so lean to 1.
-fn facch_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
+pub(super) fn facch_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
     (0..4)
         .map(|burst| {
             i32::from(bursts[burst * TCH_BURST_BITS + HU])
@@ -215,7 +215,7 @@ fn facch_stolen(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> bool {
 }
 
 /// Where data bit `index` of burst `burst` sits, around the stealing flags.
-const fn burst_position(burst: usize, index: usize) -> usize {
+pub(super) const fn burst_position(burst: usize, index: usize) -> usize {
     burst * TCH_BURST_BITS + if index < HL { index } else { index + 2 }
 }
 
@@ -231,17 +231,17 @@ const fn speech_position(k: usize) -> usize {
     burst_position(burst, index)
 }
 
-fn unmap_facch(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> [i8; 456] {
+pub(super) fn unmap_facch(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> [i8; 456] {
     std::array::from_fn(|k| bursts[facch_position(k)])
 }
 
-fn unmap_speech(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> [i8; TCH_HR_CODED_BITS] {
+pub(super) fn unmap_speech(bursts: &[i8; TCH_HR_BURSTS_BITS]) -> [i8; TCH_HR_CODED_BITS] {
     std::array::from_fn(|k| bursts[speech_position(k)])
 }
 
 /// Writes a speech block and its stealing flags, cleared: `hu` in the first two bursts
 /// and `hl` in the last two.
-fn map_speech(bursts: &mut [u8; TCH_HR_BURSTS_BITS], coded: &[u8; TCH_HR_CODED_BITS]) {
+pub(super) fn map_speech(bursts: &mut [u8; TCH_HR_BURSTS_BITS], coded: &[u8; TCH_HR_CODED_BITS]) {
     for (k, bit) in coded.iter().enumerate() {
         bursts[speech_position(k)] = *bit;
     }
