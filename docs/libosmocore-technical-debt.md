@@ -6,9 +6,11 @@ or it leaves a known weakness for every caller to handle. The
 [bug register](libosmocore-bugs.md) holds the bugs, where results break the
 specification or C's documented contract.
 
-Rust gives the same results as C for these and documents the difference in its API
-where it adds something, such as a clearer parameter or extra information for the
-caller. Fixtures and tests are unaffected.
+Rust gives the same results as C for these wherever C is used as intended, and documents
+the difference in its API where it adds something, such as a clearer parameter or extra
+information for the caller. Where the weakness is a precondition C leaves to its callers,
+the Rust API may remove it instead (TD-005); its tests then take the expected value from
+C used as intended. Fixtures are unaffected.
 
 Each row gives:
 
@@ -46,3 +48,4 @@ Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
 | --- | --- | --- | --- | --- | --- |
 | TD-001 | `gsm0503_tch_hr_decode2`, `gsm0503_tch_ahs_decode`, `gsm0503_tch_ahs_decode_dtx` | Takes `odd`, documented as an odd (1) or even (0) frame number. It means that no FACCH/H can start with the block's first burst (TS 45.002 clause 7 table 1), which is what osmo-bts-trx passes. There the stealing flags are ignored and the block decodes as speech | A caller following the documentation misses FACCH/H on odd frames, such as FN 17 of subchannel 0, and looks for one on even frames where none can start, such as FN 4. When a FACCH/H fails to decode, the second speech block it replaced still holds FACCH bits, and those pass the 3-bit speech CRC about one time in eight (the 6-bit AMR CRC one time in 64); nothing returned shows the block was stolen | `tch_hr_decode` and `tch_ahs_decode` take `facch_start`, and `flags_stolen` reports the speech block's own stealing flags | Unreported |
 | TD-004 | `gsm0503_pdtch_decode` | For CS-4, reports 0 bit errors when the parity check passes and all 444 when it fails, and writes both counts without the null checks CS-1 to CS-3 make | CS-4 has no code to count errors against, but `n_errors` is documented as detected bit errors, so a caller's BER jumps between 0 and 100%. A caller passing null counts, which CS-1 to CS-3 accept, crashes on a CS-4 block | The same values, documented on `PdtchDecoded::bit_errors`; no pointers | Unreported |
+| TD-005 | `gsm0503_tch_fr144_encode`, `gsm0503_tch_fr96_encode`, `gsm0503_tch_fr48_encode`, `gsm0503_tch_hr48_encode`, `gsm0503_tch_hr24_encode` | Document `bursts` as an output buffer for 22 bursts. They OR the block's coded bits into it, and skip each half burst whose stealing flag in it is set. Into cleared bursts, with a new block every fourth burst, the result is the one TS 45.003 3.3.4 and 3.1.4 specify, as each burst position belongs to one block | A caller must clear each burst before the first block that reaches it and keep the rest from block to block, which the documentation doesn't say. Stale ones from an earlier use of the buffer stay set and corrupt the block | `tch_csd_encode` writes the block's positions, still leaving stolen halves alone, so the bursts needn't be cleared; it never writes the stealing flags | Unreported |

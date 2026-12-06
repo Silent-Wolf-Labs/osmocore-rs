@@ -13,11 +13,13 @@ patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
 [tch_afs.rs](gsm0503/tch_afs.rs) and [tch_ahs.rs](gsm0503/tch_ahs.rs) for AMR on TCH/F
 and TCH/H, with [amr.rs](gsm0503/amr.rs) and [amr_dtx.rs](gsm0503/amr_dtx.rs) for the AMR
 types and DTX detection,
-[tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
+[tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [csd.rs](gsm0503/csd.rs) for the circuit
+switched data channels, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
 synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
-FACCH/F, TCH/H speech (HR and AMR), FACCH/H, PDTCH CS-1 to CS-4, RACH and SCH have
-channel coding so far. CSD and EGPRS aren't implemented.
+FACCH/F, TCH/H speech (HR and AMR), FACCH/H, the CSD data channels (TCH/F14.4, F9.6,
+F4.8, H4.8, F2.4 and H2.4), PDTCH CS-1 to CS-4, RACH and SCH have channel coding so far.
+EGPRS isn't implemented.
 
 ### xCCH
 
@@ -219,6 +221,46 @@ the 228-bit block followed by zeros, and the harness clears the stack before eac
 so the bits LB-046 reads are always 0. Upstream's `dtx_gsm0503_test` TCH/AHS blocks are
 replayed against its `.ok` output; its INH samples, which put the marker where C's checks
 look, aren't INH blocks to the spec and Rust doesn't detect them.
+
+### CSD data channels
+
+`tch_csd_encode` and `tch_csd_decode` code the data channels TS 45.003 interleaves like
+TCH/F9.6 (clause 3.3.4), named by `CsdRate`: TCH/F14.4 (290 data bits per block),
+TCH/F9.6 (240), TCH/F4.8 (120), TCH/H4.8 (240, coded as TCH/F9.6) and TCH/H2.4 (144, two
+72-bit halves each ending in tail bits). A `CsdFrame` holds a block's data bits unpacked
+one to a byte, checked against the rate's length. Each block's 456 coded bits are spread
+over 22 bursts, and a new block starts every fourth burst, so each burst carries bits of
+six blocks. The encoder takes the 22 bursts from the block's first and writes only that
+block's positions; the decoder reads them. `tch_f96_interleave` and
+`tch_f96_deinterleave` are the interleaver on its own.
+
+TCH/F2.4 is interleaved and mapped like TCH/FS, a block on the halves of eight bursts,
+so `tch_f24_encode` and `tch_f24_decode` take 72 data bits and eight bursts.
+
+FACCH steals data bits as TS 45.003 4.2.5 and 4.3.5 describe: encode the FACCH block
+with `tch_fr_facch_encode`, or `tch_hr_facch_encode` on TCH/H4.8 and TCH/H2.4, before or
+after the data blocks it overlaps. A data block encoded afterwards leaves the half
+bursts whose stealing flag is set; one encoded before is overwritten there. Data decoding
+doesn't read the flags, so stolen bits count as bit errors, as in C. Data channels have
+no parity check: a block always decodes, with its bit error count.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| Bursts that hold ones at the block's positions | ORed in, so stale bits stay set; documented as an output buffer ([TD-005](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Written; the bursts needn't be cleared |
+| Data bytes other than 0 and 1 | Passed to the convolutional encoder | `CsdDataError::NotABit` |
+| Count pointers | `n_errors` and `n_bits_total` | `bit_errors` and `total_bits`, always 456 |
+
+Every encode and decode the harness records is compared with C: each data bit of each
+channel on its own, random blocks into cleared bursts and into bursts holding ones, set
+stealing flags or random bits, streams of eleven blocks with and without a FACCH
+encoded before or after a block, and decodes of stream windows at several amplitudes,
+with erased bursts, bit flips, noise and erasures, beside a FACCH and on all-zero,
+all-one and random soft bits. FACCH/F and FACCH/H decodes from those streams are
+compared too. Upstream's `test_csd` is replayed, with and without FACCH, against
+`coding_test.ok`. TCH/F9.6's and TCH/F14.4's puncturing is checked against the bit
+lists in TS 45.003 3.3.3 and 3.8.3.
 
 ### PDTCH CS-1 to CS-4
 

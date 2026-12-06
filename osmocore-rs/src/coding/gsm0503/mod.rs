@@ -25,6 +25,10 @@
 //! [`tch_ahs_decode`] do the same at half rate, for the modes up to 7.95 kbit/s, with
 //! FACCH/H and [`detect_ahs_dtx_frame`].
 //!
+//! [`tch_csd_encode`] and [`tch_csd_decode`] code the circuit switched data channels
+//! TCH/F14.4, TCH/F9.6, TCH/F4.8, TCH/H4.8 and TCH/H2.4, each block spread over 22
+//! bursts, and [`tch_f24_encode`] and [`tch_f24_decode`] TCH/F2.4 on eight.
+//!
 //! [`rach_encode`] and [`rach_decode`] code the 8-bit and 11-bit access bursts with the
 //! cell's [`Bsic`], and [`sch_encode`] and [`sch_decode`] the synchronisation burst.
 //!
@@ -43,6 +47,7 @@ mod amr;
 mod amr_dtx;
 mod codes;
 mod coding;
+mod csd;
 mod interleaving;
 mod mapping;
 mod parity;
@@ -65,9 +70,14 @@ pub use coding::{
     XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS, XCCH_L2_BYTES,
     XCCH_STEALING_FLAG_OFFSETS, XcchDecoded, xcch_code, xcch_decode, xcch_encode,
 };
+pub use csd::{
+    CsdDataError, CsdDecoded, CsdFrame, CsdRate, TCH_CSD_BURSTS, TCH_CSD_BURSTS_BITS,
+    TCH_CSD_INTERLEAVED_BITS, TCH_F24_DATA_BITS, TchF24Decoded, tch_csd_decode, tch_csd_encode,
+    tch_f24_decode, tch_f24_encode,
+};
 pub use interleaving::{
-    tch_fr_deinterleave, tch_fr_interleave, tch_hr_deinterleave, tch_hr_interleave,
-    xcch_deinterleave, xcch_interleave,
+    tch_f96_deinterleave, tch_f96_interleave, tch_fr_deinterleave, tch_fr_interleave,
+    tch_hr_deinterleave, tch_hr_interleave, xcch_deinterleave, xcch_interleave,
 };
 pub use mapping::{tch_burst_map, tch_burst_unmap, xcch_burst_map, xcch_burst_unmap};
 pub use parity::{

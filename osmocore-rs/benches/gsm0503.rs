@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, PDTCH, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
+//! xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD, PDTCH, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use osmocore_rs::base::conv;
 use osmocore_rs::coding::gsm0503::{
-    AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode, Bsic, CodingScheme, FrBitOrder,
-    Gsm0503Code, PdtchBlock, RachFormat, TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchAfsBlock,
-    TchAfsFrame, TchAhsBlock, TchAhsFrame, TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES,
-    pdtch_decode, pdtch_encode, rach_decode, rach_encode, sch_decode, sch_encode, tch_afs_decode,
-    tch_afs_encode, tch_ahs_decode, tch_ahs_encode, tch_fr_decode, tch_fr_encode, tch_hr_decode,
+    AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode, Bsic, CodingScheme, CsdFrame,
+    CsdRate, FrBitOrder, Gsm0503Code, PdtchBlock, RachFormat, TCH_CSD_BURSTS_BITS,
+    TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchAfsBlock, TchAfsFrame, TchAhsBlock, TchAhsFrame,
+    TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES, pdtch_decode, pdtch_encode, rach_decode,
+    rach_encode, sch_decode, sch_encode, tch_afs_decode, tch_afs_encode, tch_ahs_decode,
+    tch_ahs_encode, tch_csd_decode, tch_csd_encode, tch_fr_decode, tch_fr_encode, tch_hr_decode,
     tch_hr_encode, xcch_decode, xcch_encode,
 };
 use std::hint::black_box;
@@ -215,6 +216,39 @@ fn tch_ahs(c: &mut Criterion) {
     }
 }
 
+/// TCH/F9.6, the commonest data rate, and TCH/F14.4, the longest punctured code.
+fn csd(c: &mut Criterion) {
+    for rate in [CsdRate::TchF96, CsdRate::TchF144] {
+        let bits: Vec<u8> = (0..rate.data_bits())
+            .map(|i| (i * 29 % 7 > 3) as u8)
+            .collect();
+        let frame = CsdFrame::new(rate, &bits).unwrap();
+        let mut bursts = [0u8; TCH_CSD_BURSTS_BITS];
+        tch_csd_encode(&mut bursts, &frame);
+        let clean = bursts.map(|bit| if bit == 0 { 127i8 } else { -127 });
+        // Every 40th soft bit is wrong, and the block still decodes.
+        let mut noisy = clean;
+        for soft in noisy.iter_mut().step_by(40) {
+            *soft = -*soft;
+        }
+        assert_eq!(tch_csd_decode(&clean, rate).frame, frame);
+        assert_eq!(tch_csd_decode(&noisy, rate).frame, frame);
+
+        let name = format!("{rate:?}").to_lowercase();
+        let mut group = c.benchmark_group(format!("gsm0503/csd/{name}"));
+        group.bench_function("encode", |b| {
+            b.iter(|| tch_csd_encode(black_box(&mut bursts), black_box(&frame)))
+        });
+        group.bench_function("decode_clean", |b| {
+            b.iter(|| tch_csd_decode(black_box(&clean), rate))
+        });
+        group.bench_function("decode_noisy", |b| {
+            b.iter(|| tch_csd_decode(black_box(&noisy), rate))
+        });
+        group.finish();
+    }
+}
+
 fn pdtch(c: &mut Criterion) {
     for scheme in CodingScheme::ALL {
         let len = scheme.block_bytes();
@@ -290,6 +324,6 @@ fn rach_sch(c: &mut Criterion) {
 }
 
 criterion_group!(
-    benches, xcch, tch_fr, tch_afs, tch_hr, tch_ahs, pdtch, rach_sch, codes
+    benches, xcch, tch_fr, tch_afs, tch_hr, tch_ahs, csd, pdtch, rach_sch, codes
 );
 criterion_main!(benches);
