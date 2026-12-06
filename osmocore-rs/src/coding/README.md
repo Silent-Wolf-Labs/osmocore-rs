@@ -10,11 +10,13 @@ follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for the channels,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
 patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
+[tch_afs.rs](gsm0503/tch_afs.rs) for AMR on TCH/F, with [amr.rs](gsm0503/amr.rs) and
+[amr_dtx.rs](gsm0503/amr_dtx.rs) for the AMR types and DTX detection,
 [tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
-synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR and EFR),
+synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
 FACCH/F, TCH/H speech (HR), FACCH/H, PDTCH CS-1 to CS-4, RACH and SCH have channel
-coding so far. CSD, EGPRS and AMR aren't implemented.
+coding so far. AMR on TCH/H, CSD and EGPRS aren't implemented.
 
 ### xCCH
 
@@ -109,6 +111,55 @@ frames where none can start, such as FN 4. osmo-bts-trx passes the start positio
 and after a decoded FACCH/H it reports the second block as bad without decoding it. When
 the FACCH/H fails to decode, it decodes the second block as speech; `flags_stolen` lets
 a Rust caller discard it.
+
+### TCH/AFS (AMR on TCH/F) and its DTX
+
+`tch_afs_encode` encodes a `TchAfsBlock` (an `AmrFrame` of any `AmrMode`, a bad frame or
+a stolen FACCH block) into eight bursts with its in-band `AmrCodecId`, mapped like TCH/F.
+`tch_afs_decode` decodes soft bits with the channel's `AmrCodecSet`, the
+`AmrInBandPhase` that says whether the block carries a codec mode indication (CMI) or a
+command or request (CMC or CMR), and the last CMI, which gives the mode in the request
+phase. `TCH_AFS_IN_BAND` is TS 45.003's table of 8-bit in-band code words, and in-band
+data is decoded as the nearest code word.
+
+`AmrFrame` holds the AMR core frame bits most important first, as in C's RTP-style
+`tch_data`. `AmrSidFrame` is the 5-byte comfort noise frame of TS 26.101 4.2.3: 35
+comfort noise bits, the SID type indicator and the mode indication, least significant
+bit first.
+
+With `dtx`, the kind of the last block, the decoder also recognises DTX blocks through
+`detect_afs_dtx_frame`, C's `gsm0503_detect_afs_dtx_frame2`, and returns the kind of
+this one as an `AmrDtxFrame`, whose values and names are C's. A SID_FIRST decodes to a
+SID frame and its CMI or CMC/CMR. A SID_UPDATE spans two decodes, as in C: the marker
+window gives its CMI, and the next window its CMC or CMR and its comfort noise, with a
+14-bit CRC. An ONSET gives the CMI of the speech that follows. The detector compares the
+marker or the repeated in-band data and accepts fewer than one wrong bit in eight, as C
+does.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| SID frame in-band data | Not read: no CMI, CMC or CMR, and the mode indication is the first codec, or `codec[*ft]` in the request phase ([LB-042](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi` and `cmr`, and the indicated mode |
+| ONSET in the request phase | Written to `*cmr` ([LB-043](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi`, as TS 45.009 3.2.1.2 asks |
+| ONSET id beyond the codec set | Written to `*ft`; the next decode in the request phase reads `codec[*ft]` past the set ([LB-044](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi` beyond the set; a `last_cmi` beyond it decodes to no frame |
+| In-band id beyond the codec set | Returns the id, leaves `ft` and `cmr` alone, 0 counts | `frame: None`, the id in `cmi` or `cmr`, 0 counts |
+| Codec number above 7, empty or oversized codec set, `ft` or `cmr` above 3, wrong frame length | Encode returns -1; decode of an unknown codec returns -1 | Can't be expressed: `AmrMode`, `AmrCodecSet`, `AmrCodecId` and `AmrFrame::new` |
+| Failed parity check | Returns -1, leaves `ft` and `cmr` alone | `frame: None`, no in-band data, with the counts |
+| Spare bits of the last byte | Encode ignores them; decode writes 0 | `AmrFrame::new` clears them |
+| `dtx` pointer null | No DTX detection | `dtx: None` |
+
+C's `gsm0503_tch_afs_decode` is `gsm0503_tch_afs_decode_dtx` with a null `dtx`, so one
+Rust function covers both. The deprecated `gsm0503_detect_afs_dtx_frame`, which has no
+mode id, isn't ported; `detect_afs_dtx_frame` replaces it.
+
+Every encode and decode the harness records is compared with C: every bit of a frame in
+each mode, random frames, bad frames, FACCH, codec sets of one to four modes, both
+phases, in-band ids beyond the set, and decodes with errors, erasures and noise. The DTX
+cases build SID_FIRST, SID_UPDATE and ONSET blocks with every in-band id from TS
+45.003 3.9 using C's own coding primitives, and record the ids as inputs; where C ignores
+them, the Rust tests expect those ids. Upstream's `dtx_gsm0503_test` blocks for TCH/AFS
+are replayed against its `.ok` output.
 
 ### PDTCH CS-1 to CS-4
 

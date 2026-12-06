@@ -19,6 +19,10 @@
 //! half of eight bursts, and [`tch_fr_decode`] decodes it again. [`tch_hr_encode`] and
 //! [`tch_hr_decode`] do the same for HR speech on four bursts and FACCH/H on six.
 //!
+//! [`tch_afs_encode`] and [`tch_afs_decode`] code AMR speech in any [`AmrMode`] of a
+//! channel's [`AmrCodecSet`] on the same eight bursts, with its in-band codec mode data,
+//! FACCH/F and, through [`detect_afs_dtx_frame`], the DTX blocks.
+//!
 //! [`rach_encode`] and [`rach_decode`] code the 8-bit and 11-bit access bursts with the
 //! cell's [`Bsic`], and [`sch_encode`] and [`sch_decode`] the synchronisation burst.
 //!
@@ -33,6 +37,8 @@
 //! assert_eq!(conv::encode(code, &[1; 185], &mut coded), Ok(378));
 //! ```
 
+mod amr;
+mod amr_dtx;
 mod codes;
 mod coding;
 mod interleaving;
@@ -42,9 +48,15 @@ mod pdtch;
 mod rach;
 mod sch;
 mod tables;
+mod tch_afs;
 mod tch_fr;
 mod tch_hr;
 
+pub use amr::{
+    AMR_MAX_BYTES, AMR_SID_BYTES, AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode,
+    AmrSidFrame,
+};
+pub use amr_dtx::{AmrDtxDetection, AmrDtxFrame, detect_afs_dtx_frame};
 pub use codes::Gsm0503Code;
 pub use coding::{
     XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS, XCCH_L2_BYTES,
@@ -65,6 +77,9 @@ pub use pdtch::{
 pub use rach::{Bsic, RACH_BURST_BITS, RachDecoded, RachFormat, rach_decode, rach_encode};
 pub use sch::{SCH_BURST_BITS, SCH_INFO_BITS, SCH_INFO_BYTES, sch_decode, sch_encode};
 pub use tables::TCH_HR_INTERLEAVING;
+pub use tch_afs::{
+    TCH_AFS_IN_BAND, TchAfsBlock, TchAfsDecoded, TchAfsFrame, tch_afs_decode, tch_afs_encode,
+};
 pub use tch_fr::{
     FrBitOrder, TCH_BURST_BITS, TCH_BURST_DATA_BITS, TCH_FR_BURSTS_BITS, TCH_FR_CODED_BITS,
     TCH_FR_INTERLEAVED_BITS, TchFrCodec, TchFrDecoded, TchFrFrame, tch_fr_decode, tch_fr_encode,
