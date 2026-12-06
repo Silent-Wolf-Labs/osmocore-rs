@@ -224,7 +224,7 @@ const fn stealing_flag(burst: usize) -> usize {
 }
 
 /// Whether a block is FACCH: its stealing flags sum to less than zero, so lean to 1.
-fn facch_stolen(bursts: &[i8; TCH_FR_BURSTS_BITS]) -> bool {
+pub(super) fn facch_stolen(bursts: &[i8; TCH_FR_BURSTS_BITS]) -> bool {
     (0..8)
         .map(|burst| i32::from(bursts[stealing_flag(burst)]))
         .sum::<i32>()
@@ -237,7 +237,11 @@ const fn burst_position(k: usize) -> usize {
     burst * TCH_BURST_BITS + if index < 57 { index } else { index + 2 }
 }
 
-fn map_block(bursts: &mut [u8; TCH_FR_BURSTS_BITS], coded: &[u8; TCH_FR_CODED_BITS], flag: u8) {
+pub(super) fn map_block(
+    bursts: &mut [u8; TCH_FR_BURSTS_BITS],
+    coded: &[u8; TCH_FR_CODED_BITS],
+    flag: u8,
+) {
     for (k, bit) in coded.iter().enumerate() {
         bursts[burst_position(k)] = *bit;
     }
@@ -246,7 +250,7 @@ fn map_block(bursts: &mut [u8; TCH_FR_BURSTS_BITS], coded: &[u8; TCH_FR_CODED_BI
     }
 }
 
-fn unmap_block(bursts: &[i8; TCH_FR_BURSTS_BITS]) -> [i8; TCH_FR_CODED_BITS] {
+pub(super) fn unmap_block(bursts: &[i8; TCH_FR_BURSTS_BITS]) -> [i8; TCH_FR_CODED_BITS] {
     std::array::from_fn(|k| bursts[burst_position(k)])
 }
 

@@ -118,6 +118,9 @@ Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
 | --- | --- | --- | --- | --- | --- |
 | LB-039 | `gsm0503_rach_ext_encode`, `gsm0503_rach_encode`, the decoders and SCH | Use the low bits of an RA above 255 or 2047 and of a BSIC above 63, and return 0 though documented to return a negative value on error | Return an error | `Bsic::new` and `rach_encode` return `None` | Unreported |
 | LB-041 | `gsm0503_pdtch_decode` | For CS-1, returns the USF through `usf_p` with its three bits reversed: d(0) as the most significant bit, so USF 1 reads as 4 and 3 as 6. CS-2 to CS-4, the encoder and the decoded block's own first byte take d(0) as the least significant bit | The block's USF, as for CS-2 to CS-4 | `PdtchDecoded::usf` is the block's USF | Unreported |
+| LB-042 | `gsm0503_tch_afs_decode_dtx` | Reads no in-band data from SID frames: a SID_FIRST reports no CMI, CMC or CMR, and a SID_UPDATE neither its CMI nor its CMC or CMR. Every SID frame's mode indication is the first codec of the set when CMI is expected, otherwise the mode of `*ft` | Report the CMI or CMC/CMR a SID_FIRST carries and the CMI and CMC/CMR of a SID_UPDATE, and give the frame the indicated mode (TS 45.009 3.2.1.2, TS 45.003 3.9.1 and 3.9.2, TS 26.101 4.2.3) | `tch_afs_decode` reports them in `cmi` and `cmr` and uses the CMI for the mode indication | Unreported |
+| LB-043 | `gsm0503_tch_afs_decode_dtx` | When a CMC or CMR is expected, writes an ONSET's CMI to `*cmr` as a request | An ONSET carries the CMI of the speech that follows, whatever the phase (TS 45.009 3.2.1.2) | `cmi` | Unreported |
+| LB-044 | `gsm0503_tch_afs_decode_dtx` | Writes an ONSET's id to `*ft` without checking it against `codecs`; the next decode that expects a CMC or CMR reads `codec[*ft]` past the active codec set | Keep the frame type within the active codec set it indexes | A `last_cmi` beyond the `AmrCodecSet` decodes to no frame | Unreported |
 
 ## Packed bits
 

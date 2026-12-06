@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! xCCH, TCH/F, TCH/H, PDTCH, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
+//! xCCH, TCH/F, TCH/AFS, TCH/H, PDTCH, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use osmocore_rs::base::conv;
 use osmocore_rs::coding::gsm0503::{
-    Bsic, CodingScheme, FrBitOrder, Gsm0503Code, PdtchBlock, RachFormat, TCH_FR_BURSTS_BITS,
-    TCH_HR_BURSTS_BITS, TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES, pdtch_decode,
-    pdtch_encode, rach_decode, rach_encode, sch_decode, sch_encode, tch_fr_decode, tch_fr_encode,
-    tch_hr_decode, tch_hr_encode, xcch_decode, xcch_encode,
+    AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode, Bsic, CodingScheme, FrBitOrder,
+    Gsm0503Code, PdtchBlock, RachFormat, TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchAfsBlock,
+    TchAfsFrame, TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES, pdtch_decode, pdtch_encode,
+    rach_decode, rach_encode, sch_decode, sch_encode, tch_afs_decode, tch_afs_encode,
+    tch_fr_decode, tch_fr_encode, tch_hr_decode, tch_hr_encode, xcch_decode, xcch_encode,
 };
 use std::hint::black_box;
 
@@ -146,6 +147,37 @@ fn tch_hr(c: &mut Criterion) {
     }
 }
 
+/// The slowest and fastest AMR modes, each the only mode of its codec set.
+fn tch_afs(c: &mut Criterion) {
+    for mode in [AmrMode::Mr475, AmrMode::Mr122] {
+        let data: Vec<u8> = (0..mode.bytes()).map(|index| (index * 29) as u8).collect();
+        let frame = AmrFrame::new(mode, &data).unwrap();
+        let acs = AmrCodecSet::new(&[mode]).unwrap();
+        let cmi = AmrCodecId::ALL[0];
+        let block = TchAfsBlock::Speech(frame);
+        let mut bursts = [0u8; TCH_FR_BURSTS_BITS];
+        tch_afs_encode(&mut bursts, &block, cmi);
+        let clean = bursts.map(|bit| if bit == 0 { 127i8 } else { -127 });
+        // Every 40th soft bit is wrong, and the frame still decodes.
+        let mut noisy = clean;
+        for soft in noisy.iter_mut().step_by(40) {
+            *soft = -*soft;
+        }
+        let decode = |soft| tch_afs_decode(soft, &acs, AmrInBandPhase::Indication, cmi, None);
+        assert_eq!(decode(&clean).frame, Some(TchAfsFrame::Speech(frame)));
+        assert_eq!(decode(&noisy).frame, Some(TchAfsFrame::Speech(frame)));
+
+        let name = format!("{mode:?}").to_lowercase();
+        let mut group = c.benchmark_group(format!("gsm0503/tch_afs/{name}"));
+        group.bench_function("encode", |b| {
+            b.iter(|| tch_afs_encode(black_box(&mut bursts), black_box(&block), cmi))
+        });
+        group.bench_function("decode_clean", |b| b.iter(|| decode(black_box(&clean))));
+        group.bench_function("decode_noisy", |b| b.iter(|| decode(black_box(&noisy))));
+        group.finish();
+    }
+}
+
 fn pdtch(c: &mut Criterion) {
     for scheme in CodingScheme::ALL {
         let len = scheme.block_bytes();
@@ -220,5 +252,7 @@ fn rach_sch(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, xcch, tch_fr, tch_hr, pdtch, rach_sch, codes);
+criterion_group!(
+    benches, xcch, tch_fr, tch_afs, tch_hr, pdtch, rach_sch, codes
+);
 criterion_main!(benches);
