@@ -10,13 +10,14 @@ follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for the channels,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
 patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
-[tch_afs.rs](gsm0503/tch_afs.rs) for AMR on TCH/F, with [amr.rs](gsm0503/amr.rs) and
-[amr_dtx.rs](gsm0503/amr_dtx.rs) for the AMR types and DTX detection,
+[tch_afs.rs](gsm0503/tch_afs.rs) and [tch_ahs.rs](gsm0503/tch_ahs.rs) for AMR on TCH/F
+and TCH/H, with [amr.rs](gsm0503/amr.rs) and [amr_dtx.rs](gsm0503/amr_dtx.rs) for the AMR
+types and DTX detection,
 [tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [pdtch.rs](gsm0503/pdtch.rs) for GPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
 synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
-FACCH/F, TCH/H speech (HR), FACCH/H, PDTCH CS-1 to CS-4, RACH and SCH have channel
-coding so far. AMR on TCH/H, CSD and EGPRS aren't implemented.
+FACCH/F, TCH/H speech (HR and AMR), FACCH/H, PDTCH CS-1 to CS-4, RACH and SCH have
+channel coding so far. CSD and EGPRS aren't implemented.
 
 ### xCCH
 
@@ -160,6 +161,64 @@ cases build SID_FIRST, SID_UPDATE and ONSET blocks with every in-band id from TS
 45.003 3.9 using C's own coding primitives, and record the ids as inputs; where C ignores
 them, the Rust tests expect those ids. Upstream's `dtx_gsm0503_test` blocks for TCH/AFS
 are replayed against its `.ok` output.
+
+### TCH/AHS (AMR on TCH/H) and its DTX
+
+`tch_ahs_encode` encodes a `TchAhsBlock` (an `AmrFrame`, a bad frame or a FACCH/H block)
+into a TCH/H window of six bursts with its in-band `AmrCodecId`, mapped like TCH/HS:
+speech on the even bits of the first two bursts and the odd bits of the next two, FACCH/H
+on all six as `tch_hr_facch_encode` does. TCH/AHS carries the six modes up to 7.95 kbit/s;
+a 10.2 or 12.2 kbit/s block returns `TchAhsModeError` and writes nothing. Each mode's
+class 2 bits follow the convolutionally coded class 1 bits uncoded, as in TS 45.003
+3.10.7. `TCH_AHS_IN_BAND` holds the 4-bit in-band code words.
+
+`tch_ahs_decode` takes the window, `facch_start` as `tch_hr_decode` does, the codec set,
+the `AmrInBandPhase` and the last CMI, and with `dtx` recognises the DTX blocks through
+`detect_ahs_dtx_frame`. TCH/AHS DTX blocks differ from TCH/AFS ones (TS 45.003 3.10):
+
+- A SID_UPDATE fills every data bit of its four bursts: the even and odd bits each hold
+  half, the second half on the bursts swapped. It carries both its CMI and its CMC or
+  CMR, so one decode returns the SID_UPDATE frame, as `AmrDtxFrame::AhsSidUpdateCn`, C's
+  value for it.
+- A SID_FIRST is sent in two parts: SID_FIRST_P1, with a marker, and SID_FIRST_P2 on the
+  even bits of the next two bursts, its in-band data repeated. P1 gives the in-band data,
+  P2 the SID_FIRST frame.
+- When speech resumes after the first two bursts of a SID_FIRST_P1 or SID_UPDATE, the
+  odd bits of the next two carry an INH block instead, with the inverse marker. The
+  window then shows the inhibited frame's marker in its even bits and the inverse in its
+  odd ones. Both carry the in-band data again, the SID_UPDATE_INH as a CMI.
+- An ONSET's CMI is repeated in the odd bits of the two bursts before the first speech.
+
+The detector checks the 212 marker bits, or the 114 repeated in-band bits of a
+SID_FIRST_P2 or ONSET, and accepts fewer than one wrong bit in eight, as C does.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| FACCH/H decision | Seven flags: `hl` of burst 5 is left out ([LB-045](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | All eight, as `tch_hr_decode` |
+| Where a FACCH/H may start | `odd`, documented as a frame number ([TD-001](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `facch_start`, and `flags_stolen` for the speech block's own flags |
+| SID_FIRST_INH and SID_UPDATE_INH | Checked at the wrong bits, past the 228-bit block into memory the decoder never wrote; correctly sent blocks are missed and decode as speech ([LB-046](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Detected, with their in-band data |
+| SID in-band data | Read only from SID_FIRST_P2; a SID_UPDATE's mode indication is the first codec, or `codec[*ft]` in the request phase ([LB-042](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi` and `cmr` of every SID block, and the SID_UPDATE's own CMI as its mode indication |
+| ONSET in the request phase | Written to `*cmr` ([LB-043](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi` |
+| ONSET or SID_FIRST_P2 id beyond the codec set | Written to `*ft`; SID_FIRST_P2 reads `codec[id]` past the set at once ([LB-044](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `cmi` or `cmr` beyond the set; no SID_FIRST frame |
+| Codec 10.2 or 12.2 kbit/s in the set | Encode returns -1; decode returns -1 and counts 159 of 159 bits wrong | Encode returns `TchAhsModeError`; decode gives no frame, the in-band data and 0 counts |
+| In-band id beyond the codec set | Returns the id; counts left alone, or 0 with DTX | `frame: None`, the id in `cmi` or `cmr`, 0 counts |
+| Codec number above 7, `ft` or `cmr` above 3, wrong frame length | Encode returns -1; decode of an unknown codec returns -1 | Can't be expressed |
+
+`gsm0503_tch_ahs_decode` is `_decode_dtx` with a null `dtx`, and C never reads the DTX
+state it is given, so `dtx` is a `bool`. The deprecated `gsm0503_detect_ahs_dtx_frame`
+isn't ported.
+
+Every encode and decode the harness records is compared with C as for TCH/AFS, with
+FACCH/H at and away from a start and stealing flags on which C's seven-flag decision and
+the eight-flag one disagree; for those the harness also records C's speech decode of the
+same window. The DTX cases build each TCH/AHS DTX block from TS 45.003 3.10 in a stream of
+bursts, with every in-band id, and record the ids as inputs. C's detector is called with
+the 228-bit block followed by zeros, and the harness clears the stack before each decode
+so the bits LB-046 reads are always 0. Upstream's `dtx_gsm0503_test` TCH/AHS blocks are
+replayed against its `.ok` output; its INH samples, which put the marker where C's checks
+look, aren't INH blocks to the spec and Rust doesn't detect them.
 
 ### PDTCH CS-1 to CS-4
 
