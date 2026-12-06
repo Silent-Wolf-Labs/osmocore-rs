@@ -56,7 +56,7 @@ impl CodingScheme {
 
     /// The stealing flags `hl(B)` and `hn(B)` of bursts 0 to 3, which tell the receiver
     /// the coding scheme: 3GPP TS 45.003 5.1.1 to 5.1.4.
-    const fn stealing_flags(self) -> [u8; 8] {
+    pub(super) const fn stealing_flags(self) -> [u8; 8] {
         match self {
             Self::Cs1 => [1, 1, 1, 1, 1, 1, 1, 1],
             Self::Cs2 => [1, 1, 0, 0, 1, 0, 0, 0],
@@ -224,6 +224,11 @@ const USF_TWELVE: [[u8; 12]; 3] = [
     [0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0],
     [0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1],
 ];
+
+/// The CS-4 code word for a USF, which MCS-1 to MCS-4 use too.
+pub(super) fn usf_twelve(usf: u8) -> [u8; 12] {
+    usf_code(&USF_TWELVE, usf)
+}
 
 /// The code word for a USF.
 fn usf_code<const N: usize>(words: &[[u8; N]; 3], usf: u8) -> [u8; N] {

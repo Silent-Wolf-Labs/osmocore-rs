@@ -29,6 +29,10 @@
 //! TCH/F14.4, TCH/F9.6, TCH/F4.8, TCH/H4.8 and TCH/H2.4, each block spread over 22
 //! bursts, and [`tch_f24_encode`] and [`tch_f24_decode`] TCH/F2.4 on eight.
 //!
+//! [`pdtch_encode`] and [`pdtch_decode`] code GPRS PDTCH blocks, CS-1 to CS-4.
+//! [`pdtch_egprs_encode`] encodes a downlink EGPRS block, MCS-1 to MCS-9, and
+//! [`pdtch_egprs_decode`] decodes an uplink one.
+//!
 //! [`rach_encode`] and [`rach_decode`] code the 8-bit and 11-bit access bursts with the
 //! cell's [`Bsic`], and [`sch_encode`] and [`sch_decode`] the synchronisation burst.
 //!
@@ -48,6 +52,7 @@ mod amr_dtx;
 mod codes;
 mod coding;
 mod csd;
+mod egprs;
 mod interleaving;
 mod mapping;
 mod parity;
@@ -74,6 +79,10 @@ pub use csd::{
     CsdDataError, CsdDecoded, CsdFrame, CsdRate, TCH_CSD_BURSTS, TCH_CSD_BURSTS_BITS,
     TCH_CSD_INTERLEAVED_BITS, TCH_F24_DATA_BITS, TchF24Decoded, tch_csd_decode, tch_csd_encode,
     tch_f24_decode, tch_f24_encode,
+};
+pub use egprs::{
+    EGPRS_BURSTS_BITS, EgprsBlockError, EgprsBursts, EgprsDecodeError, EgprsDecoded,
+    EgprsDownlinkBlock, Mcs, pdtch_egprs_decode, pdtch_egprs_encode,
 };
 pub use interleaving::{
     tch_f96_deinterleave, tch_f96_interleave, tch_fr_deinterleave, tch_fr_interleave,

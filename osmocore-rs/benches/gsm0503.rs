@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD, PDTCH, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
+//! xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD, PDTCH, EGPRS, RACH and SCH coding, and the GSM 05.03 convolutional codes on their own.
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use osmocore_rs::base::conv;
 use osmocore_rs::coding::gsm0503::{
     AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode, Bsic, CodingScheme, CsdFrame,
-    CsdRate, FrBitOrder, Gsm0503Code, PdtchBlock, RachFormat, TCH_CSD_BURSTS_BITS,
-    TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchAfsBlock, TchAfsFrame, TchAhsBlock, TchAhsFrame,
-    TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES, pdtch_decode, pdtch_encode, rach_decode,
-    rach_encode, sch_decode, sch_encode, tch_afs_decode, tch_afs_encode, tch_ahs_decode,
-    tch_ahs_encode, tch_csd_decode, tch_csd_encode, tch_fr_decode, tch_fr_encode, tch_hr_decode,
-    tch_hr_encode, xcch_decode, xcch_encode,
+    CsdRate, EgprsDownlinkBlock, FrBitOrder, Gsm0503Code, Mcs, PdtchBlock, RachFormat,
+    TCH_CSD_BURSTS_BITS, TCH_FR_BURSTS_BITS, TCH_HR_BURSTS_BITS, TchAfsBlock, TchAfsFrame,
+    TchAhsBlock, TchAhsFrame, TchFrCodec, TchFrFrame, TchHrFrame, XCCH_L2_BYTES, pdtch_decode,
+    pdtch_egprs_decode, pdtch_egprs_encode, pdtch_encode, rach_decode, rach_encode, sch_decode,
+    sch_encode, tch_afs_decode, tch_afs_encode, tch_ahs_decode, tch_ahs_encode, tch_csd_decode,
+    tch_csd_encode, tch_fr_decode, tch_fr_encode, tch_hr_decode, tch_hr_encode, xcch_decode,
+    xcch_encode,
 };
 use std::hint::black_box;
 
@@ -323,7 +324,53 @@ fn rach_sch(c: &mut Criterion) {
     group.finish();
 }
 
+/// C's recorded uplink bursts for a decode case of the EGPRS fixture: C only decodes
+/// the uplink, and only the harness codes it.
+fn egprs_uplink(case: &str) -> Vec<i8> {
+    const FIXTURE: &str =
+        include_str!("../tests/compatibility/vectors/gsm0503/egprs_vectors.ndjson");
+    let line = FIXTURE
+        .lines()
+        .find(|line| line.contains(&format!(r#""case":"{case}""#)))
+        .expect("the case is recorded");
+    let input = line.split(r#""input":""#).nth(1).unwrap();
+    let input = &input[..input.find('"').unwrap()];
+    (0..input.len())
+        .step_by(2)
+        .map(|index| u8::from_str_radix(&input[index..index + 2], 16).unwrap() as i8)
+        .collect()
+}
+
+/// MCS-1 (GMSK), MCS-5 (the 8PSK interleaver table) and MCS-9 (two data blocks).
+fn egprs(c: &mut Criterion) {
+    for (number, cps_start, cps_width, cps) in [(1, 25, 4, 12), (5, 25, 3, 4), (9, 35, 5, 0)] {
+        let len = Mcs::ALL[number - 1].downlink_bytes();
+        let mut data: Vec<u8> = (0..len).map(|index| (index * 53) as u8).collect();
+        for offset in 0..cps_width {
+            let bit = cps_start + offset;
+            data[bit / 8] = data[bit / 8] & !(1 << (bit % 8)) | (cps >> offset & 1) << (bit % 8);
+        }
+        let block = EgprsDownlinkBlock::from_bytes(&data).unwrap();
+        let clean = egprs_uplink(&format!("mcs{number}_clean_127"));
+        let noisy = egprs_uplink(&format!("mcs{number}_noise_32"));
+        assert!(pdtch_egprs_decode(&clean).unwrap().block.is_some());
+        assert!(pdtch_egprs_decode(&noisy).unwrap().block.is_some());
+
+        let mut group = c.benchmark_group(format!("gsm0503/egprs/mcs{number}"));
+        group.bench_function("encode", |b| {
+            b.iter(|| pdtch_egprs_encode(black_box(&block)))
+        });
+        group.bench_function("decode_clean", |b| {
+            b.iter(|| pdtch_egprs_decode(black_box(&clean)))
+        });
+        group.bench_function("decode_noisy", |b| {
+            b.iter(|| pdtch_egprs_decode(black_box(&noisy)))
+        });
+        group.finish();
+    }
+}
+
 criterion_group!(
-    benches, xcch, tch_fr, tch_afs, tch_hr, tch_ahs, csd, pdtch, rach_sch, codes
+    benches, xcch, tch_fr, tch_afs, tch_hr, tch_ahs, csd, pdtch, egprs, rach_sch, codes
 );
 criterion_main!(benches);
