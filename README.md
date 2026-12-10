@@ -58,23 +58,28 @@ upstream:
 
 - **TUAK resynchronisation** ([OS#7119](https://osmocom.org/issues/7119)): with a 16-byte
   K, libosmocore checked AUTS with 32 key bytes and rejected every valid resync.
-  Fixed in [Gerrit 44088](https://gerrit.osmocom.org/c/libosmocore/+/44088).
+  Fixed in [Gerrit 44088](https://gerrit.osmocom.org/c/libosmocore/+/44088), merged as
+  99541457.
 - **TUAK tests:** `tuak_test` was built but never run by `make check`.
-  [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092).
+  [Gerrit 44092](https://gerrit.osmocom.org/c/libosmocore/+/44092), merged as
+  794590b5.
 - **Missing exports:** `osmo_sai_name` and its variants were declared but not exported
-  from libosmogsm. [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100).
+  from libosmogsm. [Gerrit 44100](https://gerrit.osmocom.org/c/libosmocore/+/44100),
+  merged as c40749ee.
 - **BCD number encoders** ([OS#7126](https://osmocom.org/issues/7126)): a one-byte stack
   overflow, reachable from osmo-msc with an over-long calling number.
-  Fixed in [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), with
-  osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150).
+  Fixed in [Gerrit 44142](https://gerrit.osmocom.org/c/libosmocore/+/44142), merged as
+  9e62fa16, with osmo-sgsn [Gerrit 44150](https://gerrit.osmocom.org/c/osmo-sgsn/+/44150),
+  merged as 88027e4a.
 - **NRI limit** ([OS#7146](https://osmocom.org/issues/7146)): a division by zero that
   crashes osmo-msc on a misconfigured pool.
-  Fixed in [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187).
+  Fixed in [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as
+  d2886bf3.
 
 As part of the same report, osmo-msc and osmo-sgsn ignored the result of the NRI limit, so
 a TMSI could keep random NRI bits instead of a configured NRI. Fixed in osmo-msc
-[Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220). osmo-sgsn can't configure
-NRI ranges yet, so its change,
+[Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28.
+osmo-sgsn can't configure NRI ranges yet, so its change,
 [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0,
 keeps the shared code in step.
 
