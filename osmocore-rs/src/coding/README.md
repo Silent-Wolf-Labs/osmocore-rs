@@ -5,7 +5,7 @@
 ## GSM 05.03
 
 [gsm0503](gsm0503/mod.rs) keeps one public path, `coding::gsm0503`. Its private files
-follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for the channels,
+follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for xCCH,
 [codes.rs](gsm0503/codes.rs) for the convolutional codes,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
@@ -405,3 +405,37 @@ Decoding follows the C SSE and AVX decoders for -127 to 127, which is the docume
 soft-bit range. All three C backends give identical results on the recorded frames.
 It also accepts -128 without panicking, but that isn't compared with C, because the C
 backends disagree there.
+
+## Converted C APIs
+
+C source/header paths are relative to the ignored `libosmocore/` checkout, as in the
+[library source guide's API mapping](../README.md#converted-c-api-mapping).
+
+- C sources: `src/coding/gsm0503_coding.c`, `gsm0503_amr_dtx.c`, `gsm0503_interleaving.c`, `gsm0503_mapping.c`, `gsm0503_parity.c`, `gsm0503_tables.c`, generated `src/gsm/gsm0503_conv.c`
+- C headers: `include/osmocom/coding/gsm0503_*.h`, `include/osmocom/gsm/gsm0503.h`
+
+- **xCCH:** `gsm0503_xcch_encode`, `gsm0503_xcch_decode`, `gsm0503_xcch_interleave`, `gsm0503_xcch_deinterleave`, `gsm0503_xcch_burst_map`, `gsm0503_xcch_burst_unmap`.
+- **TCH/F speech and FACCH/F:** `gsm0503_tch_fr_encode`, `gsm0503_tch_fr_decode` (`net_order` as `FrBitOrder`, `efr` as `TchFrCodec`), `gsm0503_tch_fr_facch_encode`, `gsm0503_tch_fr_facch_decode`, `gsm0503_tch_fr_interleave`, `gsm0503_tch_fr_deinterleave`, `gsm0503_tch_burst_map`, `gsm0503_tch_burst_unmap`; `gsm0503_gsm_fr_map` and `gsm0503_gsm_efr_protected_bits` as private tables.
+- **TCH/H speech and FACCH/H:** `gsm0503_tch_hr_encode`, `gsm0503_tch_hr_decode2` (as `tch_hr_decode`, `odd` as `facch_start`), `gsm0503_tch_hr_facch_encode`, `gsm0503_tch_hr_facch_decode`, `gsm0503_tch_hr_interleave`, `gsm0503_tch_hr_deinterleave`, `gsm0503_tch_hr_interleaving` (as `TCH_HR_INTERLEAVING`).
+- **TCH/AFS:** `gsm0503_tch_afs_encode` (as `TchAfsBlock`, `codec` as `AmrCodecSet`, `ft` or `cmr` as the in-band `AmrCodecId`), `gsm0503_tch_afs_decode` and `gsm0503_tch_afs_decode_dtx` (as `tch_afs_decode`, `codec_mode_req` as `AmrInBandPhase`, `dtx` as `Option<AmrDtxFrame>`), `gsm0503_afs_ic_ubit` (as `TCH_AFS_IN_BAND`) and `_sbit`.
+- **TCH/AHS:** `gsm0503_tch_ahs_encode` (as `TchAhsBlock`, returning `TchAhsModeError` for the modes TCH/AHS lacks), `gsm0503_tch_ahs_decode` and `gsm0503_tch_ahs_decode_dtx` (as `tch_ahs_decode`, `odd` as its inverse `facch_start`, `dtx` as `bool`), `gsm0503_ahs_ic_ubit` (as `TCH_AHS_IN_BAND`) and `_sbit`.
+- **AMR DTX detection:** `gsm0503_detect_afs_dtx_frame2` (as `detect_afs_dtx_frame`), `gsm0503_detect_ahs_dtx_frame2` (as `detect_ahs_dtx_frame`, on the 228-bit block), `enum gsm0503_amr_dtx_frames` (as `AmrDtxFrame`), `gsm0503_amr_dtx_frame_name` and `gsm0503_amr_dtx_frame_names` (as `AmrDtxFrame::name`).
+- **CSD data channels:** `gsm0503_tch_fr144_encode`, `gsm0503_tch_fr96_encode`, `gsm0503_tch_fr48_encode`, `gsm0503_tch_hr48_encode`, `gsm0503_tch_hr24_encode` (as `tch_csd_encode` with a `CsdFrame` of a `CsdRate`) and their `_decode` functions (as `tch_csd_decode`), `gsm0503_tch_fr24_encode` and `_decode` (as `tch_f24_encode` and `tch_f24_decode`), `gsm0503_tch_f96_interleave` and `_deinterleave`.
+- **PDTCH CS-1 to CS-4:** `gsm0503_pdtch_encode`, `gsm0503_pdtch_decode` (as `PdtchBlock` and `PdtchDecoded`); `gsm0503_pdtch_hl_hn_ubit`, `_sbit`, `gsm0503_usf2six`, `gsm0503_usf2twelve_ubit` and `_sbit` as private tables or rules, and `gsm0503_puncture_cs2` and `_cs3` in `Gsm0503Code::Cs2` and `Cs3`.
+- **EGPRS PDTCH MCS-1 to MCS-9:** `gsm0503_pdtch_egprs_encode` (as `EgprsDownlinkBlock`, the MCS as `Mcs`, returning `EgprsBursts`), `gsm0503_pdtch_egprs_decode` (as `EgprsDecoded` or `EgprsDecodeError`, `usf_p` dropped: uplink blocks carry no USF), `enum gsm0503_egprs_mcs` (as `Mcs`, without `EGPRS_MCS0`). Private, built from TS 45.003's rules, as the block coders' internals, because their split buffers only make sense inside the block coder and the encode and decode comparisons cover every bit: `gsm0503_mcs1_dl_interleave`, `gsm0503_mcs1_ul_interleave`, `gsm0503_mcs5_dl_interleave`, `gsm0503_mcs5_ul_interleave`, `gsm0503_mcs7_dl_interleave`, `gsm0503_mcs7_ul_interleave`, `gsm0503_mcs8_dl_interleave`, `gsm0503_mcs8_ul_interleave` and their `_deinterleave` inverses, `gsm0503_interleave_mcs5`, `gsm0503_mcs5_dl_burst_map`, `gsm0503_mcs5_ul_burst_map`, `gsm0503_mcs7_dl_burst_map`, `gsm0503_mcs7_ul_burst_map` and their `_unmap` inverses, `gsm0503_mcs5_burst_swap`, `gsm0503_mcs5_usf_precode_table`, `gsm0503_pdtch_edge_hl_hn_ubit` and `_sbit`, all 27 `gsm0503_puncture_mcs*` tables.
+- **RACH and SCH:** `gsm0503_rach_ext_encode` (`is_11bit` as `RachFormat`), `gsm0503_rach_decode_ber`, `gsm0503_rach_ext_decode_ber`, `gsm0503_sch_encode`, `gsm0503_sch_decode`.
+- **Convolutional codes:** All 45 `gsm0503_*` convolutional codes as `Gsm0503Code` (`gsm0503_xcch` also as `xcch_code`).
+- **Parity:** The `gsm0503_parity` descriptors `gsm0503_fire_crc40`, `gsm0503_cs234_crc16`, `gsm0503_mcs_crc8_hdr`, `gsm0503_mcs_crc12`, `gsm0503_rach_crc6`, `gsm0503_sch_crc10`, `gsm0503_tch_fr_crc3`, `gsm0503_tch_efr_crc8`, `gsm0503_amr_crc6`, `gsm0503_amr_crc14` as constants.
+
+Channels other than xCCH, TCH/F speech (FR, EFR and AMR), TCH/H speech (HR and AMR), the CSD data channels, FACCH/F, FACCH/H, PDTCH CS-1 to CS-4, EGPRS PDTCH MCS-1 to MCS-9, RACH and SCH aren't implemented yet.
+
+### C APIs left out
+
+These are in `gsm0503_coding.h`, `gsm0503_amr_dtx.h` or, for `egprs_get_cps`, `gsm_44_060.h`, and have no Rust equivalent.
+
+| C API | Why it's left out |
+| --- | --- |
+| `gsm0503_rach_encode`, `gsm0503_rach_decode`, `gsm0503_rach_ext_decode` | Deprecated in the header. `rach_encode` and `rach_decode`, which cover `gsm0503_rach_ext_encode` and the `_ber` decoders, replace them |
+| `gsm0503_tch_hr_decode` | Deprecated in the header. It returns `gsm0503_tch_hr_decode2`'s frame behind a ToC octet whose FT is always 0, which isn't true RFC 5993. `tch_hr_decode` covers `_decode2` |
+| `gsm0503_detect_afs_dtx_frame`, `gsm0503_detect_ahs_dtx_frame` | Deprecated in the header; they are the `_frame2` detectors without the mode id. `detect_afs_dtx_frame` and `detect_ahs_dtx_frame` cover `_frame2` |
+| `egprs_get_cps`, `struct egprs_cps` | In libosmogsm's `gsm_44_060.h`, not the coding headers: they parse an RLC/MAC header field and belong with an RLC/MAC port. The EGPRS coders keep TS 44.060's CPS tables privately, and `EgprsDownlinkBlock::from_bytes` and `pdtch_egprs_decode` report the values that have no MCS |

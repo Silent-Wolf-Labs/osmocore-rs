@@ -2,7 +2,7 @@
 
 //! Event-driven cumulative monotonic accounting with wall-clock timer wakeups.
 //!
-//! See the [accounting guide](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/osmocore-rs/src/time_accounting/README.md)
+//! See the [accounting guide](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/osmocore-rs/src/base/time_accounting/README.md)
 //! for ownership, configuration, clock roles, reporting and error boundaries.
 
 mod policy;
