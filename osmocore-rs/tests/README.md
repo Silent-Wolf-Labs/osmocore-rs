@@ -47,7 +47,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `public_api` | Cross-subsystem public API contracts and compatibility distinctions |
 | `utilities` | Base64, BCD, bit packing, bitvec, hex parsing, PRBS, primitive metadata and CRC |
 | `gsm0502` | GSM 05.02 frame arithmetic, block mapping, hopping and paging groups |
-| `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD data, FACCH/F, FACCH/H, PDTCH, RACH and SCH interleaving, burst mapping, encoding and decoding, and AMR DTX detection |
+| `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD data, FACCH/F, FACCH/H, PDTCH, EGPRS, RACH and SCH interleaving, burst mapping, encoding and decoding, and AMR DTX detection |
 | `a5` | A5/0 to A5/4 cipher streams and frame counts |
 | `kasumi` | KASUMI subkeys and blocks, the KGCORE keystream and count-based A5/3 and A5/4 |
 | `gea` | GEA3 and GEA4 keystreams, UI and I frame inputs, algorithm names, key lengths and C's results |
@@ -1056,6 +1056,24 @@ domains C accepts that are in the form the generators write. Regenerate it from
 the MNC flag from 100 on, domain round trips, the loose domains only C accepts and the
 home network domain's NUL.
 
+## 3GPP TS 23.236 NRI observations
+
+`gsm23236/gsm23236_vectors.ndjson` records direct calls to libosmogsm's `gsm23236.h` API:
+the NRI in TMSIs at every bit length from 0 to 16 and 255; value and range validation at
+each power of two and the ends of `int16_t`; adding, deleting, matching and overlap checks
+on every list of the values 0 to 4 with every range from -1 to 5; limiting values and TMSIs
+by those lists at several bit lengths, each call in a child process because C divided by
+zero before d2886bf3; the list's text in every buffer length; and the VTY's `nri add` and
+`nri del` parsing. `gsm23236/reference_vectors.rs` replays every record against
+`compat::gsm23236`, and against `gsm::gsm23236` wherever the bit length and values are
+ones the preferred API takes. Where C leaves the commas out of the list's text (LB-019) or
+takes a reversed range as overlapping (LB-020), the expected values follow C's documented
+contract. Regenerate it from `gsmtap-rs` with `reference/gsm23236/run_gsm23236_vector.sh`.
+
+`gsm23236/behavior.rs` covers bit lengths, TMSI round trips, range ends, decimal and hex
+VTY text, sorted lists, limits where no value fits, the commas and reversed ranges
+`compat` corrects, and VTY calls without arguments.
+
 ## 3GPP TS 24.008 identity encoding observations
 
 `gsm48/gsm48_vectors.ndjson` records direct calls to libosmogsm's identity encodings,
@@ -1107,6 +1125,71 @@ counts. Regenerate it from `gsmtap-rs` with `reference/gsm0503/run_xcch_vector.s
 
 The fixture has no -128 soft bits, because that value is outside the documented
 range and the C backends disagree on it. A direct test checks that Rust accepts it.
+
+## GSM 05.03 convolutional code and parity observations
+
+`gsm0503/codes_vectors.ndjson` records each of the 45 `gsm0503_*` convolutional codes:
+the whole descriptor with its input and output lengths, encodes of fixed, single-bit and
+random frames, and decodes of clean, damaged and random soft bits. It also records the
+ten parity CRC descriptors with their compute, set and check operations.
+`gsm0503/codes.rs` compares every descriptor with `Gsm0503Code` and every parity
+descriptor with its constant, and replays the encodes, decodes and CRC operations.
+Regenerate it from `gsmtap-rs` with `reference/gsm0503/run_codes_vector.sh`.
+
+## GSM 05.03 TCH/F and TCH/H observations
+
+`gsm0503/tch_fr_vectors.ndjson` records the FR and EFR bit orders, TCH/F interleaving
+and burst mapping, and encodes and decodes of FR (in both bit orders), EFR, FACCH/F and
+bad-frame blocks, replaying upstream's `test_fr` and `test_facch` frames.
+`gsm0503/tch_hr_vectors.ndjson` records the same for HR, with the voiced and unvoiced
+bit orders, RFC 5993 frames, FACCH/H and the `odd` decision, replaying `test_hr` and the
+FACCH/H frames. `gsm0503/tch_fr.rs` and `gsm0503/tch_hr.rs` compare every record with
+the preferred API, including the burst positions an encoder leaves to the neighbouring
+blocks. Regenerate them from `gsmtap-rs` with `reference/gsm0503/run_tch_fr_vector.sh`
+and `run_tch_hr_vector.sh`.
+
+## GSM 05.03 AMR observations
+
+`gsm0503/tch_afs_vectors.ndjson` and `gsm0503/tch_ahs_vectors.ndjson` record the
+in-band tables and encodes and decodes of every AMR mode at full and half rate, with
+codec sets of one to four modes, FACCH, bad frames and DTX detection, replaying the
+TCH/AFS and TCH/AHS parts of upstream's `dtx_gsm0503_test`. C has no SID or ONSET
+encoder, so the harness builds those blocks from the specification and records what it
+built as a `dtx_source`. `gsm0503/tch_afs.rs` and `gsm0503/tch_ahs.rs` compare every
+record with the preferred API. Where C ignores in-band data or misses INH blocks
+(LB-042, LB-043 and LB-046), the expected values come from the recorded source; where C
+leaves out a FACCH/H stealing flag (LB-045), the expected decision sums all eight.
+Regenerate them from `gsmtap-rs` with `reference/gsm0503/run_tch_afs_vector.sh` and
+`run_tch_ahs_vector.sh`.
+
+## GSM 05.03 CSD observations
+
+`gsm0503/csd_vectors.ndjson` records TCH/F9.6 interleaving and every TCH/F14.4, F9.6,
+F4.8, H4.8, F2.4 and H2.4 encoder on each data bit, on random data into bursts already
+holding bits, and in streams of blocks with and without FACCH, with decodes of those
+streams, damaged and random, replaying upstream's `test_csd`. `gsm0503/csd.rs` compares
+every record with the preferred API. C ORs a block into the bursts it is given, where
+Rust writes the block's positions (TD-005), so where the bursts already held ones the
+expected bursts come from C's encode into cleared bursts, recorded just before.
+Regenerate it from `gsmtap-rs` with `reference/gsm0503/run_csd_vector.sh`.
+
+## GSM 05.03 PDTCH and EGPRS observations
+
+`gsm0503/pdtch_vectors.ndjson` records the PDTCH stealing flag, USF and puncturing
+tables and encodes and decodes of every coding scheme, CS-1 to CS-4, with each USF,
+replaying upstream's GPRS `test_pdtch` blocks. `gsm0503/pdtch.rs` compares every record
+with the preferred API; C returns the CS-1 USF with its bits reversed (LB-041), so the
+expected CS-1 USF is the one the block carries.
+
+`gsm0503/egprs_vectors.ndjson` records downlink encodes of every MCS, CPS value, USF and
+length, and uplink decodes of every MCS, clean and damaged, that the harness codes from
+C's exported tables. `gsm0503/egprs.rs` compares every record with the preferred API.
+Three C bugs give some expected values from TS 45.003 instead: the reversed MCS-5 to
+MCS-9 USF (LB-047), the MCS-1 P1 puncturing (LB-048) and `n_bits_total` counting bits
+never sent (LB-049). Regenerate them from `gsmtap-rs` with
+`reference/gsm0503/run_pdtch_vector.sh` and `run_egprs_vector.sh`.
+
+The harness's `reference/gsm0503/README.md` describes every GSM 05.03 fixture in full.
 
 ## GSM 05.03 RACH and SCH observations
 

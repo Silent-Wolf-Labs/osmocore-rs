@@ -20,7 +20,7 @@ runnable examples remain in module Rustdoc and the subsystem source guides.
 ### Crate organization
 
 Functional modules are grouped like libosmocore's sources: `base` for its `src/core`,
-`gsm` and `coding`. The optional `runtime` and `net`, `diagnostics` and `compat` sit at
+`gsm`, `codec` and `coding`. The optional `runtime` and `net`, `diagnostics` and `compat` sit at
 the crate root. Applications use preferred
 Rust APIs or always-compiled `compat::<subsystem>` adapters for selected observed
 C contracts. Both interfaces share functional implementations and owned types;
@@ -33,7 +33,8 @@ modules grouped in the diagram are families, not a dependency chain.
 | Area | Design and contracts |
 | --- | --- |
 | Encoding and coding | Slice-based conversions, CRC, PRBS and [convolutional coding](#convolutional-coding) |
-| GSM helpers | GSM 05.02 frame arithmetic, burst sizes, block mapping, hopping and paging groups; GSM 05.03 xCCH, TCH/F speech, FACCH/F, RACH and SCH channel coding; bands, ARFCNs, power levels, GSM time, TLLIs and RACH parameters; TLV parsing, encoding and protocol validation |
+| GSM helpers | GSM 05.02 frame arithmetic, burst sizes, block mapping, hopping and paging groups; bands, ARFCNs, power levels, GSM time, TLLIs, RACH parameters and 7-bit coding; A5, KASUMI and GEA ciphers; GSM and UMTS authentication and key derivation; 3GPP TS 23.003 identities, their TS 24.008 encodings and BCD numbers, and TS 23.236 NRIs; TLV parsing, encoding and protocol validation |
+| Speech codecs and channel coding | FR, EFR and HR frame sizes and bit orders; GSM 05.03 channel coding for xCCH, TCH/F and TCH/H speech (FR, EFR, HR and AMR with DTX), FACCH, CSD data, PDTCH CS-1 to CS-4, EGPRS MCS-1 to MCS-9, RACH and SCH |
 | Messages | Owned Msgb storage, primitive metadata and [GSMTAP encoding/delivery](#gsmtap-encoding-and-runtime-delivery) |
 | Components | Explicit clocks/schedulers, [FSMs, accounting and rate counters](#timing-fsms-accounting-and-counters) |
 | Socket establishment | Optional [net helpers](#networking-establishment) return owned standard sockets |
@@ -618,7 +619,7 @@ misleads or it leaves a known weakness to its callers, is kept apart in the
 | osmo-auc-gen | The `osmo_auc_gen` example: the C utility's options, vectors, resync, messages and exit statuses (`auth` feature) | Its own banner and help text; keys don't carry over between `-2` and `-3`, and inputs where C's shifts are undefined fail |
 | Key derivation | Kc128 for A5/4 and GEA4, and the LTE K_ASME, K_eNB, NH and NAS keys (`auth` feature) | No constant-time claim or key clearing, as in C; the preferred API takes SQN xor AK and only the two NAS key types, and `compat::kdf` keeps C's separate SQN and AK and any type byte |
 | 3GPP TS 23.003 identities | IMSI, MSISDN and IMEI checks, MCC and MNC parsing, and the names and order of PLMN, LAI, RAI, CGI, CGI-PS, SAI, RNC ID, MME ID and GUMMEI, and home network and MME domain names | The preferred types hold an MCC or MNC only up to 999, and the preferred domain parsers take only the form TS 23.003 gives; `compat::gsm23003` keeps C's 16-bit values and lenient parsing |
-| 3GPP TS 23.236 NRIs | The NRI in a TMSI, NRI value and range checks, NRI range lists with their add, delete, match and overlap rules, TMSIs with an NRI of the list, the list's text and the VTY's `nri add` and `nri del` parsing | The preferred API takes bit lengths of 1 to 15 and values that fit, returns `None` where no value fits, writes the commas C's text leaves out and parses no whitespace or signs; `compat::gsm23236` keeps C's `int16_t` values, codes, text and `strtoll` parsing, and returns -1 where no value fits, as C does since d2886bf3 |
+| 3GPP TS 23.236 NRIs | The NRI in a TMSI, NRI value and range checks, NRI range lists with their add, delete, match and overlap rules, TMSIs with an NRI of the list, the list's text and the VTY's `nri add` and `nri del` parsing | The preferred API takes bit lengths of 1 to 15 and values that fit, returns `None` where no value fits, parses no whitespace or signs; both write the commas C's text leaves out (LB-019), and `compat::gsm23236` keeps C's `int16_t` values, codes and `strtoll` parsing, and returns -1 where no value fits, as C does since d2886bf3 |
 | 3GPP TS 24.008 identity encodings | The PLMN in BCD, LAI and RAI bytes, and the Mobile Identity of an IMSI, IMEI, IMEISV or TMSI: encoding, decoding, names, order and finding it in Complete Layer 3 messages; the legacy routing area and Mobile Identity functions | The preferred decoders take only decimal digits and the identity types only lengths their type allows, and there's no NONE identity; `compat::gsm48` keeps C's hex digits, unchecked legacy functions, status codes and `strncmp` results |
 | 3GPP TS 24.008 BCD numbers | The digits of the called, calling and connected party numbers, with the IE's length byte and header: encoding, decoding and the legacy decoder | The preferred encoder writes the header and refuses a length byte past 255, which C wraps; `compat::gsm48_ie` keeps C's buffers, partial writes, `max_len` and status codes, and stops where C would write or read past a buffer |
 | TLV | Borrowed parsing, encoding, `Msgb` methods, shifting and protocol validation | Preferred API rejects lengths C truncates or can't parse back; `compat::tlv` keeps C's results, including its merge and copy |
@@ -643,8 +644,8 @@ The initial scope excludes `stat_item`, separate `osmo_counter` APIs, generic
 stats reporters, VTY/CTRL, native C select/timerfd and I/O backends, specialized socket
 families/options beyond the bounded IP setup layer, and process-wide logging. Other unimplemented families include
 application initialization, backtraces, bit compression, execution, HDLC,
-intrusive queues, netdev/netns/tun, plugins, serial/soft UART, signals,
-string ring buffers and C thread/write-queue APIs. The generic runtime supplies
+intrusive queues, netdev/netns/tun, plugins, serial/soft UART, signals
+and C thread/write-queue APIs. The generic runtime supplies
 its own bounded output queues. General string and
 numeric utilities beyond the selected conversions also remain outside scope.
 

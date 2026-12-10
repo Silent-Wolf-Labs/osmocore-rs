@@ -18,7 +18,9 @@ component "Always compiled compat adapters\nstatus, buffer and sentinel contract
 component "base: utilities\nbits / bitvec / prbs / base64 / bcd / hexparse\ncrc / conv / strrb / use_count / sockaddr_str" as utilities
 component "base: messages\nmsgb / prim / gsmtap" as messages
 component "base: time and state\ntime / timer / tdef / time_accounting\nfsm / rate_ctr" as components
-component "gsm and coding\ngsm0502 / gsm_utils / tlv\na5 / kasumi / gea\nauth / comp128 / milenage / tuak / kdf\ngsm0503 xCCH coding" as gsm
+component "gsm\ngsm0502 / gsm_utils / tlv\na5 / kasumi / gea\nauth / comp128 / milenage / tuak / kdf\ngsm23003 / gsm23236 / gsm48 / gsm48_ie" as gsm
+component "codec\nFR / EFR / HR frame sizes and bit orders" as codec
+component "coding\ngsm0503 channel coding\nxCCH / TCH / FACCH / CSD / PDTCH / EGPRS / RACH / SCH" as coding
 }
 package "Independent optional features: default = []" {
 component "net\nresolution and completed TCP/UDP setup\nsocket2" as net
@@ -29,14 +31,20 @@ app --> preferred
 app ..> compat
 preferred --> utilities
 preferred --> gsm
+preferred --> coding
+preferred --> codec
 preferred --> messages
 preferred --> components
 compat --> utilities
 compat --> gsm
+compat --> coding
 compat --> messages
 compat --> components
 gsm --> utilities
 gsm --> messages
+coding --> gsm
+coding --> codec
+coding --> utilities
 app --> net
 app --> runtime
 app ..> tracing
