@@ -251,7 +251,7 @@ Focused behavioral evidence lives in:
 - [Mixed-clock runtime tests](../osmocore-rs/tests/runtime/mixed_drivers.rs): rate catch-up across wall-clock changes.
 - [Accounting consumer](../osmocore-rs/tests/time/consumers.rs): cumulative totals and counter history.
 - [Scripted TCP output](../osmocore-rs/src/runtime/output.rs): short writes, interruption and FIFO offsets.
-- [Runtime core tests](../osmocore-rs/src/runtime/core.rs): partial-output drain timeout and final hook.
+- [Runtime core backend tests](../osmocore-rs/src/runtime/core/backend_tests.rs): partial-output drain timeout and final hook.
 - [GSMTAP runtime tests](../osmocore-rs/tests/gsmtap/runtime_integration.rs): wire delivery, destination rules and rejection ownership.
 
 The worker owns a shutdown guard that requests drain on return or unwind. A
