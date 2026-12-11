@@ -50,7 +50,6 @@
 mod amr;
 mod amr_dtx;
 mod codes;
-mod coding;
 mod csd;
 mod egprs;
 mod interleaving;
@@ -64,6 +63,7 @@ mod tch_afs;
 mod tch_ahs;
 mod tch_fr;
 mod tch_hr;
+mod xcch;
 
 pub use amr::{
     AMR_MAX_BYTES, AMR_SID_BYTES, AmrCodecId, AmrCodecSet, AmrFrame, AmrInBandPhase, AmrMode,
@@ -71,10 +71,6 @@ pub use amr::{
 };
 pub use amr_dtx::{AmrDtxDetection, AmrDtxFrame, detect_afs_dtx_frame, detect_ahs_dtx_frame};
 pub use codes::Gsm0503Code;
-pub use coding::{
-    XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS, XCCH_L2_BYTES,
-    XCCH_STEALING_FLAG_OFFSETS, XcchDecoded, xcch_code, xcch_decode, xcch_encode,
-};
 pub use csd::{
     CsdDataError, CsdDecoded, CsdFrame, CsdRate, TCH_CSD_BURSTS, TCH_CSD_BURSTS_BITS,
     TCH_CSD_INTERLEAVED_BITS, TCH_F24_DATA_BITS, TchF24Decoded, tch_csd_decode, tch_csd_encode,
@@ -115,4 +111,8 @@ pub use tch_hr::{
     GSM_HR_BYTES_RTP_RFC5993, TCH_HR_BURSTS_BITS, TCH_HR_CODED_BITS, TCH_HR_INTERLEAVED_BITS,
     TchHrDecoded, TchHrFrame, tch_hr_decode, tch_hr_encode, tch_hr_facch_decode,
     tch_hr_facch_encode,
+};
+pub use xcch::{
+    XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS, XCCH_L2_BYTES,
+    XCCH_STEALING_FLAG_OFFSETS, XcchDecoded, xcch_code, xcch_decode, xcch_encode,
 };

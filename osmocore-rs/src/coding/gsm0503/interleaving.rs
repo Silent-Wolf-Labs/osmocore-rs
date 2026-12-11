@@ -2,11 +2,11 @@
 
 //! Interleaving coded blocks across bursts.
 
-use super::coding::{XCCH_BURST_DATA_BITS, XCCH_CODED_BITS};
 use super::csd::TCH_CSD_INTERLEAVED_BITS;
 use super::tables::TCH_HR_INTERLEAVING;
 use super::tch_fr::{TCH_BURST_DATA_BITS, TCH_FR_CODED_BITS, TCH_FR_INTERLEAVED_BITS};
 use super::tch_hr::{TCH_HR_CODED_BITS, TCH_HR_INTERLEAVED_BITS};
+use super::xcch::{XCCH_BURST_DATA_BITS, XCCH_CODED_BITS};
 
 /// Returns where xCCH coded bit `k` goes in the interleaved block.
 const fn xcch_position(k: usize) -> usize {

@@ -3,13 +3,13 @@
 //! PDTCH CS-1 to CS-4 (GPRS) encoding and decoding.
 
 use super::codes::Gsm0503Code;
-use super::coding::{
-    XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS,
-    decode_counting_errors, xcch_code,
-};
+use super::codes::decode_counting_errors;
 use super::interleaving::{xcch_deinterleave, xcch_interleave};
 use super::mapping::{xcch_burst_map, xcch_burst_unmap};
 use super::parity::{CS234_CRC16, FIRE_CRC40};
+use super::xcch::{
+    XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_BURSTS_BITS, XCCH_CODED_BITS, xcch_code,
+};
 use crate::base::bits::{pack_into_offset, unpack_into_offset};
 use crate::base::conv;
 

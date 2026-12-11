@@ -2,8 +2,8 @@
 
 //! Placing data bits and stealing flags in bursts.
 
-use super::coding::{HALF_BURST, XCCH_BURST_BITS, XCCH_BURST_DATA_BITS};
 use super::tch_fr::{TCH_BURST_BITS, TCH_BURST_DATA_BITS};
+use super::xcch::{HALF_BURST, XCCH_BURST_BITS, XCCH_BURST_DATA_BITS};
 
 /// Writes a burst's data bits around its stealing flags. A flag of `None` leaves
 /// that position in `burst` unchanged.

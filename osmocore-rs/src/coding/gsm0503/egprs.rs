@@ -6,7 +6,7 @@
 use std::fmt;
 
 use super::codes::Gsm0503Code;
-use super::coding::{XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_CODED_BITS};
+use super::xcch::{XCCH_BURST_BITS, XCCH_BURST_DATA_BITS, XCCH_CODED_BITS};
 use super::interleaving::{xcch_deinterleave, xcch_interleave};
 use super::mapping::{xcch_burst_map, xcch_burst_unmap};
 use super::parity::{MCS_CRC8_HDR, MCS_CRC12};

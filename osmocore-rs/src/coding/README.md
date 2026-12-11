@@ -5,8 +5,9 @@
 ## GSM 05.03
 
 [gsm0503](gsm0503/mod.rs) keeps one public path, `coding::gsm0503`. Its private files
-follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for xCCH,
-[codes.rs](gsm0503/codes.rs) for the convolutional codes,
+split by channel where libosmocore keeps them all in `gsm0503_coding.c`:
+[xcch.rs](gsm0503/xcch.rs) for xCCH, [codes.rs](gsm0503/codes.rs) for the
+convolutional codes and the error-counting decoder the channels share,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
 patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
