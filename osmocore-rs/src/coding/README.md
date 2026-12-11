@@ -16,7 +16,7 @@ and TCH/H, with [amr.rs](gsm0503/amr.rs) and [amr_dtx.rs](gsm0503/amr_dtx.rs) fo
 types and DTX detection,
 [tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [csd.rs](gsm0503/csd.rs) for the circuit
 switched data channels, [pdtch.rs](gsm0503/pdtch.rs) for GPRS,
-[egprs.rs](gsm0503/egprs.rs) for EGPRS, and
+[egprs](gsm0503/egprs/mod.rs) for EGPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
 synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
 FACCH/F, TCH/H speech (HR and AMR), FACCH/H, the CSD data channels (TCH/F14.4, F9.6,
