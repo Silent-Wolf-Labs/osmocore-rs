@@ -3,7 +3,8 @@
 //! The convolutional codes of GSM 05.03, built from their generator polynomials.
 
 use super::tables;
-use crate::base::conv::{ConvCode, ConvCodeSpec, Termination};
+use super::xcch::XCCH_CODED_BITS;
+use crate::base::conv::{self, ConvCode, ConvCodeSpec, Termination};
 use std::sync::OnceLock;
 
 // Generator polynomials from 3GPP TS 45.003 annex B. Bit i is the coefficient of D^i.
@@ -335,4 +336,22 @@ impl Gsm0503Code {
             [const { OnceLock::new() }; Gsm0503Code::ALL.len()];
         CODES[self as usize].get_or_init(|| self.definition().build())
     }
+}
+
+/// Decodes an unpunctured code and counts the coded bits that disagree with the
+/// re-encoded result. A soft bit of 0 counts as an error. The re-encoding uses a
+/// 456-bit buffer, so this takes codes of at most [`XCCH_CODED_BITS`] coded bits.
+pub(super) fn decode_counting_errors(code: &ConvCode, coded: &[i8], uncoded: &mut [u8]) -> u32 {
+    assert!(
+        coded.len() <= XCCH_CODED_BITS,
+        "decode_counting_errors takes at most {XCCH_CODED_BITS} coded bits"
+    );
+    conv::decode(code, coded, uncoded).expect("the sizes are fixed");
+    let mut recoded = [0u8; XCCH_CODED_BITS];
+    let len = conv::encode(code, uncoded, &mut recoded).expect("the sizes are fixed");
+    recoded[..len]
+        .iter()
+        .zip(coded)
+        .filter(|(bit, soft)| !matches!((**bit, **soft), (1, ..0) | (0, 1..)))
+        .count() as u32
 }

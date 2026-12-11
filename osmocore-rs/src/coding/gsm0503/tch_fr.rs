@@ -3,12 +3,11 @@
 //! TCH/FS, TCH/EFS and FACCH/F encoding and decoding.
 
 use super::codes::Gsm0503Code;
-use super::coding::{
-    XCCH_L2_BYTES, XcchDecoded, decode_counting_errors, xcch_decode_coded, xcch_encode_coded,
-};
+use super::codes::decode_counting_errors;
 use super::interleaving::tch_fr_position;
 use super::parity::{TCH_EFR_CRC8, TCH_FR_CRC3};
 use super::tables::{EFR_PROTECTED_BITS, FR_PARAMETER_BITS};
+use super::xcch::{XCCH_L2_BYTES, XcchDecoded, xcch_decode_coded, xcch_encode_coded};
 use crate::codec::{GSM_EFR_BYTES, GSM_FR_BYTES, GSM610_BITORDER, GSM660_BITORDER};
 use crate::gsm::gsm0502::NB_GMSK_PAYLOAD_BITS;
 
