@@ -8,13 +8,14 @@ use super::amr::{
 };
 use super::amr_dtx::{AmrDtxFrame, detect_ahs_dtx_frame};
 use super::codes::Gsm0503Code;
-use super::coding::{XCCH_L2_BYTES, decode_counting_errors, xcch_decode_coded};
+use super::codes::decode_counting_errors;
 use super::interleaving::tch_hr_position;
 use super::parity::{AMR_CRC6, AMR_CRC14};
 use super::tch_hr::{
     TCH_HR_BURSTS_BITS, TCH_HR_CODED_BITS, burst_position, facch_stolen, map_speech,
     speech_flags_stolen, tch_hr_facch_encode, unmap_facch, unmap_speech,
 };
+use super::xcch::{XCCH_L2_BYTES, xcch_decode_coded};
 
 /// Coded in-band bits at the start of a TCH/AHS speech block.
 const IN_BAND_BITS: usize = 4;

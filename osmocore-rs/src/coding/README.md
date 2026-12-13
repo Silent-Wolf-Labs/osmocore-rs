@@ -5,8 +5,9 @@
 ## GSM 05.03
 
 [gsm0503](gsm0503/mod.rs) keeps one public path, `coding::gsm0503`. Its private files
-follow libosmocore's split: [coding.rs](gsm0503/coding.rs) for xCCH,
-[codes.rs](gsm0503/codes.rs) for the convolutional codes,
+split by channel where libosmocore keeps them all in `gsm0503_coding.c`:
+[xcch.rs](gsm0503/xcch.rs) for xCCH, [codes.rs](gsm0503/codes.rs) for the
+convolutional codes and the error-counting decoder the channels share,
 [interleaving.rs](gsm0503/interleaving.rs), [mapping.rs](gsm0503/mapping.rs),
 [parity.rs](gsm0503/parity.rs) and [tables.rs](gsm0503/tables.rs) for the puncturing
 patterns and speech bit tables, [tch_fr.rs](gsm0503/tch_fr.rs) for TCH/F,
@@ -15,7 +16,7 @@ and TCH/H, with [amr.rs](gsm0503/amr.rs) and [amr_dtx.rs](gsm0503/amr_dtx.rs) fo
 types and DTX detection,
 [tch_hr.rs](gsm0503/tch_hr.rs) for TCH/H, [csd.rs](gsm0503/csd.rs) for the circuit
 switched data channels, [pdtch.rs](gsm0503/pdtch.rs) for GPRS,
-[egprs.rs](gsm0503/egprs.rs) for EGPRS, and
+[egprs](gsm0503/egprs/mod.rs) for EGPRS, and
 [rach.rs](gsm0503/rach.rs) and [sch.rs](gsm0503/sch.rs) for the access and
 synchronisation bursts. xCCH (SACCH, SDCCH and BCCH), TCH/F speech (FR, EFR and AMR),
 FACCH/F, TCH/H speech (HR and AMR), FACCH/H, the CSD data channels (TCH/F14.4, F9.6,

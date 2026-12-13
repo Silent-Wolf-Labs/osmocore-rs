@@ -2,7 +2,7 @@
 
 //! xCCH encoding and decoding.
 
-use super::codes::Gsm0503Code;
+use super::codes::{Gsm0503Code, decode_counting_errors};
 use super::interleaving::{xcch_deinterleave, xcch_interleave};
 use super::mapping::{xcch_burst_map, xcch_burst_unmap};
 use super::parity::FIRE_CRC40;
@@ -105,22 +105,4 @@ pub(super) fn xcch_decode_coded(coded: &[i8; XCCH_CODED_BITS]) -> XcchDecoded {
         bit_errors,
         total_bits: XCCH_CODED_BITS as u32,
     }
-}
-
-/// Decodes an unpunctured code and counts the coded bits that disagree with the
-/// re-encoded result. A soft bit of 0 counts as an error. The re-encoding uses a
-/// 456-bit buffer, so this takes codes of at most [`XCCH_CODED_BITS`] coded bits.
-pub(super) fn decode_counting_errors(code: &ConvCode, coded: &[i8], uncoded: &mut [u8]) -> u32 {
-    assert!(
-        coded.len() <= XCCH_CODED_BITS,
-        "decode_counting_errors takes at most {XCCH_CODED_BITS} coded bits"
-    );
-    conv::decode(code, coded, uncoded).expect("the sizes are fixed");
-    let mut recoded = [0u8; XCCH_CODED_BITS];
-    let len = conv::encode(code, uncoded, &mut recoded).expect("the sizes are fixed");
-    recoded[..len]
-        .iter()
-        .zip(coded)
-        .filter(|(bit, soft)| !matches!((**bit, **soft), (1, ..0) | (0, 1..)))
-        .count() as u32
 }

@@ -8,7 +8,7 @@ use std::fmt;
 use crate::base::conv;
 
 use super::codes::Gsm0503Code;
-use super::coding::decode_counting_errors;
+use super::codes::decode_counting_errors;
 use super::interleaving::tch_f96_position;
 use super::tch_fr::{
     TCH_BURST_BITS, TCH_BURST_DATA_BITS, TCH_FR_BURSTS_BITS, TCH_FR_CODED_BITS, map_block,

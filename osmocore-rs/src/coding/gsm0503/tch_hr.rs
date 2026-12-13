@@ -3,12 +3,11 @@
 //! TCH/HS and FACCH/H encoding and decoding.
 
 use super::codes::Gsm0503Code;
-use super::coding::{
-    XCCH_L2_BYTES, XcchDecoded, decode_counting_errors, xcch_decode_coded, xcch_encode_coded,
-};
+use super::codes::decode_counting_errors;
 use super::interleaving::{tch_fr_position, tch_hr_position};
 use super::parity::TCH_FR_CRC3;
 use super::tch_fr::{TCH_BURST_BITS, TCH_BURST_DATA_BITS};
+use super::xcch::{XCCH_L2_BYTES, XcchDecoded, xcch_decode_coded, xcch_encode_coded};
 use crate::codec::{GSM_HR_BYTES, GSM620_UNVOICED_BITORDER, GSM620_VOICED_BITORDER};
 
 /// Bits in the six bursts a FACCH/H block is spread over. A speech block uses the

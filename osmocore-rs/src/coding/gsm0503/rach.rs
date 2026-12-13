@@ -3,7 +3,7 @@
 //! RACH (access burst) encoding and decoding, with 8 or 11 information bits.
 
 use super::codes::Gsm0503Code;
-use super::coding::decode_counting_errors;
+use super::codes::decode_counting_errors;
 use super::parity::RACH_CRC6;
 use crate::base::conv;
 

@@ -8,9 +8,10 @@ use super::amr::{
 };
 use super::amr_dtx::{AmrDtxFrame, detect_afs_dtx_frame};
 use super::codes::Gsm0503Code;
-use super::coding::{XCCH_L2_BYTES, decode_counting_errors, xcch_decode_coded, xcch_encode_coded};
+use super::codes::decode_counting_errors;
 use super::parity::{AMR_CRC6, AMR_CRC14};
 use super::tch_fr::{TCH_FR_BURSTS_BITS, TCH_FR_CODED_BITS, facch_stolen, map_block, unmap_block};
+use super::xcch::{XCCH_L2_BYTES, xcch_decode_coded, xcch_encode_coded};
 
 /// Coded in-band bits at the start of a TCH/AFS speech block.
 const IN_BAND_BITS: usize = 8;
