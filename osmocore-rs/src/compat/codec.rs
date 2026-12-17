@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! C's AMR helpers from `codec.h`: frame types as integers, the per-mode tables indexed
+//! C's helpers from `codec.h`. AMR: frame types as integers, the per-mode tables indexed
 //! by frame type, bit reordering and parameter conversion with C's status codes, and the
-//! RTP payload header with C's optional outputs.
+//! RTP payload header with C's optional outputs. FR, EFR and HR: the silence and homing
+//! frames, and SID checks that take a payload of any length, as C's do, with C's optional
+//! BCI output.
 //!
 //! Three C bugs are corrected (LB-050 to LB-052 in the bug register): `osmo_amr_rtp_dec`
 //! reads the SID mode indication least significant bit first and counts the header when
 //! it checks the length, and the reordering functions reject a partial frame. The `sti`
 //! output keeps C's 0 or 16 and frame types 9 to 14 keep C's empty frames (TD-006, TD-007).
+//! The FR and EFR SID checks return `false` for an empty payload without reading it
+//! (LB-053), and the EFR check accepts a payload two bytes short, as C does (TD-008).
 
 use std::borrow::Cow;
 
-use crate::codec::{AMR_SID_BITS, AmrFrameType, AmrMode, AmrParamSet};
+use crate::codec::{
+    AMR_SID_BITS, AmrFrameType, AmrMode, AmrParamSet, GSM_EFR_BYTES, GSM_FR_BYTES, GSM_HR_BYTES,
+    SidClass,
+};
 
 const ENODEV: i32 = -19;
 const EINVAL: i32 = -22;
@@ -231,4 +238,115 @@ pub fn osmo_amr_rtp_enc(payload: &mut [u8], cmr: u8, ft: i32, bfi: i32) -> i32 {
     header[0] = cmr << 4;
     header[1] = frame_type << 3 | (bfi as u8) << 2;
     (2 + frame_bytes(frame_type)) as i32
+}
+
+/// SID flag 0, a speech frame.
+pub const OSMO_GSM631_SID_CLASS_SPEECH: SidClass = SidClass::Speech;
+/// SID flag 1, an invalid SID frame.
+pub const OSMO_GSM631_SID_CLASS_INVALID: SidClass = SidClass::Invalid;
+/// SID flag 2, a valid SID frame.
+pub const OSMO_GSM631_SID_CLASS_VALID: SidClass = SidClass::Valid;
+
+/// The FR silence frame of GSM 06.11.
+pub const OSMO_GSM611_SILENCE_FRAME: [u8; GSM_FR_BYTES] = crate::codec::GSM611_SILENCE_FRAME;
+/// The HR silence frame.
+pub const OSMO_GSM620_SILENCE_FRAME: [u8; GSM_HR_BYTES] = crate::codec::GSM620_SILENCE_FRAME;
+/// The HR decoder homing frame.
+pub const OSMO_GSM620_HOMING_FRAME: [u8; GSM_HR_BYTES] = crate::codec::GSM620_HOMING_FRAME;
+/// The EFR decoder homing frame.
+pub const OSMO_GSM660_HOMING_FRAME: [u8; GSM_EFR_BYTES] = crate::codec::GSM660_HOMING_FRAME;
+
+/// The first `N` bytes of `payload`, padded with zeros from `needed` bytes on: C's check
+/// reads no further than `needed`, and returns `false` for a shorter payload.
+fn checked_prefix<const N: usize>(payload: &[u8], needed: usize) -> Option<[u8; N]> {
+    if payload.len() < needed {
+        return None;
+    }
+    let mut frame = [0; N];
+    let len = payload.len().min(N);
+    frame[..len].copy_from_slice(&payload[..len]);
+    Some(frame)
+}
+
+/// `osmo_fr_check_sid`: whether an RTP payload is a perfect FR SID frame. C's
+/// `payload_len` is the slice's length. The SID field reaches the last byte, so a payload
+/// shorter than 33 bytes returns `false`; an empty one isn't read (LB-053).
+pub fn osmo_fr_check_sid(rtp_payload: &[u8]) -> bool {
+    checked_prefix::<GSM_FR_BYTES>(rtp_payload, GSM_FR_BYTES)
+        .is_some_and(|frame| crate::codec::fr_check_sid(&frame))
+}
+
+/// `osmo_efr_check_sid`: whether an RTP payload is a perfect EFR SID frame. As in C, a
+/// payload of 29 or 30 bytes can pass, as the SID field ends in byte 28 (TD-008); an empty
+/// one isn't read (LB-053).
+pub fn osmo_efr_check_sid(rtp_payload: &[u8]) -> bool {
+    checked_prefix::<GSM_EFR_BYTES>(rtp_payload, 29)
+        .is_some_and(|frame| crate::codec::efr_check_sid(&frame))
+}
+
+/// `osmo_hr_check_sid`: whether a payload of at least 14 bytes holds the HR SID code word.
+pub fn osmo_hr_check_sid(rtp_payload: &[u8]) -> bool {
+    checked_prefix::<GSM_HR_BYTES>(rtp_payload, GSM_HR_BYTES)
+        .is_some_and(|frame| crate::codec::hr_check_sid(&frame))
+}
+
+/// `osmo_fr_sid_classify`.
+pub fn osmo_fr_sid_classify(rtp_payload: &[u8; GSM_FR_BYTES]) -> SidClass {
+    crate::codec::fr_sid_classify(rtp_payload)
+}
+
+/// `osmo_efr_sid_classify`.
+pub fn osmo_efr_sid_classify(rtp_payload: &[u8; GSM_EFR_BYTES]) -> SidClass {
+    crate::codec::efr_sid_classify(rtp_payload)
+}
+
+/// `osmo_hr_sid_classify`: as [`crate::codec::hr_sid_classify`], but `bfi_from_bci` is
+/// only ever set to `true`, and left alone otherwise.
+pub fn osmo_hr_sid_classify(
+    rtp_payload: &[u8; GSM_HR_BYTES],
+    bci_flag: bool,
+    bfi_from_bci: Option<&mut bool>,
+) -> SidClass {
+    let classified = crate::codec::hr_sid_classify(rtp_payload, bci_flag);
+    if let Some(bfi) = bfi_from_bci
+        && classified.bfi_from_bci
+    {
+        *bfi = true;
+    }
+    classified.class
+}
+
+/// `osmo_fr_is_any_sid`: whether the FR frame classifies as SID, valid or invalid.
+pub fn osmo_fr_is_any_sid(rtp_payload: &[u8; GSM_FR_BYTES]) -> bool {
+    osmo_fr_sid_classify(rtp_payload).is_sid()
+}
+
+/// `osmo_efr_is_any_sid`: whether the EFR frame classifies as SID, valid or invalid.
+pub fn osmo_efr_is_any_sid(rtp_payload: &[u8; GSM_EFR_BYTES]) -> bool {
+    osmo_efr_sid_classify(rtp_payload).is_sid()
+}
+
+/// `osmo_fr_sid_preen`.
+pub fn osmo_fr_sid_preen(rtp_payload: &mut [u8; GSM_FR_BYTES]) -> bool {
+    crate::codec::fr_sid_preen(rtp_payload)
+}
+
+/// `osmo_efr_sid_preen`.
+pub fn osmo_efr_sid_preen(rtp_payload: &mut [u8; GSM_EFR_BYTES]) -> bool {
+    crate::codec::efr_sid_preen(rtp_payload)
+}
+
+/// `osmo_fr_sid_reset`.
+pub fn osmo_fr_sid_reset(rtp_payload: &mut [u8; GSM_FR_BYTES]) {
+    crate::codec::fr_sid_reset(rtp_payload);
+}
+
+/// `osmo_efr_sid_reset`.
+pub fn osmo_efr_sid_reset(rtp_payload: &mut [u8; GSM_EFR_BYTES]) {
+    crate::codec::efr_sid_reset(rtp_payload);
+}
+
+/// `osmo_hr_sid_reset`.
+pub fn osmo_hr_sid_reset(rtp_payload: &mut [u8; GSM_HR_BYTES]) {
+    crate::codec::hr_sid_reset(rtp_payload);
 }

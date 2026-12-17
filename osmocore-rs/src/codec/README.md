@@ -4,9 +4,10 @@
 [Library source guide](../README.md).
 
 It has the frame sizes and bit orders that GSM 05.03 channel coding needs for FR, EFR
-and HR, and AMR's frames, bit orders, codec parameters, decoder homing frames and RTP
-payloads. The FR, EFR and HR comfort noise helpers and the error concealment units aren't
-implemented yet (see [Not yet implemented](#not-yet-implemented)).
+and HR; their silence and decoder homing frames and comfort noise (SID) frame handling;
+and AMR's frames, bit orders, codec parameters, decoder homing frames and RTP payloads.
+The error concealment units aren't implemented yet (see
+[Not yet implemented](#not-yet-implemented)).
 
 ## FR, EFR and HR bit orders
 
@@ -24,6 +25,63 @@ the 112 bits of a frame: unvoiced for mode 0 and voiced for modes 1 to 3. Both p
 the two mode bits at entries 93 and 94, so the decoder can read the mode before picking
 an order. The values are spec tables, so they carry over from C, and all four are
 compared with C.
+
+`FrField` names each field of an FR frame in RTP format, the signature, LARc, and per
+subframe Nc, bc, Mc, Xmaxc and the 13 RPE pulses, with its offset and width, and reads
+and writes it. It takes the place of C's `enum gsm610_rtp_bit_offsets` in
+`gsm610_bits.h`, which names every bit; two of C's names are misspelt, `GSM610_RTP_XMAX15`
+and `GSM610_RTP_XCM12_2`.
+
+## Silence and homing frames
+
+- `GSM611_SILENCE_FRAME`: the FR silence frame of 3GPP TS 46.011 table 1, which the RX DTX
+  handler feeds the decoder once muting is complete.
+- `GSM660_HOMING_FRAME` and `GSM620_HOMING_FRAME`: the EFR and HR decoder homing frames,
+  from the GSM 06.60 and 06.20 reference code (3GPP TS 46.053 `d_homing.c` and TS 46.006
+  `homing.c`).
+- `GSM620_SILENCE_FRAME`: an HR frame of silence. No specification defines one; libosmocore
+  documents it as what the GSM 06.06 reference encoder gives for all-zero input. Its
+  parameters match that description.
+
+The tests check each frame's parameters against its source, and the frames against C.
+
+## Comfort noise (SID) frames
+
+During discontinuous transmission the encoder sends SID frames, which carry comfort
+noise parameters and a SID code word: 95 bits of 0 for FR, 95 bits of 1 for EFR and 79
+bits of 1 for HR, in the SID field (GSM 06.12, 06.62 and 06.22). `SidClass` is the
+receiver's ternary SID flag: speech, invalid SID or valid SID.
+
+- `fr_check_sid`, `efr_check_sid` and `hr_check_sid` accept only a perfect SID frame,
+  with the RTP signature for FR and EFR (ETSI TS 101 318 5.1.2, 5.3.2 and 5.2.2).
+- `fr_sid_classify` and `efr_sid_classify` count the bits that differ from the code
+  word, n, as GSM 06.31 and 06.81 6.1.1 do: valid for n < 2, invalid for n < 16, speech
+  otherwise. They don't look at the signature.
+- `hr_sid_classify` is for the element that channel-decodes TCH/HS. GSM 06.41 sets no
+  counting rule, so it follows ETSI's recommended `swSidDetection` in the GSM 06.06
+  reference code: zeros among the class 1 bits of the SID field decide valid, all zeros
+  invalid, with a higher limit and a bad frame indication (`bfi_from_bci`) when the BCI
+  flag is set. A frame reordered as unvoiced is never valid.
+- `fr_sid_reset`, `efr_sid_reset` and `hr_sid_reset` restore a SID frame before it is
+  passed on. FR clears everything but the LARc and block amplitudes, as GSM 06.12 5.2
+  makes a fresh SID frame. EFR and HR set the SID field to 1; like C, EFR leaves the 91
+  bits that GSM 06.62 5.3 sets to 0 alone.
+- `fr_sid_preen` and `efr_sid_preen` keep a speech frame, restore a valid SID frame and
+  reject an invalid one.
+
+The SID fields are computed from the specifications: FR's from GSM 05.03's class I bits
+of `GSM610_BITORDER`, EFR's from GSM 06.62 table 1, and HR's classification masks from
+the two HR bit orders. All match C's tables, and the HR classifier matches ETSI's.
+
+The frame functions take arrays of the frame's length. `compat::codec` keeps C's checks
+that take a payload of any length.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| FR or EFR SID check of an empty payload | `osmo_fr_check_sid` and `osmo_efr_check_sid` read the signature in the payload's first byte before they look at its length ([LB-053](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | The frame functions take whole frames; `compat` returns `false` without reading |
+| EFR SID check of a 29- or 30-byte payload | Passes, as the SID field ends in byte 28 ([TD-008](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `efr_check_sid` takes 31 bytes; `compat` keeps C's result |
 
 ## AMR
 
@@ -74,31 +132,33 @@ belong to their own codecs; C's `gsm690_bitlength` gives 0, which `compat` keeps
 - **Bit orders and sizes:** `gsm610_bitorder`, `gsm660_bitorder`,
   `gsm620_unvoiced_bitorder`, `gsm620_voiced_bitorder`, `GSM_FR_BYTES`, `GSM_EFR_BYTES`,
   `GSM_HR_BYTES`.
+- **FR field layout:** `enum gsm610_rtp_bit_offsets` as `FrField`.
+- **Silence and homing frames:** `osmo_gsm611_silence_frame`, `osmo_gsm620_silence_frame`,
+  `osmo_gsm620_homing_frame`, `osmo_gsm660_homing_frame`.
+- **SID frames:** `enum osmo_gsm631_sid_class` as `SidClass`, `osmo_fr_check_sid`,
+  `osmo_efr_check_sid`, `osmo_hr_check_sid`, `osmo_fr_sid_classify`,
+  `osmo_efr_sid_classify`, `osmo_hr_sid_classify`, `osmo_fr_is_any_sid` and
+  `osmo_efr_is_any_sid` as `SidClass::is_sid`, `osmo_fr_sid_preen`, `osmo_efr_sid_preen`,
+  `osmo_fr_sid_reset`, `osmo_efr_sid_reset`, `osmo_hr_sid_reset`.
 - **AMR:** `enum osmo_amr_type` as `AmrFrameType`, `enum osmo_amr_quality` as
   `AmrRtpFrame::good`, `osmo_amr_type_names` and `osmo_amr_type_name` as
   `AmrFrameType::name`, `osmo_amr_is_speech`, the eight `gsm690_*_bitorder` tables,
   `gsm690_bitlength`, `osmo_amr_sbits_per_mode`, `osmo_amr_params_per_mode`,
   `osmo_amr_s_to_d`, `osmo_amr_d_to_s`, `osmo_amr_param_to_sbits`,
   `osmo_amr_sbits_to_param`, the eight `osmo_amr_dhf_*` homing frames,
-  `osmo_amr_rtp_enc` and `osmo_amr_rtp_dec`. `compat::codec` has each function and
-  table under its C name.
+  `osmo_amr_rtp_enc` and `osmo_amr_rtp_dec`.
+
+`compat::codec` has each function and table under its C name, except the bit offsets.
 
 ## Not yet implemented
 
-These libosmocodec APIs are still to come:
-
-- **FR, EFR and HR comfort noise:** `osmo_fr_check_sid`, `osmo_efr_check_sid`,
-  `osmo_hr_check_sid`, `osmo_fr_sid_classify`, `osmo_efr_sid_classify`,
-  `osmo_hr_sid_classify`, `osmo_fr_is_any_sid`, `osmo_efr_is_any_sid`,
-  `osmo_fr_sid_preen`, `osmo_efr_sid_preen`, `osmo_fr_sid_reset`, `osmo_efr_sid_reset`,
-  `osmo_hr_sid_reset`, `enum osmo_gsm631_sid_class`, the silence and homing frames
-  `osmo_gsm611_silence_frame`, `osmo_gsm620_silence_frame`, `osmo_gsm620_homing_frame`
-  and `osmo_gsm660_homing_frame`, and `gsm610_bits.h`'s `enum gsm610_rtp_bit_offsets`.
-- **Error concealment:** the ECU API of `ecu.h` and its FR implementation.
+The error concealment units are still to come: the ECU API of `ecu.h` and its FR
+implementation.
 
 ## Validation
 
-`tests/codec/` compares the functions and tables with
-`tests/compatibility/vectors/codec/amr_vectors.ndjson`, recorded by
-`gsmtap-rs/reference/codec/`. It also replays libosmocore's own `codec_test.c` AMR
-cases. Where C is wrong, the tests take the expected value from the specification.
+`tests/codec/` compares the functions, frames and tables with
+`tests/compatibility/vectors/codec/amr_vectors.ndjson` and `sid_vectors.ndjson`, recorded
+by `gsmtap-rs/reference/codec/`. The recordings include libosmocore's own `codec_test.c`
+AMR and SID cases and the inputs of its FR, EFR and HR SID classifier tests. Where C is
+wrong, the tests take the expected value from the specification.
