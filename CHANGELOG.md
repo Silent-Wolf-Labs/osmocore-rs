@@ -83,8 +83,17 @@
   the 8-bit and 11-bit access bursts with the cell's `Bsic`, and `sch_encode` and
   `sch_decode`. Results match libosmocore, except that an RA or BSIC too large for its
   field is rejected where C would use its low bits.
+- AMR in `codec`: `AmrFrameType` and C's names, the bit orders between s-bits and
+  d-bits, codec parameters with `AmrParamSet`, the decoder homing frames, and
+  `amr_rtp_decode` and `AmrRtpFrame::encode` for octet-aligned RFC 4867 payloads. Also
+  `compat::codec` with C's `osmo_amr_*` functions and tables. Results match libosmocore,
+  except that a SID frame's mode indication is read least significant bit first, a
+  payload too short for its frame is rejected, and reordering takes whole frames only.
 
 ### Changed
+
+- `AmrMode`, `AmrFrame` and `AmrSidFrame` moved to `codec`. `coding::gsm0503` still
+  re-exports them, so their paths there keep working.
 
 - `compat::a5::osmo_a5` takes its key as `Option<&[u8]>`, so it can take A5/4's 16
   bytes. It returns -22 for a key shorter than the cipher reads.

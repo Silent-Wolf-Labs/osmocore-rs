@@ -40,6 +40,15 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | --- | --- | --- | --- | --- | --- |
 | TD-003 (was LB-017) | `osmo_mobile_identity_decode` | A failure returns an error and zeroes the struct, so the TMSI is 0. The documentation promises both all-zero digits and `tmsi == GSM_RESERVED_TMSI`, which share a union and can't both hold; `_from_l3_buf` leaves `GSM_RESERVED_TMSI` when its own checks fail | A caller that tests the TMSI against `GSM_RESERVED_TMSI` after a failure, as documented, doesn't see it; the documentation should match the union | Preferred: error only. `compat`: zeroes, as C does | Unreported |
 
+## Speech codecs
+
+Details: [codec guide](../osmocore-rs/src/codec/README.md).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-006 | `osmo_amr_rtp_dec`, `osmo_amr_rtp_enc` | Call the Q bit `bfi`, documented as the "Bad Frame Indicator", though it holds the Q bit (`AMR_GOOD`, 1, for a good frame). `osmo_amr_rtp_dec` documents `sti` as the SID type indicator but gives 0 or 16, the bit in place. `osmo_amr_rtp_enc` shifts any `bfi` into the ToC unchecked, so 2 or 3 sets the frame type's low bit (`bfi` records) | Callers must know that `bfi` is the inverse of a bad frame indicator and that `sti` is only true or false. osmo-bts tests `sti` for truth, which works | `AmrRtpFrame::good` and `AmrSidFrame::is_update`; `compat` keeps C's values | Unreported |
+| TD-007 | `osmo_amr_rtp_dec`, `osmo_amr_rtp_enc` | Encode and decode frame types 9 to 14 as frames with no data. RFC 4867 4.3.2 says the EFR comfort noise types 9 to 11 MUST NOT be used and a receiver SHOULD discard a packet with 9 to 14 | Each caller must check the frame type before using the frame | `amr_rtp_decode` returns `FrameType`, and `AmrRtpPayload` can't express them; `compat` keeps C's results | Unreported |
+
 ## Channel coding
 
 Details: [channel coding guide](../osmocore-rs/src/coding/README.md).
