@@ -46,7 +46,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | --- | --- |
 | `public_api` | Cross-subsystem public API contracts and compatibility distinctions |
 | `utilities` | Base64, BCD, bit packing, bitvec, hex parsing, PRBS, primitive metadata and CRC |
-| `codec` | AMR frame types, bit orders, codec parameters, decoder homing frames and RTP payloads; FR, EFR and HR silence and homing frames, the FR field layout and SID frame handling; through the preferred and compat APIs |
+| `codec` | AMR frame types, bit orders, codec parameters, decoder homing frames and RTP payloads; FR, EFR and HR silence and homing frames, the FR field layout, SID frame handling and FR error concealment; through the preferred and compat APIs |
 | `gsm0502` | GSM 05.02 frame arithmetic, block mapping, hopping and paging groups |
 | `gsm0503` | GSM 05.03 convolutional codes and parity, and xCCH, TCH/F, TCH/AFS, TCH/H, TCH/AHS, CSD data, FACCH/F, FACCH/H, PDTCH, EGPRS, RACH and SCH interleaving, burst mapping, encoding and decoding, and AMR DTX detection |
 | `a5` | A5/0 to A5/4 cipher streams and frame counts |
