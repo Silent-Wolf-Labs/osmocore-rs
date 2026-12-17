@@ -20,6 +20,9 @@ pub mod bcd;
 /// Recorded bitvec compatibility contracts.
 pub mod bitvec;
 
+/// Recorded AMR codec compatibility contracts.
+pub mod codec;
+
 /// Recorded convolutional coding compatibility contracts.
 pub mod conv;
 

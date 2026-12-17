@@ -111,6 +111,16 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md#tlv).
 | LB-037 | `msgb_vtvlv_gan_put` | Returns a wrong pointer | Point after the element written | Returns nothing | Unreported |
 | LB-038 | `tlv_parse_one` and friends, `tlvp_val16_unal`, `tlv_encode_one` | Read one byte past an exhausted buffer for an LV tag, and past a short value | Stay within the input | Error or `None` | Unreported |
 
+## Speech codecs
+
+Details: [codec guide](../osmocore-rs/src/codec/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-050 | `osmo_amr_rtp_dec` | Reads a SID frame's mode indication from bits 3 to 1 of the payload's seventh byte with bit 3, d(36), as the most significant bit. TS 26.101 4.2.3 sends it least significant bit first, so modes 1 and 4, and 3 and 6, are returned as each other (`sid` records). Upstream's test only uses mode 2, whose bits read the same both ways. osmo-bts writes this `cmi` into the L1 payload as the mode of a SID frame (`common/msg_utils.c`) | The mode indication mi(0) to mi(2) with d(36) as mi(0), the least significant bit | `AmrSidFrame::mode_indication`; `compat` returns the indicated mode | Unreported |
+| LB-051 | `osmo_amr_rtp_dec` | Checks the payload length against the frame's length without the 2-byte header, so it accepts a payload one or two bytes short and returns a length past its end (`length` records for frame types 0 to 8). For a 5- or 6-byte SID payload it reads the mode indication and STI from the seventh byte, past the payload (`sid_short`) | Reject a payload shorter than the header and its frame | `amr_rtp_decode` returns `TooShort`; `compat` returns -95 | Unreported |
+| LB-052 | `osmo_amr_s_to_d`, `osmo_amr_d_to_s` | Document `n_bits` as the number of bits in both buffers and accept any `n_bits` up to the mode's length, returning it. With fewer, `osmo_amr_s_to_d` reads input positions past `n_bits` and `osmo_amr_d_to_s` writes output positions past it: 47 past `n_bits` 122 for 12.2 kbit/s (`n_bits_half`). No Osmocom caller passes a partial frame | Stay within the `n_bits` positions documented; since a partial frame can't be reordered within them, reject it | `AmrMode::s_to_d` and `d_to_s` take whole frames; `compat` returns -22 for an `n_bits` other than 0 and the mode's length | Unreported |
+
 ## Channel coding
 
 Details: [channel coding guide](../osmocore-rs/src/coding/README.md).

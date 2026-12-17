@@ -127,10 +127,11 @@ command or request (CMC or CMR), and the last CMI, which gives the mode in the r
 phase. `TCH_AFS_IN_BAND` is TS 45.003's table of 8-bit in-band code words, and in-band
 data is decoded as the nearest code word.
 
-`AmrFrame` holds the AMR core frame bits most important first, as in C's RTP-style
-`tch_data`. `AmrSidFrame` is the 5-byte comfort noise frame of TS 26.101 4.2.3: 35
-comfort noise bits, the SID type indicator and the mode indication, least significant
-bit first.
+`AmrMode`, `AmrFrame` and `AmrSidFrame` come from [`codec`](../codec/README.md#amr) and
+are re-exported here. `AmrFrame` holds the AMR core frame bits most important first, as
+in C's RTP-style `tch_data`. `AmrSidFrame` is the 5-byte comfort noise frame of TS 26.101
+4.2.3: 35 comfort noise bits, the SID type indicator and the mode indication, least
+significant bit first.
 
 With `dtx`, the kind of the last block, the decoder also recognises DTX blocks through
 `detect_afs_dtx_frame`, C's `gsm0503_detect_afs_dtx_frame2`, and returns the kind of
