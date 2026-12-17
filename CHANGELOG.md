@@ -89,6 +89,10 @@
   `compat::codec` with C's `osmo_amr_*` functions and tables. Results match libosmocore,
   except that a SID frame's mode indication is read least significant bit first, a
   payload too short for its frame is rejected, and reordering takes whole frames only.
+- FR, EFR and HR comfort noise in `codec`: `SidClass`, the SID checks, classifiers,
+  resets and preening of GSM 06.31, 06.81 and 06.41, the FR silence frame, the HR silence
+  frame, the EFR and HR decoder homing frames, and `FrField` for the fields of an FR frame.
+  Also C's functions and frames in `compat::codec`. Results match libosmocore.
 
 ### Changed
 
