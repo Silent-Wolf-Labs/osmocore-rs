@@ -5,9 +5,9 @@
 
 It has the frame sizes and bit orders that GSM 05.03 channel coding needs for FR, EFR
 and HR; their silence and decoder homing frames and comfort noise (SID) frame handling;
-and AMR's frames, bit orders, codec parameters, decoder homing frames and RTP payloads.
-The error concealment units aren't implemented yet (see
-[Not yet implemented](#not-yet-implemented)).
+error concealment for FR; and AMR's frames, bit orders, codec parameters, decoder homing
+frames and RTP payloads. The group is complete: every libosmocodec API is implemented or
+listed under [Left out](#left-out).
 
 ## FR, EFR and HR bit orders
 
@@ -83,6 +83,37 @@ Differences from C:
 | FR or EFR SID check of an empty payload | `osmo_fr_check_sid` and `osmo_efr_check_sid` read the signature in the payload's first byte before they look at its length ([LB-053](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | The frame functions take whole frames; `compat` returns `false` without reading |
 | EFR SID check of a 29- or 30-byte payload | Passes, as the SID field ends in byte 28 ([TD-008](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `efr_check_sid` takes 31 bytes; `compat` keeps C's result |
 
+## Error concealment
+
+`FrEcu`, from `ecu.c` and `ecu_fr.c`, substitutes lost full rate frames as 3GPP TS 46.011
+(GSM 06.11) asks. `frame_in` takes each good frame, `frame_out` gives a substitute for
+each missing or bad one, and `is_dtx_pause` tells whether the last good frame was SID.
+
+- **Lost speech:** the last good frame, then that frame with its block amplitudes lowered
+  by 4 each time and random grid positions, then `GSM611_SILENCE_FRAME`: the example
+  solution of TS 46.011 clause 6. The loudest frame is silent after 16 muted frames, the
+  320 ms limit of 5.2.
+- **DTX pause:** the last valid SID frame, with the block amplitude of its last subframe,
+  unchanged for 47 frames. A SID frame is due every 24 frames, so the 48th is where the
+  second lost one belongs, and muting starts there (5.4).
+- **Invalid SID frame:** comfort noise starts or continues from the last valid SID frame
+  (3GPP TS 46.031 6.1.2), or if there was none from the last good speech frame, which the
+  clause's note allows. With neither, silence continues. The invalid frame itself isn't
+  repaired: the caller still has to replace it, as C's comments also say.
+
+The grid positions come from C's generator, PRBS-15, so the frames equal C's.
+
+Differences from C:
+
+| Input or result | C | Rust |
+| --- | --- | --- |
+| Frames lost after an invalid SID frame, unless unmuted comfort noise was under way | `fr_ecu_input` only resets the lost SID count, so muting goes on to silence, silence stays, and after speech the old speech frame is repeated and muted ([LB-054](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Comfort noise, also in `compat` |
+| Input with `bfi` set, or of another length | `osmo_ecu_frame_in` ignores it and returns 0 | `FrEcu::frame_in` takes whole good frames; `compat` is as C |
+| Frame without the `0xd` signature | Ignored, returning 0 | Ignored, returning `false`; `compat` is as C |
+| When the second SID frame counts as lost | Counted in substituted frames, as the API has no time alignment flag ([TD-009](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | The same |
+| First grid positions of each ECU | Mostly 0 ([TD-010](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | The same |
+| Output buffer shorter than 33 bytes | Not checked | Returns the frame; `compat` returns -22 |
+
 ## AMR
 
 From `gsm690.c` (GSM 06.90). `AmrMode` is one of the eight speech modes and
@@ -140,6 +171,9 @@ belong to their own codecs; C's `gsm690_bitlength` gives 0, which `compat` keeps
   `osmo_efr_sid_classify`, `osmo_hr_sid_classify`, `osmo_fr_is_any_sid` and
   `osmo_efr_is_any_sid` as `SidClass::is_sid`, `osmo_fr_sid_preen`, `osmo_efr_sid_preen`,
   `osmo_fr_sid_reset`, `osmo_efr_sid_reset`, `osmo_hr_sid_reset`.
+- **Error concealment:** `osmo_ecu_init` as `FrEcu::new`, `osmo_ecu_frame_in`,
+  `osmo_ecu_frame_out`, `osmo_ecu_is_dtx_pause`, and `osmo_ecu_destroy` as dropping the
+  `FrEcu`. `enum osmo_ecu_codec` is in `compat::codec` only.
 - **AMR:** `enum osmo_amr_type` as `AmrFrameType`, `enum osmo_amr_quality` as
   `AmrRtpFrame::good`, `osmo_amr_type_names` and `osmo_amr_type_name` as
   `AmrFrameType::name`, `osmo_amr_is_speech`, the eight `gsm690_*_bitorder` tables,
@@ -150,15 +184,18 @@ belong to their own codecs; C's `gsm690_bitlength` gives 0, which `compat` keeps
 
 `compat::codec` has each function and table under its C name, except the bit offsets.
 
-## Not yet implemented
+## Left out
 
-The error concealment units are still to come: the ECU API of `ecu.h` and its FR
-implementation.
+- `osmo_ecu_register` and `struct osmo_ecu_ops`: a table that lets another library add
+  an ECU when it loads. C only has the FR one, and Rust callers choose an ECU by its type.
+- `osmo_ecu_fr_reset`, `osmo_ecu_fr_conceal` and `struct osmo_ecu_fr_state`
+  (`ecu_fr_old.c`): deprecated in C in favor of the ECU API.
 
 ## Validation
 
 `tests/codec/` compares the functions, frames and tables with
-`tests/compatibility/vectors/codec/amr_vectors.ndjson` and `sid_vectors.ndjson`, recorded
-by `gsmtap-rs/reference/codec/`. The recordings include libosmocore's own `codec_test.c`
-AMR and SID cases and the inputs of its FR, EFR and HR SID classifier tests. Where C is
-wrong, the tests take the expected value from the specification.
+`amr_vectors.ndjson`, `sid_vectors.ndjson` and `ecu_vectors.ndjson` in
+`tests/compatibility/vectors/codec/`, recorded by `gsmtap-rs/reference/codec/`. The
+recordings include libosmocore's own `codec_test.c` AMR and SID cases, the inputs of its
+FR, EFR and HR SID classifier tests and the ECU sequences of its `codec_ecu_fr_test.c`.
+Where C is wrong, the tests take the expected value from the specification.

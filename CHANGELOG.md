@@ -93,6 +93,10 @@
   resets and preening of GSM 06.31, 06.81 and 06.41, the FR silence frame, the HR silence
   frame, the EFR and HR decoder homing frames, and `FrField` for the fields of an FR frame.
   Also C's functions and frames in `compat::codec`. Results match libosmocore.
+- `codec::FrEcu`, full rate error concealment from TS 46.011: repeating and muting lost
+  speech, and comfort noise through DTX pauses. Also `compat::codec` with C's `osmo_ecu_*`
+  functions. Results match libosmocore, except that an invalid SID frame starts or
+  restarts comfort noise. This completes `codec`.
 
 ### Changed
 

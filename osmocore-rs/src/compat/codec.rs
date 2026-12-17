@@ -4,7 +4,7 @@
 //! by frame type, bit reordering and parameter conversion with C's status codes, and the
 //! RTP payload header with C's optional outputs. FR, EFR and HR: the silence and homing
 //! frames, and SID checks that take a payload of any length, as C's do, with C's optional
-//! BCI output.
+//! BCI output. FR: the error concealment functions of `ecu.h`, with C's status codes.
 //!
 //! Three C bugs are corrected (LB-050 to LB-052 in the bug register): `osmo_amr_rtp_dec`
 //! reads the SID mode indication least significant bit first and counts the header when
@@ -12,12 +12,13 @@
 //! output keeps C's 0 or 16 and frame types 9 to 14 keep C's empty frames (TD-006, TD-007).
 //! The FR and EFR SID checks return `false` for an empty payload without reading it
 //! (LB-053), and the EFR check accepts a payload two bytes short, as C does (TD-008).
+//! An invalid SID frame starts or continues the ECU's comfort noise (LB-054).
 
 use std::borrow::Cow;
 
 use crate::codec::{
-    AMR_SID_BITS, AmrFrameType, AmrMode, AmrParamSet, GSM_EFR_BYTES, GSM_FR_BYTES, GSM_HR_BYTES,
-    SidClass,
+    AMR_SID_BITS, AmrFrameType, AmrMode, AmrParamSet, FrEcu, GSM_EFR_BYTES, GSM_FR_BYTES,
+    GSM_HR_BYTES, SidClass,
 };
 
 const ENODEV: i32 = -19;
@@ -349,4 +350,49 @@ pub fn osmo_efr_sid_reset(rtp_payload: &mut [u8; GSM_EFR_BYTES]) {
 /// `osmo_hr_sid_reset`.
 pub fn osmo_hr_sid_reset(rtp_payload: &mut [u8; GSM_HR_BYTES]) {
     crate::codec::hr_sid_reset(rtp_payload);
+}
+
+/// Half rate, for which C has no ECU.
+pub const OSMO_ECU_CODEC_HR: i32 = 0;
+/// Full rate.
+pub const OSMO_ECU_CODEC_FR: i32 = 1;
+/// Enhanced full rate, for which C has no ECU.
+pub const OSMO_ECU_CODEC_EFR: i32 = 2;
+/// AMR, for which C has no ECU.
+pub const OSMO_ECU_CODEC_AMR: i32 = 3;
+
+/// `struct osmo_ecu_state`: an ECU from [`osmo_ecu_init`]. Dropping it takes the place of
+/// `osmo_ecu_destroy`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OsmoEcuState(FrEcu);
+
+/// `osmo_ecu_init`: an ECU for `codec`, or `None` where C has none, which without
+/// `osmo_ecu_register` is every codec but [`OSMO_ECU_CODEC_FR`].
+pub fn osmo_ecu_init(codec: i32) -> Option<OsmoEcuState> {
+    (codec == OSMO_ECU_CODEC_FR).then(|| OsmoEcuState(FrEcu::new()))
+}
+
+/// `osmo_ecu_frame_in`: takes a received frame. C's `frame_bytes` is the slice's length.
+/// Always returns 0, as C does, and ignores a frame with `bfi` set, of another length than
+/// 33 bytes or without the `0xd` signature.
+pub fn osmo_ecu_frame_in(st: &mut OsmoEcuState, bfi: bool, frame: &[u8]) -> i32 {
+    if !bfi && let Ok(frame) = frame.try_into() {
+        st.0.frame_in(frame);
+    }
+    0
+}
+
+/// `osmo_ecu_frame_out`: writes the substitute for a bad frame and returns its length, 33.
+/// Rust returns -22 for a slice shorter than that, with the ECU unchanged.
+pub fn osmo_ecu_frame_out(st: &mut OsmoEcuState, frame_out: &mut [u8]) -> i32 {
+    let Some(out) = frame_out.get_mut(..GSM_FR_BYTES) else {
+        return EINVAL;
+    };
+    out.copy_from_slice(&st.0.frame_out());
+    GSM_FR_BYTES as i32
+}
+
+/// `osmo_ecu_is_dtx_pause`.
+pub fn osmo_ecu_is_dtx_pause(st: &OsmoEcuState) -> bool {
+    st.0.is_dtx_pause()
 }

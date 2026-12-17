@@ -4,8 +4,9 @@
 //! and bit orders that GSM 05.03 channel coding needs for full rate ([`GSM610_BITORDER`]),
 //! enhanced full rate ([`GSM660_BITORDER`]) and half rate ([`GSM620_UNVOICED_BITORDER`]
 //! and [`GSM620_VOICED_BITORDER`]); their silence and decoder homing frames and comfort
-//! noise (SID) frame handling; and adaptive multi-rate (AMR) frames: modes and frame
-//! types, bit orders, codec parameters, decoder homing frames and RTP payloads.
+//! noise (SID) frame handling; full rate error concealment ([`FrEcu`]); and adaptive
+//! multi-rate (AMR) frames: modes and frame types, bit orders, codec parameters, decoder
+//! homing frames and RTP payloads.
 //!
 //! ```
 //! use osmocore_rs::codec::{GSM610_BITORDER, GSM_FR_BYTES};
@@ -14,12 +15,14 @@
 //! assert_eq!(GSM610_BITORDER[0], 0);
 //! ```
 
+mod ecu;
 mod gsm610;
 mod gsm620;
 mod gsm660;
 mod gsm690;
 mod sid;
 
+pub use ecu::FrEcu;
 pub use gsm610::{
     FrField, GSM_FR_BYTES, GSM610_BITORDER, GSM611_SILENCE_FRAME, fr_check_sid, fr_sid_classify,
     fr_sid_preen, fr_sid_reset,
