@@ -6,7 +6,9 @@
 //! So far this module has the protocol's message types, its information elements with their
 //! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists, the
 //! elements that describe a channel (speech codecs, the Channel Type, encryption, AoIP
-//! addresses and LCLS), and the names libosmocore gives codes.
+//! addresses and LCLS), and the names libosmocore gives codes. It builds the messages about a
+//! connection and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives
+//! the octets with their BSSAP header. The optional elements are those libosmocore can send.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
 //!
@@ -119,12 +121,16 @@ macro_rules! definitions {
 
 mod address;
 mod amr;
+mod assignment;
+mod builder;
 mod cause;
 mod cell_id;
 mod cell_id_segment;
 mod channel;
 mod channel_type;
+mod connection;
 mod diagnostics;
+mod dtap;
 mod elements;
 mod encryption;
 mod lcls;
@@ -134,6 +140,10 @@ mod values;
 
 pub use address::{AoipTransportAddress, CallIdentifier};
 pub use amr::{AmrCodec, AmrConfigurations, AmrMode, AmrModes};
+pub use assignment::{
+    AssignmentComplete, AssignmentFailure, AssignmentRequest, CircuitIdentityCode,
+};
+pub use builder::MessageError;
 pub use cause::{Cause, CauseClass, CauseCode, CauseError};
 pub use cell_id::{CellIdentifier, CellIdentifierError, CellIdentifierKind, CellIdentifierList};
 pub use cell_id_segment::{CellIdentifierListSegment, SegmentCells};
@@ -146,7 +156,14 @@ pub use channel_type::{
     MultislotNonTransparentRate, MultislotTransparentRate, NonTransparentRate,
     SignallingChannelRate, SpeechChannelRate, TransparentRate,
 };
+pub use connection::{
+    ChannelNeeded, CipherModeCommand, CipherModeComplete, CipherModeReject, ClassmarkRequest,
+    ClassmarkUpdate, ClearCommand, ClearComplete, ClearRequest, CommonId,
+    CompleteLayer3Information, LclsConnectControl, LclsConnectControlAck, LclsNotification, Paging,
+    Reset, ResetAcknowledge, SapiNReject,
+};
 pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
+pub use dtap::{Dlci, Dtap};
 pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
 pub use encryption::{EncryptionInformation, EncryptionInformationError, PermittedAlgorithms};
 pub use lcls::Lcls;

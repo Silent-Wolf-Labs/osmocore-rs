@@ -5,6 +5,8 @@
 mod cell_id_fixture;
 #[path = "../support/gsm0808_channel_fixture.rs"]
 mod channel_fixture;
+#[path = "../support/gsm0808_message_fixture.rs"]
+mod message_fixture;
 #[path = "../support/gsm0808_protocol_fixture.rs"]
 mod protocol_fixture;
 
@@ -13,4 +15,6 @@ mod cell_id_behavior;
 mod cell_id_vectors;
 mod channel_behavior;
 mod channel_vectors;
+mod message_behavior;
+mod message_vectors;
 mod protocol_vectors;
