@@ -5,8 +5,9 @@
 use std::fmt;
 
 use super::{
-    AoipTransportAddress, BssapType, Cause, CellIdentifierError, ChannelTypeError, ElementId,
-    EncryptionInformationError, MessageType, SpeechCodecError, SpeechCodecList,
+    AoipTransportAddress, BssapType, Cause, CellIdentifierError, ChannelTypeError, ChosenChannel,
+    ChosenEncryptionAlgorithm, ElementId, EncryptionInformation, EncryptionInformationError,
+    LclsBssStatus, MessageType, PermittedSpeech, SpeechCodec, SpeechCodecError, SpeechCodecList,
 };
 use crate::gsm::auth::Kc128;
 
@@ -75,6 +76,45 @@ impl From<EncryptionInformationError> for MessageError {
     }
 }
 
+/// Defines messages that have only a cause.
+macro_rules! cause_messages {
+    ($($(#[$meta:meta])* $name:ident,)*) => {$(
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub struct $name {
+            /// Why.
+            pub cause: Cause,
+        }
+
+        impl $name {
+            /// The message with its BSSAP header.
+            pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
+                Elements::new(MessageType::$name).cause(self.cause).finish()
+            }
+        }
+    )*};
+}
+
+pub(super) use cause_messages;
+
+/// Defines messages without elements.
+macro_rules! plain_messages {
+    ($($(#[$meta:meta])* $name:ident,)*) => {$(
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        pub struct $name;
+
+        impl $name {
+            /// The message with its BSSAP header.
+            pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
+                Elements::new(MessageType::$name).finish()
+            }
+        }
+    )*};
+}
+
+pub(super) use plain_messages;
+
 /// A BSSMAP message without its header.
 pub(super) struct Elements(Vec<u8>);
 
@@ -121,6 +161,63 @@ impl Elements {
         self.variable(ElementId::Cause, Some(cause.encode()))
     }
 
+    pub(super) fn rr_cause(self, cause: Option<u8>) -> Self {
+        self.fixed(ElementId::RrCause, cause.map(|cause| [cause]))
+    }
+
+    pub(super) fn channel(self, channel: Option<ChosenChannel>) -> Self {
+        self.fixed(ElementId::ChosenChannel, channel.map(|channel| [channel.0]))
+    }
+
+    pub(super) fn algorithm(self, algorithm: Option<ChosenEncryptionAlgorithm>) -> Self {
+        self.fixed(
+            ElementId::ChosenEncryptionAlgorithm,
+            algorithm.map(|algorithm| [algorithm.code()]),
+        )
+    }
+
+    pub(super) fn speech_version(self, version: Option<PermittedSpeech>) -> Self {
+        self.fixed(
+            ElementId::SpeechVersion,
+            version.map(|version| [version.code()]),
+        )
+    }
+
+    pub(super) fn lcls_status(self, status: Option<LclsBssStatus>) -> Self {
+        self.fixed(
+            ElementId::LclsBssStatus,
+            status.map(|status| [status.code()]),
+        )
+    }
+
+    /// The Encryption Information. A5/4 needs a Kc128, whose element is further on in the
+    /// messages that have both.
+    pub(super) fn encryption(
+        self,
+        encryption: &EncryptionInformation,
+        kc128: Option<&Kc128>,
+    ) -> Result<Self, MessageError> {
+        let a5_4 = ChosenEncryptionAlgorithm::A5_4;
+        if encryption.permitted.contains(a5_4) && kc128.is_none() {
+            return Err(MessageError::MissingKc128);
+        }
+        Ok(self.variable(ElementId::EncryptionInformation, Some(encryption.encode()?)))
+    }
+
+    pub(super) fn classmark2(self, value: &[u8]) -> Result<Self, MessageError> {
+        match value.len() {
+            2..=3 => Ok(self.variable(ElementId::ClassmarkInformationType2, Some(value))),
+            len => Err(MessageError::Classmark2Length(len)),
+        }
+    }
+
+    pub(super) fn classmark3(self, value: Option<&[u8]>) -> Result<Self, MessageError> {
+        match value.map_or(1, <[u8]>::len) {
+            1..=32 => Ok(self.variable(ElementId::ClassmarkInformationType3, value)),
+            len => Err(MessageError::Classmark3Length(len)),
+        }
+    }
+
     pub(super) fn address(self, address: Option<&AoipTransportAddress>) -> Self {
         let value = address.map(AoipTransportAddress::encode);
         self.variable(ElementId::AoipTransportLayerAddress, value)
@@ -129,6 +226,10 @@ impl Elements {
     pub(super) fn codecs(self, codecs: Option<&SpeechCodecList>) -> Result<Self, MessageError> {
         let value = codecs.map(SpeechCodecList::encode).transpose()?;
         Ok(self.variable(ElementId::SpeechCodecList, value))
+    }
+
+    pub(super) fn codec(self, codec: Option<&SpeechCodec>) -> Self {
+        self.variable(ElementId::SpeechCodec, codec.map(SpeechCodec::encode))
     }
 
     pub(super) fn kc128(self, key: Option<&Kc128>) -> Self {

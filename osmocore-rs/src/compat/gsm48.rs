@@ -56,6 +56,21 @@ const ENOSPC: i32 = -28;
 const EBADMSG: i32 = -74;
 const ENOTSUP: i32 = -95;
 
+/// The bytes C's `struct osmo_gsm48_classmark` has for a Classmark 3.
+pub const CLASSMARK3_MAXLEN: usize = 14;
+
+/// `struct osmo_gsm48_classmark`: what a mobile station can do. `classmark1_set` is the option
+/// here, and the lengths are in the vectors.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OsmoGsm48Classmark {
+    /// `struct gsm48_classmark1` as its octet.
+    pub classmark1: Option<u8>,
+    /// `struct gsm48_classmark2` as its up to 3 octets, or empty if it isn't known.
+    pub classmark2: Vec<u8>,
+    /// The Classmark 3, which C has [`CLASSMARK3_MAXLEN`] octets for, or empty.
+    pub classmark3: Vec<u8>,
+}
+
 /// `struct gprs_ra_id`, the legacy routing area.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GprsRaId {

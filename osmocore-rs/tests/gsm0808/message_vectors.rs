@@ -1,7 +1,7 @@
 //! The builders of messages, against C. Where C is wrong, the expected message comes from 3GPP
 //! TS 48.008 or C's documentation, and each test counts the records that differ.
 
-use crate::message_fixture::{self as fixture, Message, Record};
+use crate::message_fixture::{Fixture, MESSAGES, Message, Record};
 use osmocore_rs::base::msgb::Msgb;
 use osmocore_rs::compat::gsm0808::*;
 use osmocore_rs::compat::gsm23003::{OsmoCellGlobalId, OsmoLocationAreaId, OsmoPlmnId};
@@ -15,18 +15,23 @@ use std::net::SocketAddr;
 const FIXTURE: &str = include_str!("../compatibility/vectors/gsm0808/message_vectors.ndjson");
 
 /// Runs `check` on every record of these kinds.
-fn replay(kinds: &[&str], mut check: impl FnMut(&Record)) {
+pub fn replay_from(fixture: &Fixture, text: &str, kinds: &[&str], mut check: impl FnMut(&Record)) {
     for kind in kinds {
-        assert!(fixture::SECTIONS.iter().any(|(name, ..)| name == kind));
+        assert!(fixture.sections.iter().any(|(name, ..)| name == kind));
     }
-    fixture::validate(FIXTURE)
+    fixture
+        .validate(text)
         .iter()
         .filter(|record| kinds.contains(&record.kind))
         .for_each(&mut check);
 }
 
+fn replay(kinds: &[&str], check: impl FnMut(&Record)) {
+    replay_from(&MESSAGES, FIXTURE, kinds, check);
+}
+
 /// A message of this crate as the fixture has them.
-fn built(msg: Option<Msgb>) -> Option<Message> {
+pub fn built(msg: Option<Msgb>) -> Option<Message> {
     let msg = msg?;
     let [_, _, l3, l4] = msg.layer_offsets();
     let start = msg.data_offset();
@@ -52,17 +57,17 @@ fn fitting(record: &Record, corrected: &mut usize) -> Option<Message> {
 }
 
 /// The octets of a message.
-fn octets(message: &Option<Message>) -> Option<&[u8]> {
+pub fn octets(message: &Option<Message>) -> Option<&[u8]> {
     message.as_ref().map(|message| message.octets.as_slice())
 }
 
 /// The `N` numbers of an argument with dots between them.
-fn numbers<const N: usize>(text: &str) -> [u16; N] {
+pub fn numbers<const N: usize>(text: &str) -> [u16; N] {
     let numbers: Vec<_> = text.split('.').map(|n| n.parse().unwrap()).collect();
     numbers.try_into().unwrap()
 }
 
-fn c_plmn(mcc: u16, mnc: u16, three_digits: u16) -> OsmoPlmnId {
+pub fn c_plmn(mcc: u16, mnc: u16, three_digits: u16) -> OsmoPlmnId {
     OsmoPlmnId {
         mcc,
         mnc,
@@ -70,13 +75,13 @@ fn c_plmn(mcc: u16, mnc: u16, three_digits: u16) -> OsmoPlmnId {
     }
 }
 
-fn plmn(c: &OsmoPlmnId) -> Plmn {
+pub fn plmn(c: &OsmoPlmnId) -> Plmn {
     let mnc = Mnc::new(c.mnc, c.mnc_3_digits).unwrap();
     Plmn::new(Mcc::new(c.mcc).unwrap(), mnc)
 }
 
 /// A codec list argument for both APIs. A codec of unknown type has none in the preferred one.
-fn codecs(record: &Record) -> (Option<Vec<Gsm0808SpeechCodec>>, Option<SpeechCodecList>) {
+pub fn codecs(record: &Record) -> (Option<Vec<Gsm0808SpeechCodec>>, Option<SpeechCodecList>) {
     match record.get("codecs") {
         None => (None, None),
         Some("!") => {
@@ -96,18 +101,18 @@ fn codecs(record: &Record) -> (Option<Vec<Gsm0808SpeechCodec>>, Option<SpeechCod
     }
 }
 
-fn address(record: &Record) -> Option<SocketAddr> {
+pub fn address(record: &Record) -> Option<SocketAddr> {
     let value = record.hex("address")?;
     Some(AoipTransportAddress::decode(&value).unwrap().0)
 }
 
-fn kc128(record: &Record) -> Option<[u8; 16]> {
+pub fn kc128(record: &Record) -> Option<[u8; 16]> {
     Some(record.hex("kc128")?.try_into().unwrap())
 }
 
 #[test]
 fn fixture_is_well_formed() {
-    fixture::check_corruptions(FIXTURE);
+    MESSAGES.check_corruptions(FIXTURE);
 }
 
 #[test]
@@ -603,7 +608,7 @@ fn assignment_results_match_c_unless_they_are_too_long() {
 }
 
 /// A Cell Identifier List argument in C's struct.
-fn c_cells(value: &[u8]) -> Gsm0808CellIdList2 {
+pub fn c_cells(value: &[u8]) -> Gsm0808CellIdList2 {
     let mut list = Gsm0808CellIdList2::default();
     gsm0808_dec_cell_id_list2(&mut list, value);
     list.id_discr = value[0].into();

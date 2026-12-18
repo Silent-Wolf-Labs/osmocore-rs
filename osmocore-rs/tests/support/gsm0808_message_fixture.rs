@@ -1,63 +1,222 @@
-//! Shared fixture reader for the builders of the BSSMAP messages about a connection and of
-//! DTAP. Checks the shape of the C observations; the expected results come only from the
-//! recording.
+//! Shared reader for the fixtures of the builders of BSSMAP messages and of DTAP: those about
+//! a connection, and those for handovers. Checks the shape of the C observations; the expected
+//! results come only from the recording.
 
-pub const FINGERPRINT: u64 = 0x9ec601a772b05195;
 pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
-/// Record counts and the arguments each record has, in file order. Each kind has one
-/// contiguous section.
-pub const SECTIONS: &[(&str, usize, &[&str])] = &[
-    ("complete_layer3", 84, &["message", "cell", "codecs"]),
-    ("reset", 1, &[]),
-    ("reset_ack", 1, &[]),
-    ("clear_complete", 1, &[]),
-    ("classmark_request", 1, &[]),
-    ("clear_request", 256, &["cause"]),
-    ("clear_command_old", 256, &["cause"]),
-    ("clear_command", 512, &["cause", "csfb"]),
-    ("cipher_reject", 256, &["cause"]),
-    ("cipher_reject_ext", 128, &["class", "extension"]),
-    ("sapi_reject", 256, &["link_id", "cause"]),
-    ("cipher_command", 22, &["encryption", "mode", "kc128"]),
-    ("cipher_complete", 294, &["message", "algorithm"]),
-    ("classmark_update", 55, &["classmark2", "classmark3"]),
-    ("lcls_control", 81, &["config", "control"]),
-    ("lcls_control_ack", 9, &["status"]),
-    ("lcls_notification", 18, &["status", "break"]),
-    (
-        "assignment_request",
-        201,
-        &[
-            "channel_type",
-            "cic",
-            "address",
-            "codecs",
-            "call_id",
-            "kc128",
-            "lcls",
-        ],
-    ),
-    (
-        "assignment_complete",
-        68,
-        &[
-            "rr_cause",
-            "channel",
-            "algorithm",
-            "speech",
-            "address",
-            "codec",
-            "codecs",
-            "status",
-        ],
-    ),
-    ("assignment_failure", 526, &["cause", "rr_cause", "codecs"]),
-    ("paging", 303, &["imsi", "tmsi", "cells", "needed"]),
-    ("paging_old", 9, &["lacs"]),
-    ("common_id", 18, &["imsi", "selected", "last_eutran"]),
-    ("dtap", 274, &["message", "link_id"]),
-    ("dtap_prepend", 274, &["message", "link_id"]),
-];
+
+/// A kind of record: its name, its count, and the arguments each record has.
+pub type Section = (&'static str, usize, &'static [&'static str]);
+
+/// What a fixture has to look like.
+pub struct Fixture {
+    schema: &'static str,
+    fingerprint: u64,
+    /// The sections in file order. Each kind has one, and it's contiguous.
+    pub sections: &'static [Section],
+    /// Edits that each break one rule.
+    corruptions: &'static [(&'static str, &'static str)],
+}
+
+pub const MESSAGES: Fixture = Fixture {
+    schema: "gsm0808_message-v1",
+    fingerprint: 0x9ec601a772b05195,
+    sections: &[
+        ("complete_layer3", 84, &["message", "cell", "codecs"]),
+        ("reset", 1, &[]),
+        ("reset_ack", 1, &[]),
+        ("clear_complete", 1, &[]),
+        ("classmark_request", 1, &[]),
+        ("clear_request", 256, &["cause"]),
+        ("clear_command_old", 256, &["cause"]),
+        ("clear_command", 512, &["cause", "csfb"]),
+        ("cipher_reject", 256, &["cause"]),
+        ("cipher_reject_ext", 128, &["class", "extension"]),
+        ("sapi_reject", 256, &["link_id", "cause"]),
+        ("cipher_command", 22, &["encryption", "mode", "kc128"]),
+        ("cipher_complete", 294, &["message", "algorithm"]),
+        ("classmark_update", 55, &["classmark2", "classmark3"]),
+        ("lcls_control", 81, &["config", "control"]),
+        ("lcls_control_ack", 9, &["status"]),
+        ("lcls_notification", 18, &["status", "break"]),
+        (
+            "assignment_request",
+            201,
+            &[
+                "channel_type",
+                "cic",
+                "address",
+                "codecs",
+                "call_id",
+                "kc128",
+                "lcls",
+            ],
+        ),
+        (
+            "assignment_complete",
+            68,
+            &[
+                "rr_cause",
+                "channel",
+                "algorithm",
+                "speech",
+                "address",
+                "codec",
+                "codecs",
+                "status",
+            ],
+        ),
+        ("assignment_failure", 526, &["cause", "rr_cause", "codecs"]),
+        ("paging", 303, &["imsi", "tmsi", "cells", "needed"]),
+        ("paging_old", 9, &["lacs"]),
+        ("common_id", 18, &["imsi", "selected", "last_eutran"]),
+        ("dtap", 274, &["message", "link_id"]),
+        ("dtap_prepend", 274, &["message", "link_id"]),
+    ],
+    corruptions: &[
+        (r#""kind":"reset""#, r#""kind":"reset_ack""#),
+        (r#""kind":"paging","imsi""#, r#""kind":"paging","tmsi""#),
+        (r#""cause":"1""#, r#""cause":"01""#),
+        (r#""cause":"1""#, r#""cause":1"#),
+        (
+            r#""cell":"310.410.1.4660.65244""#,
+            r#""cell":"310.410.1.4660""#,
+        ),
+        (r#""selected":"310.410.1""#, r#""selected":"310.410.x""#),
+        (r#""codecs":"!""#, r#""codecs":"?""#),
+        (r#""mode":"00""#, r#""mode":"0""#),
+        (r#""l3":"2""#, r#""l3":"0""#),
+        (r#""l3":"0","l4":"8""#, r#""l3":"0","l4":"11""#),
+        (r#""out":"000430040120""#, r#""out":"000530040120""#),
+        (r#""out":"000430040120""#, r#""out":"010430040120""#),
+        (
+            r#""l3":"0","l4":"-","out":"000430040120""#,
+            r#""l3":"-","l4":"-","out":"-""#,
+        ),
+    ],
+};
+
+pub const HANDOVER: Fixture = Fixture {
+    schema: "gsm0808_handover-v1",
+    fingerprint: 0xb954efb1850038e9,
+    sections: &[
+        (
+            "handover_required",
+            337,
+            &[
+                "cause",
+                "cells",
+                "current_channel",
+                "speech_version",
+                "info",
+                "extra",
+                "channel2",
+                "eutran",
+            ],
+        ),
+        ("handover_required_reject", 259, &["cause"]),
+        (
+            "handover_request",
+            158,
+            &[
+                "channel_type",
+                "encryption",
+                "classmark1",
+                "classmark2",
+                "classmark3",
+                "serving",
+                "target",
+                "cause",
+                "current_channel",
+                "speech_version",
+                "chosen_algorithm",
+                "info",
+                "extra",
+                "channel2",
+                "eutran",
+                "raw",
+                "imsi",
+                "address",
+                "codecs",
+                "call_id",
+                "kc128",
+                "gcr",
+            ],
+        ),
+        (
+            "handover_request_ack",
+            84,
+            &[
+                "message",
+                "chosen_channel",
+                "chosen_algorithm",
+                "speech_version",
+                "address",
+                "codecs",
+                "codec",
+            ],
+        ),
+        (
+            "handover_request_ack_old",
+            26,
+            &[
+                "message",
+                "chosen_channel",
+                "chosen_algorithm",
+                "speech_version",
+            ],
+        ),
+        ("handover_command", 51, &["message", "cell_id", "raw"]),
+        ("handover_detect", 1, &[]),
+        ("handover_succeeded", 1, &[]),
+        (
+            "handover_complete",
+            100,
+            &[
+                "rr_cause",
+                "codec",
+                "codecs",
+                "chosen_algorithm",
+                "chosen_channel",
+                "lcls_status",
+            ],
+        ),
+        ("handover_failure", 281, &["cause", "rr_cause", "codecs"]),
+        (
+            "handover_performed",
+            301,
+            &[
+                "cause",
+                "cell_id",
+                "chosen_channel",
+                "chosen_algorithm",
+                "speech_version",
+                "codec",
+                "lcls_status",
+            ],
+        ),
+    ],
+    corruptions: &[
+        (
+            r#""kind":"handover_detect""#,
+            r#""kind":"handover_succeeded""#,
+        ),
+        (r#""cause":"1""#, r#""cause":"01""#),
+        (r#""info":"1""#, r#""info":"x""#),
+        (r#""extra":"010""#, r#""extra":"01""#),
+        (r#""extra":"010""#, r#""extra":"012""#),
+        (r#""eutran":"310.410.1""#, r#""eutran":"310.410""#),
+        (r#""current_channel":"18""#, r#""current_channel":"1""#),
+        (r#""codec":"!""#, r#""codec":"?""#),
+        (r#""l3":"0""#, r#""l3":"2""#),
+        (r#""l4":"-""#, r#""l4":"2""#),
+        (r#""out":"00011b""#, r#""out":"00021b""#),
+        (r#""out":"00011b""#, r#""out":"01011b""#),
+        (
+            r#""l3":"0","l4":"-","out":"00011b""#,
+            r#""l3":"-","l4":"-","out":"-""#,
+        ),
+    ],
+};
 
 /// A message C built.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -152,11 +311,14 @@ fn well_formed(key: &str, value: &str) -> bool {
                     .all(|byte| byte.is_ascii_graphic() || byte == b' ')
         }
         "cell" => value.split('.').count() == 5 && value.split('.').all(number),
-        "selected" | "last_eutran" => {
+        "extra" => {
+            value == "-" || value.len() == 3 && value.bytes().all(|b| matches!(b, b'0' | b'1'))
+        }
+        "selected" | "last_eutran" | "eutran" => {
             value == "-" || value.split('.').count() == 3 && value.split('.').all(number)
         }
         "cause" | "csfb" | "class" | "extension" | "link_id" | "algorithm" | "config"
-        | "control" | "status" | "break" | "channel" | "speech" => number(value),
+        | "control" | "status" | "break" | "channel" | "speech" | "info" => number(value),
         "cic" | "call_id" | "tmsi" => value == "-" || number(value),
         "codec" | "codecs" | "lcls" if value == "!" => true,
         _ => value == "-" || hex_digits(value).is_ok(),
@@ -184,6 +346,11 @@ fn consistent(record: &Record) -> bool {
                 | "assignment_complete"
                 | "assignment_failure"
                 | "common_id"
+                | "handover_request"
+                | "handover_request_ack"
+                | "handover_complete"
+                | "handover_failure"
+                | "handover_performed"
         );
     };
     let dtap = record.kind.starts_with("dtap");
@@ -243,68 +410,56 @@ fn record(kind: &'static str, keys: &[&'static str], line: &str) -> Result<Recor
     }
 }
 
-pub fn parse(text: &str) -> Result<Vec<Record>, String> {
-    let mut lines = text.lines();
-    let metadata = format!(r#"{{"schema":"gsm0808_message-v1","libosmocore_commit":"{COMMIT}"}}"#);
-    if lines.next() != Some(metadata.as_str()) {
-        return Err("metadata must name the schema and pinned revision".to_owned());
-    }
-    let mut records = Vec::new();
-    for (kind, count, keys) in SECTIONS {
-        for _ in 0..*count {
-            let line = lines.next().ok_or("the fixture ends early")?;
-            records.push(record(kind, keys, line)?);
+impl Fixture {
+    pub fn parse(&self, text: &str) -> Result<Vec<Record>, String> {
+        let mut lines = text.lines();
+        let schema = self.schema;
+        let metadata = format!(r#"{{"schema":"{schema}","libosmocore_commit":"{COMMIT}"}}"#);
+        if lines.next() != Some(metadata.as_str()) {
+            return Err("metadata must name the schema and pinned revision".to_owned());
+        }
+        let mut records = Vec::new();
+        for (kind, count, keys) in self.sections {
+            for _ in 0..*count {
+                let line = lines.next().ok_or("the fixture ends early")?;
+                records.push(record(kind, keys, line)?);
+            }
+        }
+        match lines.next() {
+            None => Ok(records),
+            Some(line) => Err(format!("after the last section: {line}")),
         }
     }
-    match lines.next() {
-        None => Ok(records),
-        Some(line) => Err(format!("after the last section: {line}")),
+
+    pub fn validate(&self, text: &str) -> Vec<Record> {
+        assert_eq!(
+            fingerprint(text),
+            self.fingerprint,
+            "direct C observations changed"
+        );
+        self.parse(text)
+            .expect("committed fixture must be well formed")
     }
-}
 
-pub fn validate(text: &str) -> Vec<Record> {
-    assert_eq!(
-        fingerprint(text),
-        FINGERPRINT,
-        "direct C observations changed"
-    );
-    parse(text).expect("committed fixture must be well formed")
-}
-
-/// Each edit breaks one rule, and `parse` must report it.
-pub fn check_corruptions(text: &str) {
-    let replace = |from: &str, to: &str| {
-        assert!(text.contains(from), "corruption target {from} is missing");
-        text.replacen(from, to, 1)
-    };
-    let lines = text.lines().collect::<Vec<_>>();
-    let truncated = lines[..lines.len() - 1].join("\n");
-    let extended = format!("{text}{}\n", lines[lines.len() - 1]);
-    for corrupt in [
-        replace("gsm0808_message-v1", "gsm0808_message-v2"),
-        replace(COMMIT, "0000000000000000000000000000000000000000"),
-        replace(r#""kind":"reset""#, r#""kind":"reset_ack""#),
-        replace(r#""kind":"paging","imsi""#, r#""kind":"paging","tmsi""#),
-        replace(r#""cause":"1""#, r#""cause":"01""#),
-        replace(r#""cause":"1""#, r#""cause":1"#),
-        replace(
-            r#""cell":"310.410.1.4660.65244""#,
-            r#""cell":"310.410.1.4660""#,
-        ),
-        replace(r#""selected":"310.410.1""#, r#""selected":"310.410.x""#),
-        replace(r#""codecs":"!""#, r#""codecs":"?""#),
-        replace(r#""mode":"00""#, r#""mode":"0""#),
-        replace(r#""l3":"2""#, r#""l3":"0""#),
-        replace(r#""l3":"0","l4":"8""#, r#""l3":"0","l4":"11""#),
-        replace(r#""out":"000430040120""#, r#""out":"000530040120""#),
-        replace(r#""out":"000430040120""#, r#""out":"010430040120""#),
-        replace(
-            r#""l3":"0","l4":"-","out":"000430040120""#,
-            r#""l3":"-","l4":"-","out":"-""#,
-        ),
-        truncated,
-        extended,
-    ] {
-        assert!(parse(&corrupt).is_err(), "corruption was accepted");
+    /// `parse` must report every edit that breaks a rule.
+    pub fn check_corruptions(&self, text: &str) {
+        let replace = |from: &str, to: &str| {
+            assert!(text.contains(from), "corruption target {from} is missing");
+            text.replacen(from, to, 1)
+        };
+        let lines = text.lines().collect::<Vec<_>>();
+        let mut corrupt = vec![
+            replace(self.schema, "gsm0808_message-v2"),
+            replace(COMMIT, "0000000000000000000000000000000000000000"),
+            lines[..lines.len() - 1].join("\n"),
+            format!("{text}{}\n", lines[lines.len() - 1]),
+        ];
+        corrupt.extend(self.corruptions.iter().map(|(from, to)| replace(from, to)));
+        for (index, corrupt) in corrupt.iter().enumerate() {
+            assert!(
+                self.parse(corrupt).is_err(),
+                "corruption {index} was accepted"
+            );
+        }
     }
 }

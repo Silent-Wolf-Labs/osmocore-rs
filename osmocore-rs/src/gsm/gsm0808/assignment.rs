@@ -140,29 +140,14 @@ impl AssignmentComplete {
     /// The message with its BSSAP header.
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
         Elements::new(MessageType::AssignmentComplete)
-            .fixed(ElementId::RrCause, self.rr_cause.map(|cause| [cause]))
-            .fixed(
-                ElementId::ChosenChannel,
-                self.channel.map(|channel| [channel.0]),
-            )
-            .fixed(
-                ElementId::ChosenEncryptionAlgorithm,
-                self.algorithm.map(|algorithm| [algorithm.code()]),
-            )
-            .fixed(
-                ElementId::SpeechVersion,
-                self.speech_version.map(|version| [version.code()]),
-            )
+            .rr_cause(self.rr_cause)
+            .channel(self.channel)
+            .algorithm(self.algorithm)
+            .speech_version(self.speech_version)
             .address(self.address.as_ref())
-            .variable(
-                ElementId::SpeechCodec,
-                self.codec.as_ref().map(SpeechCodec::encode),
-            )
+            .codec(self.codec.as_ref())
             .codecs(self.codecs.as_ref())?
-            .fixed(
-                ElementId::LclsBssStatus,
-                self.lcls_status.map(|status| [status.code()]),
-            )
+            .lcls_status(self.lcls_status)
             .finish()
     }
 }
@@ -183,7 +168,7 @@ impl AssignmentFailure {
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
         Elements::new(MessageType::AssignmentFailure)
             .cause(self.cause)
-            .fixed(ElementId::RrCause, self.rr_cause.map(|cause| [cause]))
+            .rr_cause(self.rr_cause)
             .codecs(self.codecs.as_ref())?
             .finish()
     }

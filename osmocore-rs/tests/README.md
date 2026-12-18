@@ -59,7 +59,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `osmo_auc_gen` | The `osmo_auc_gen` example against recorded runs of the C `osmo-auc-gen` utility |
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
-| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, DTAP, and the Global Call Reference, through the preferred and compat APIs |
+| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection and for handovers, DTAP, and the Global Call Reference, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1167,6 +1167,15 @@ C's documentation, and counts the records that differ. `gsm0808/message_behavior
 the longest messages, parsing a message back, errors, calls for which C aborts, and keys in
 debug output. Regenerate the fixture from `gsmtap-rs` with
 `reference/gsm0808/run_message_vector.sh`.
+
+`gsm0808/handover_vectors.ndjson` records the builders of handover messages, for which
+upstream has no tests: every cause, every set of optional elements (for the HANDOVER REQUEST
+none, each, every two and all), every kind of cell, classmarks, and the longest messages.
+
+`gsm0808/handover_vectors.rs` replays every record against both APIs. Where C is wrong (LB-078
+and LB-082 to LB-085), it checks what C recorded, puts the element of TS 48.008 in its place,
+and counts the records that differ. It also parses corrected messages back. Regenerate the
+fixture from `gsmtap-rs` with `reference/gsm0808/run_handover_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! C's builders of the messages about a connection and of DTAP.
+//! C's builders of the messages about a connection and of DTAP, and what those of other
+//! messages share with them.
 //!
 //! Each returns a message with the 512 octets of headroom and the L3 header that C gives it,
 //! or `None` where C returns a null pointer. It's also `None` where C aborts, for a struct
@@ -37,13 +38,13 @@ const GSM48_MI_SIZE: usize = 32;
 const IMSI_DIGITS: usize = 15;
 
 /// A message with its type and no elements yet.
-fn start(message: MessageType) -> Option<Msgb> {
+pub(super) fn start(message: MessageType) -> Option<Msgb> {
     let mut msg = Msgb::with_headroom(SIZE, HEADROOM).ok()?;
     msg.put_slice(&[message.code()]).ok()?;
     Some(msg)
 }
 
-fn put_octet(msg: &mut Msgb, id: ElementId, octet: u8) -> Option<()> {
+pub(super) fn put_octet(msg: &mut Msgb, id: ElementId, octet: u8) -> Option<()> {
     msg.put_slice(&[id.code(), octet]).ok()
 }
 
@@ -58,33 +59,55 @@ fn push_header(msg: &mut Msgb, header: &[u8]) -> Result<(), MsgbError> {
 }
 
 /// Puts the BSSAP header before the message, and the L3 header at it.
-fn finish(mut msg: Msgb) -> Option<Msgb> {
+pub(super) fn finish(mut msg: Msgb) -> Option<Msgb> {
     push_header(&mut msg, &[BssapType::Management.code()]).ok()?;
     let offset = msg.data_offset();
     msg.set_layer_offset(3, Some(offset)).ok()?;
     Some(msg)
 }
 
-fn plain(message: MessageType) -> Option<Msgb> {
+pub(super) fn plain(message: MessageType) -> Option<Msgb> {
     finish(start(message)?)
 }
 
-fn with_cause(message: MessageType, cause: u16) -> Option<Msgb> {
+pub(super) fn with_cause(message: MessageType, cause: u16) -> Option<Msgb> {
     let mut msg = start(message)?;
     gsm0808_enc_cause(&mut msg, cause).ok()?;
     finish(msg)
 }
 
 /// Appends the codecs, if there are any to append.
-fn put_codecs(msg: &mut Msgb, scl: Option<&[Gsm0808SpeechCodec]>) -> Option<()> {
+pub(super) fn put_codecs(msg: &mut Msgb, scl: Option<&[Gsm0808SpeechCodec]>) -> Option<()> {
     let Some(scl) = scl else { return Some(()) };
     let rc = gsm0808_enc_speech_codec_list2(msg, scl).ok()?;
     (rc >= 0).then_some(())
 }
 
-fn put_address(msg: &mut Msgb, ss: Option<&SocketAddr>) -> Option<()> {
+pub(super) fn put_address(msg: &mut Msgb, ss: Option<&SocketAddr>) -> Option<()> {
     let Some(ss) = ss else { return Some(()) };
     (gsm0808_enc_aoip_trasp_addr(msg, ss) > 0).then_some(())
+}
+
+pub(super) fn put_codec(msg: &mut Msgb, sc: Option<&Gsm0808SpeechCodec>) -> Option<()> {
+    let Some(sc) = sc else { return Some(()) };
+    (gsm0808_enc_speech_codec2(msg, sc).ok()? >= 0).then_some(())
+}
+
+pub(super) fn put_call_id(msg: &mut Msgb, ci: Option<u32>) -> Option<()> {
+    let Some(ci) = ci else { return Some(()) };
+    let id = ElementId::CallIdentifier.code();
+    msg.put_tv_fixed(id, &ci.to_le_bytes()).ok()
+}
+
+/// Appends an IMSI that nothing checks (TD-019): its first 16 characters, with 0 for any that
+/// isn't a hex digit. C aborts for over 32.
+pub(super) fn put_unchecked_imsi(msg: &mut Msgb, imsi: &[u8]) -> Option<()> {
+    if c_text(imsi).len() > GSM48_MI_SIZE {
+        return None;
+    }
+    let mut mid = [0; GSM48_MID_MAX_SIZE];
+    let len = usize::try_from(gsm48_generate_mid_from_imsi(&mut mid, imsi)).ok()?;
+    msg.put_tlv(ElementId::Imsi.code(), &mid[2..len]).ok()
 }
 
 /// `gsm0808_create_layer3_2`: the layer 3 message, from its L3 header, with the cell's CGI and
@@ -316,10 +339,7 @@ pub fn gsm0808_create_ass2(
     }
     put_address(&mut msg, ss)?;
     put_codecs(&mut msg, scl)?;
-    if let Some(ci) = ci {
-        let id = ElementId::CallIdentifier.code();
-        msg.put_tv_fixed(id, &ci.to_le_bytes()).ok()?;
-    }
+    put_call_id(&mut msg, ci)?;
     if let Some(kc) = kc {
         gsm0808_enc_kc128(&mut msg, kc).ok()?;
     }
@@ -396,11 +416,7 @@ pub fn gsm0808_create_ass_compl2(
         put_octet(&mut msg, ElementId::SpeechVersion, speech_mode)?;
     }
     put_address(&mut msg, ss)?;
-    if let Some(sc) = sc
-        && gsm0808_enc_speech_codec2(&mut msg, sc).ok()? < 0
-    {
-        return None;
-    }
+    put_codec(&mut msg, sc)?;
     put_codecs(&mut msg, scl)?;
     if lcls_bss_status != LCLS_NA {
         put_octet(&mut msg, ElementId::LclsBssStatus, lcls_bss_status)?;
@@ -438,13 +454,8 @@ pub fn gsm0808_create_paging2(
     cil: &Gsm0808CellIdList2,
     chan_needed: Option<u8>,
 ) -> Option<Msgb> {
-    if c_text(imsi).len() > GSM48_MI_SIZE {
-        return None;
-    }
     let mut msg = start(MessageType::Paging)?;
-    let mut mid = [0; GSM48_MID_MAX_SIZE];
-    let len = usize::try_from(gsm48_generate_mid_from_imsi(&mut mid, imsi)).ok()?;
-    msg.put_tlv(ElementId::Imsi.code(), &mid[2..len]).ok()?;
+    put_unchecked_imsi(&mut msg, imsi)?;
     if let Some(tmsi) = tmsi {
         msg.put_tlv(ElementId::Tmsi.code(), &tmsi.to_be_bytes())
             .ok()?;

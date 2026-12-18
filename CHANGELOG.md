@@ -73,6 +73,11 @@
   `Dtap`. Also C's builders in `compat::gsm0808`. A message that its length octet can't count
   is an error, and CIPHER MODE COMPLETE follows the specification, unlike libosmocore and
   osmo-msc (LB-077).
+- BSSMAP handover messages in `gsm::gsm0808`: required and its reject, request and its
+  acknowledge, command, detect, succeeded, complete, failure and performed, and
+  `OldBssToNewBssInformation`. Also C's builders in `compat::gsm0808`, and
+  `compat::gsm48::OsmoGsm48Classmark`. The RR cause, Classmark 1 and chosen channel are as
+  the specification has them, unlike libosmocore's (LB-082 to LB-085).
 - `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
   type.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
