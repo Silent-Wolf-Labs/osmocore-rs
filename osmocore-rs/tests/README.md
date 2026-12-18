@@ -59,6 +59,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `osmo_auc_gen` | The `osmo_auc_gen` example against recorded runs of the C `osmo-auc-gen` utility |
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
+| `gsm0808` | BSSMAP element formats, names, causes and parsing, and the Global Call Reference, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1112,6 +1113,25 @@ room. Regenerate it from `gsmtap-rs` with `reference/gsm48_ie/run_gsm48_ie_vecto
 characters only C rejects, the 255-byte length limit and C's wrap, fillers before the end,
 headers and bytes past the IE, `max_len` bounding the length byte, and where
 `compat::gsm48_ie` stops instead of writing or reading past a buffer as C does.
+
+## BSSMAP observations
+
+`gsm0808/protocol_vectors.ndjson` records direct calls to libosmogsm's `gsm0808.h`,
+`gsm0808_utils.h` and `gsm29205.h` APIs: both element definition tables, the names of all
+256 values in eleven tables, the Diagnostics locations, causes of every octet and the
+two-octet forms, and Global Call References with every length byte and input length. It
+parses each tag with both tables, messages laid out as TS 48.008 has them, and messages from
+C's own builders. Upstream's `gsm29205_test` and `test_dec_confusion` are replayed.
+
+`gsm0808/protocol_vectors.rs` replays every record against `compat::gsm0808` and
+`compat::gsm29205`, and against the preferred types. Where C is wrong (LB-055 to LB-060), it
+checks that C gave the recorded wrong result and that Rust gives the specification's. Every
+parse is also repeated with C's own table, which gives C's result. Regenerate it from
+`gsmtap-rs` with `reference/gsm0808/run_protocol_vector.sh`.
+
+`gsm0808/behavior.rs` covers every code's round trip, causes of one octet and for national
+use, cut-off and reserved causes, full message buffers, every element next to another, the
+elements before an unassigned one, and each length of a Global Call Reference.
 
 ## GSM 05.03 xCCH observations
 

@@ -40,6 +40,14 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | --- | --- | --- | --- | --- | --- |
 | TD-003 (was LB-017) | `osmo_mobile_identity_decode` | A failure returns an error and zeroes the struct, so the TMSI is 0. The documentation promises both all-zero digits and `tmsi == GSM_RESERVED_TMSI`, which share a union and can't both hold; `_from_l3_buf` leaves `GSM_RESERVED_TMSI` when its own checks fail | A caller that tests the TMSI against `GSM_RESERVED_TMSI` after a failure, as documented, doesn't see it; the documentation should match the union | Preferred: error only. `compat`: zeroes, as C does | Unreported |
 
+## BSSMAP
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-011 | `gsm0808_get_cause` | Documented to return the "Cause value". For a two-octet cause it returns only the second octet, which is for national use (TS 48.008 3.2.2.5). Upstream's `test_create_cipher_reject_ext` expects that, so it's intended | A caller can't tell a national cause from the one-octet cause with the same number: `80 41` and `41`, GERAN Iu-mode failure, both give 0x41. `gsm0808_cause_class` of the result isn't the cause's class either. `gsm0808_enc_cause` takes both octets, so the two aren't inverses | Preferred: `Cause` keeps the class and tells the two apart. `compat`: C's value | Unreported |
+
 ## Speech codecs
 
 Details: [codec guide](../osmocore-rs/src/codec/README.md).

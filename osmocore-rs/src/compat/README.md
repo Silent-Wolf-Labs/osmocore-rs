@@ -26,8 +26,10 @@ C library and export no C ABI.
 | [gea.rs](gea.rs) | Integer algorithms and directions, -34 and -22 results, C's 1,523-byte limit, names for C's table, 32-bit SAPI arithmetic | [gea](../gsm/gea.rs) |
 | [gsm0502.rs](gsm0502.rs) | Integer comparison, input-returning remap, negative CCCH codes and wrapping paging values | [gsm0502](../gsm/gsm0502.rs) |
 | [gsm0503.rs](gsm0503.rs) | Integer status and output parameters for xCCH coding | [gsm0503](../coding/gsm0503/mod.rs) |
+| [gsm0808.rs](gsm0808.rs) | Names of any octet with `unknown 0x..` for others, causes as integers, the second octet alone for a national cause, -22 and -74 results | [gsm0808](../gsm/gsm0808/mod.rs) |
 | [gsm23003.rs](gsm23003.rs) | C's identity structs with any 16-bit MCC and MNC, NUL-ended and NULL text, -22 and -1 results, `snprintf` truncation, and the domain parsers' results where `sscanf` fails | [gsm23003](../gsm/gsm23003.rs) |
 | [gsm23236.rs](gsm23236.rs) | C's `int16_t` NRIs and ranges, -1, 1, -2, 2 and -3 results, bit lengths of 0 and past 15, truncating TMSI writes, the VTY's `strtoll` parsing and messages, and -1 where C divides by zero | [gsm23236](../gsm/gsm23236.rs) |
+| [gsm29205.rs](gsm29205.rs) | C's struct with any network ID length, 0 bytes for one that can't be encoded, -2, -22 and -74 results with partly written outputs | [gsm29205](../gsm/gsm29205.rs) |
 | [gsm48.rs](gsm48.rs) | C's legacy `gprs_ra_id` and Mobile Identity struct with its union, packed structs as byte arrays, hex digits, unchecked legacy functions, -5, -22, -28, -74 and -95 results | [gsm48](../gsm/gsm48.rs) |
 | [gsm48_ie.rs](gsm48_ie.rs) | C's output buffers, `max_len` as the buffer size (upstream's fix for OS#7126), partial writes before -22, NUL fillers mid-number, -5, -22 and -28 results | [gsm48_ie](../gsm/gsm48_ie.rs) |
 | [gsm_utils.rs](gsm_utils.rs) | Integer band and type values, -22 and 0xffff error results, `gsm_time` fields that can disagree, bounded and NUL-terminated 7-bit buffers, wrapped header lengths | [gsm_utils](../gsm/gsm_utils/mod.rs) |

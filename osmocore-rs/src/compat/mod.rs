@@ -41,11 +41,17 @@ pub mod gsm0502;
 /// Recorded GSM 05.03 compatibility contracts.
 pub mod gsm0503;
 
+/// Recorded BSSMAP (GSM 08.08) compatibility contracts.
+pub mod gsm0808;
+
 /// Recorded 3GPP TS 23.003 identity compatibility contracts.
 pub mod gsm23003;
 
 /// Recorded 3GPP TS 23.236 NRI compatibility contracts.
 pub mod gsm23236;
+
+/// Recorded 3GPP TS 29.205 Global Call Reference compatibility contracts.
+pub mod gsm29205;
 
 /// Recorded 3GPP TS 24.008 identity encoding compatibility contracts.
 pub mod gsm48;
