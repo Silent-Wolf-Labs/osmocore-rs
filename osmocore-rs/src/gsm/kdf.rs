@@ -34,6 +34,7 @@
 //! # let _ = (integrity, second);
 //! ```
 
+pub use crate::gsm::auth::Kc128;
 use crate::gsm::auth::{Ck, Ik, fixed_key};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
@@ -48,11 +49,6 @@ pub const PLMN_ID_BYTES: usize = 3;
 /// Bytes in a sequence number concealed by its anonymity key.
 pub const SQN_BYTES: usize = 6;
 
-fixed_key!(
-    /// A 128-bit GSM cipher key, as A5/4 and GEA4 take it.
-    Kc128,
-    16
-);
 fixed_key!(
     /// The LTE key shared by the UE and the MME, from which the others derive.
     Kasme,

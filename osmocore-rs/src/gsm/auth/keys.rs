@@ -49,6 +49,11 @@ fixed_key!(
     8
 );
 fixed_key!(
+    /// A 128-bit GSM cipher key, as A5/4 and GEA4 take it.
+    Kc128,
+    16
+);
+fixed_key!(
     /// A UMTS cipher key.
     Ck,
     16

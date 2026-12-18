@@ -18,7 +18,7 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
-| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, and DTAP |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
@@ -436,9 +436,9 @@ bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so
 ## BSSMAP
 
 [gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
-on the A interface (GSM 08.08, now 3GPP TS 48.008), its cell identifiers, and the elements
-that describe a channel. The message builders and the group call and location elements
-aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
+on the A interface (GSM 08.08, now 3GPP TS 48.008), its cell identifiers, the elements
+that describe a channel, and the messages about a connection. The handover, group call and
+location messages and their elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
 identifies a call for local switching (LCLS).
 
 - **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
@@ -462,7 +462,11 @@ identifies a call for local switching (LCLS).
   the AMR modes of 3GPP TS 28.062.
 - **Other elements:** `EncryptionInformation`, whose `Debug` output hides the key,
   `AoipTransportAddress`, `CallIdentifier`, and `Lcls` for the four LCLS elements of a
-  request. The Osmux CID and Kc128 are only in `compat`, as their values need no decoding.
+  request. The Osmux CID is only in `compat`, as its value needs no decoding.
+- **Messages:** each is a struct, such as `AssignmentRequest` or `Paging`, with an `Option`
+  for every optional element that C can send. `encode` gives the octets with their BSSAP
+  header, or a `MessageError`. To read one, use `BSSMAP_ELEMENTS` and the elements' `decode`.
+- **DTAP:** `Dtap` is a layer 3 message with its link, a `Dlci`.
 
 Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
 behavior for each of them, apart from the bugs.
@@ -504,12 +508,27 @@ behavior for each of them, apart from the bugs.
 | An unknown speech version in a Channel Type | Returned as it is | Left out, or an error if there is no other; `compat` keeps it |
 | A reserved channel rate and type | Returned as it is | `ChannelTypeError::Rate`; `compat` keeps it |
 | Over 9 speech versions, an unknown indicator, a transparent service with allowed rates, or an algorithm that isn't 1 to 8, to encode | Aborts | An error or can't be built; `compat` returns an error |
+| A message of over 255 octets | Sent with a length octet that has wrapped, and partly cut ([LB-078](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `MessageError::TooLong`; `compat` returns `None` |
+| The layer 3 message of a CIPHER MODE COMPLETE | Sent whole ([LB-077](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both leave out its first two octets; see below |
+| An LCLS-NOTIFICATION with a break request | Has the status too ([LB-080](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both send only the request |
+| An IMSI of over 15 digits in a COMMON ID | Cut to 15 ([LB-081](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built; `compat` returns `None` |
+| An invalid IMSI to page | Another subscriber's, or aborts ([TD-019](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Can't be built; `compat` keeps C's results, and returns `None` where it aborts |
+| A5/4 without a Kc128, a classmark of the wrong length, or an unknown LCLS status to send | Sent ([TD-018](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error or can't be built; `compat` keeps C's results |
+| An assignment with a broken Global Call Reference | Sent with half an element ([LB-073](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built; `compat` returns `None` |
 | A list of more than 127 cells | `gsm0808_cell_id_list_add` returns -28 | Can be built, but not encoded; `compat` returns -28 |
 
 The specification gives LAI, LAC and BSS only for lists and SAI only for a single cell. C
 takes each in both, upstream's tests have a SAI list from a real MSC, and Rust does the same.
 The UTRAN kinds, 8 to 10 and 12, aren't decoded by C or here. NO-CELL and BSS match
 themselves, though C documents that they match nothing ([TD-013](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)).
+
+**CIPHER MODE COMPLETE and osmo-msc:** TS 48.008 3.1.14.1 wants the mobile station's message
+without its protocol discriminator and message type. osmo-bsc and osmo-msc both take it
+whole, so osmo-msc misreads what the specification and this crate have, and loses the IMEISV
+in it. To talk to osmo-msc, put the whole message into `CipherModeComplete::layer3_contents`.
+`compat` has no way to do that.
+
+RESET and RESET ACKNOWLEDGE have no A-Interface Selector, as in C.
 
 Half rate speech version 2 has no codec type, and a codec of unknown type ends a list with an
 error, as its length isn't known. A list without codecs is written and read, as upstream's

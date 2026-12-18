@@ -68,6 +68,13 @@
   `Lcls`, and the chosen and current channel. `AmrConfigurations` converts the preferred
   AMR configurations of 3GPP TS 28.062 to and from modes, and unlike libosmocore offers
   only those the modes cover. Also the C functions in `compat::gsm0808`.
+- BSSMAP messages about a connection in `gsm::gsm0808`: complete layer 3, reset, clear,
+  cipher mode, classmark, SAPI "n" reject, assignment, paging, common ID and LCLS, and
+  `Dtap`. Also C's builders in `compat::gsm0808`. A message that its length octet can't count
+  is an error, and CIPHER MODE COMPLETE follows the specification, unlike libosmocore and
+  osmo-msc (LB-077).
+- `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
+  type.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
   with C's `osmo_enc_gcr`, `osmo_dec_gcr` and `osmo_gcr_eq`.
 - `gsm::tlv::TlvDefinition::set` is now a `const fn`, for tables in a `static`.

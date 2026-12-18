@@ -59,7 +59,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `osmo_auc_gen` | The `osmo_auc_gen` example against recorded runs of the C `osmo-auc-gen` utility |
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
-| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, and the Global Call Reference, through the preferred and compat APIs |
+| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, DTAP, and the Global Call Reference, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1155,6 +1155,18 @@ or C's documentation, and counts the records that differ. `gsm0808/channel_behav
 covers round trips, calls for which C aborts, half rate AMR, the chosen and current channel,
 and keys in debug output. Regenerate the fixture from `gsmtap-rs` with
 `reference/gsm0808/run_channel_vector.sh`.
+
+`gsm0808/message_vectors.ndjson` records the builders of messages about a connection and of
+DTAP, with the offsets of their L3 and L4 headers: every cause, link and algorithm, every set
+of optional elements of the assignment messages, and lengths at and past what the length octet
+can count. Upstream's own tests of them run in the harness.
+
+`gsm0808/message_vectors.rs` replays every record against both APIs. Where C is wrong (LB-073
+and LB-077 to LB-081), it checks C's recorded result, takes the expected one from TS 48.008 or
+C's documentation, and counts the records that differ. `gsm0808/message_behavior.rs` covers
+the longest messages, parsing a message back, errors, calls for which C aborts, and keys in
+debug output. Regenerate the fixture from `gsmtap-rs` with
+`reference/gsm0808/run_message_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 
