@@ -4,8 +4,9 @@
 //! TS 48.008).
 //!
 //! So far this module has the protocol's message types, its information elements with their
-//! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists and
-//! the names libosmocore gives codes.
+//! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists, the
+//! elements that describe a channel (speech codecs, the Channel Type, encryption, AoIP
+//! addresses and LCLS), and the names libosmocore gives codes.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
 //!
@@ -57,7 +58,7 @@ macro_rules! codes {
                 self as u8
             }
 
-            /// The name, as libosmocore has it.
+            /// The name. It's the one libosmocore has, if it names these codes.
             pub const fn name(self) -> &'static str {
                 match self {
                     $(Self::$variant => $text,)*
@@ -116,20 +117,41 @@ macro_rules! definitions {
     (@def fixed $len:literal) => { TlvDef::fixed($len) };
 }
 
+mod address;
+mod amr;
 mod cause;
 mod cell_id;
 mod cell_id_segment;
+mod channel;
+mod channel_type;
 mod diagnostics;
 mod elements;
+mod encryption;
+mod lcls;
 mod message;
+mod speech_codec;
 mod values;
 
+pub use address::{AoipTransportAddress, CallIdentifier};
+pub use amr::{AmrCodec, AmrConfigurations, AmrMode, AmrModes};
 pub use cause::{Cause, CauseClass, CauseCode, CauseError};
 pub use cell_id::{CellIdentifier, CellIdentifierError, CellIdentifierKind, CellIdentifierList};
 pub use cell_id_segment::{CellIdentifierListSegment, SegmentCells};
+pub use channel::{
+    AllocatedChannel, ChosenChannel, ChosenChannelMode, CurrentChannelMode, CurrentChannelType1,
+    CurrentChannelType2,
+};
+pub use channel_type::{
+    AllowedRates, AsymmetryPreference, ChannelType, ChannelTypeError, DataChannelRate, DataService,
+    MultislotNonTransparentRate, MultislotTransparentRate, NonTransparentRate,
+    SignallingChannelRate, SpeechChannelRate, TransparentRate,
+};
 pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
 pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
+pub use encryption::{EncryptionInformation, EncryptionInformationError, PermittedAlgorithms};
+pub use lcls::Lcls;
 pub use message::{BssapType, DlciSapi, MessageType};
+pub use speech_codec::{AmrWbCodec, Codec, SpeechCodec, SpeechCodecError, SpeechCodecList};
 pub use values::{
     ChosenEncryptionAlgorithm, LclsBssStatus, LclsConfiguration, LclsConnectionStatusControl,
     PermittedSpeech, SpeechCodecType,
