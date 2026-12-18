@@ -1,8 +1,12 @@
 //! BSSMAP (3GPP TS 48.008) and Global Call Reference (3GPP TS 29.205) comparisons against
 //! committed C observations.
 
+#[path = "../support/gsm0808_cell_id_fixture.rs"]
+mod cell_id_fixture;
 #[path = "../support/gsm0808_protocol_fixture.rs"]
 mod protocol_fixture;
 
 mod behavior;
+mod cell_id_behavior;
+mod cell_id_vectors;
 mod protocol_vectors;

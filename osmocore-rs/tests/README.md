@@ -59,7 +59,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `osmo_auc_gen` | The `osmo_auc_gen` example against recorded runs of the C `osmo-auc-gen` utility |
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
-| `gsm0808` | BSSMAP element formats, names, causes and parsing, and the Global Call Reference, through the preferred and compat APIs |
+| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, and the Global Call Reference, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1132,6 +1132,17 @@ parse is also repeated with C's own table, which gives C's result. Regenerate it
 `gsm0808/behavior.rs` covers every code's round trip, causes of one octet and for national
 use, cut-off and reserved causes, full message buffers, every element next to another, the
 elements before an unassigned one, and each length of a Global Call Reference.
+
+`gsm0808/cell_id_vectors.ndjson` records the cell identifier functions: encodes and decodes
+of every kind, length and first octet, lists at and past their longest, list segments from
+C's encoder and laid out as TS 48.008 has them, every two sample cells compared, adding to
+lists, CGI conversions and names. Upstream's own cell identifier tests run in the harness.
+
+`gsm0808/cell_id_vectors.rs` replays every record against both APIs. Where C is wrong (LB-061
+to LB-067), it checks C's recorded result and takes the expected one from the specification's
+layout or C's documentation. `gsm0808/cell_id_behavior.rs` covers the longest list of each
+kind, segments of every kind, cut-off shared values, and encoders that fail. Regenerate the
+fixture from `gsmtap-rs` with `reference/gsm0808/run_cell_id_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 

@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! C's BSSMAP helpers from `gsm0808.h`, `gsm0808_utils.h` and `protocol/gsm_08_08.h`: names
-//! of any octet, and causes as integers with C's status codes.
+//! of any octet, causes as integers with C's status codes, and cell identifiers in C's structs.
 //!
-//! The C bugs in these are corrected (LB-055 to LB-059 in `docs/libosmocore-bugs.md`): the
-//! definition tables have the formats TS 48.008 gives, `gsm0808_get_cause` ignores octets
+//! The C bugs in these are corrected (LB-055 to LB-059 and LB-061 to LB-067 in
+//! `docs/libosmocore-bugs.md`): the definition tables have the formats TS 48.008 gives, `gsm0808_get_cause` ignores octets
 //! after a cause and refuses a cut-off one, and a message name is spelled right.
 //! `gsm0808_get_cause` still returns a national cause without its class (TD-011).
 //!
-//! `msgb_put` aborts in C when a message has no room. `gsm0808_enc_cause` returns an error
-//! instead, having written nothing.
+//! For cell identifiers: an element too long for its length octet is an error, list segments
+//! have the layout TS 48.008 gives them or are refused where C's structs can't hold it, a SAC
+//! and a RAC count when cells are compared, and octets after a single cell are ignored.
+//!
+//! `msgb_put` aborts in C when a message has no room. The encoders return an error instead,
+//! having written nothing.
 
 use std::borrow::Cow;
 
@@ -20,6 +24,10 @@ use crate::gsm::gsm0808::{
     LclsConfiguration, LclsConnectionStatusControl, MessageType, PermittedSpeech, SpeechCodecType,
 };
 use crate::gsm::tlv::{TlvDefinition, TlvError, TlvParsed};
+
+mod cell_id;
+
+pub use cell_id::*;
 
 /// `gsm0808_old_bss_to_new_bss_info_att_tlvdef`.
 pub use crate::gsm::gsm0808::FIELD_ELEMENTS as GSM0808_OLD_BSS_TO_NEW_BSS_INFO_ATT_TLVDEF;
