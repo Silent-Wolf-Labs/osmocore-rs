@@ -29,16 +29,19 @@ pub struct OsmoGcrParsed {
     pub cr: [u8; 5],
 }
 
+/// The encoding, or `None` for a network ID that isn't 3 to 5 octets long.
+pub(super) fn gcr_octets(gcr: &OsmoGcrParsed) -> Option<Vec<u8>> {
+    let net = gcr.net.get(..usize::from(gcr.net_len))?;
+    let reference = GlobalCallReference::new(net, gcr.node, gcr.cr).ok()?;
+    Some(reference.encode())
+}
+
 /// `osmo_enc_gcr`: appends the Global Call Reference and returns the bytes added, 0 for no
 /// reference or a network ID that isn't 3 to 5 octets long.
 pub fn osmo_enc_gcr(msg: &mut Msgb, gcr: Option<&OsmoGcrParsed>) -> Result<u8, MsgbError> {
-    let encoded = gcr
-        .and_then(|gcr| Some((gcr, gcr.net.get(..usize::from(gcr.net_len))?)))
-        .and_then(|(gcr, net)| GlobalCallReference::new(net, gcr.node, gcr.cr).ok());
-    let Some(encoded) = encoded else {
+    let Some(bytes) = gcr.and_then(gcr_octets) else {
         return Ok(0);
     };
-    let bytes = encoded.encode();
     msg.put_slice(&bytes)?;
     Ok(bytes.len() as u8)
 }

@@ -63,6 +63,11 @@
   `CellIdentifierListSegment` and `SegmentCells` are the lists of group calls in the
   specification's layout, which libosmocore doesn't write or read. Also
   `gsm::gsm23003::LacCi`, and the C functions in `compat::gsm0808`.
+- The elements that describe a channel in `gsm::gsm0808`: `ChannelType`, `SpeechCodec` and
+  `SpeechCodecList`, `EncryptionInformation`, `AoipTransportAddress`, `CallIdentifier`,
+  `Lcls`, and the chosen and current channel. `AmrConfigurations` converts the preferred
+  AMR configurations of 3GPP TS 28.062 to and from modes, and unlike libosmocore offers
+  only those the modes cover. Also the C functions in `compat::gsm0808`.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
   with C's `osmo_enc_gcr`, `osmo_dec_gcr` and `osmo_gcr_eq`.
 - `gsm::tlv::TlvDefinition::set` is now a `const fn`, for tables in a `static`.

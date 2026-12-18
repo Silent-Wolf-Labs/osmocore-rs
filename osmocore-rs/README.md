@@ -59,7 +59,7 @@ Functional modules are grouped like libosmocore's sources.
 - `gsm48_ie`: 3GPP TS 24.008 BCD numbers, as in the called, calling and connected party
   numbers.
 - `gsm0808`: BSSMAP (3GPP TS 48.008) message types, element formats, causes, diagnostics,
-  cell identifiers and names, for the A interface between a BSC and an MSC.
+  cell identifiers, speech codecs, channel types, encryption, LCLS and names, for the A interface between a BSC and an MSC.
 - `gsm29205`: the Global Call Reference of 3GPP TS 29.205.
 - `tlv`: borrowed parsing and `Msgb` encoding of tag-length-value elements, and protocol validation.
 

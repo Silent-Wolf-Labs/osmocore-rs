@@ -18,7 +18,7 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
-| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers and names |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
@@ -436,8 +436,9 @@ bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so
 ## BSSMAP
 
 [gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
-on the A interface (GSM 08.08, now 3GPP TS 48.008), and its cell identifiers. The message
-builders and the other elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
+on the A interface (GSM 08.08, now 3GPP TS 48.008), its cell identifiers, and the elements
+that describe a channel. The message builders and the group call and location elements
+aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
 identifies a call for local switching (LCLS).
 
 - **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
@@ -453,6 +454,15 @@ identifies a call for local switching (LCLS).
 - **Group call cells:** `CellIdentifierListSegment` is one numbered part of a group call
   area. `SegmentCells` is its cells, and alone the value of the elements for established,
   released and other cells, which have no number.
+- **Channels:** `ChannelType` is what an MSC asks for: speech, data or signalling, each with
+  the channels it can have. `ChosenChannel`, `CurrentChannelType1` and `CurrentChannelType2`
+  split the octets that libosmocore leaves to its callers.
+- **Codecs:** `SpeechCodec` is a codec with its configurations and the A interface types it's
+  for, and `SpeechCodecList` several. `AmrConfigurations` converts S0 to S15 to and from
+  the AMR modes of 3GPP TS 28.062.
+- **Other elements:** `EncryptionInformation`, whose `Debug` output hides the key,
+  `AoipTransportAddress`, `CallIdentifier`, and `Lcls` for the four LCLS elements of a
+  request. The Osmux CID and Kc128 are only in `compat`, as their values need no decoding.
 
 Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
 behavior for each of them, apart from the bugs.
@@ -478,12 +488,33 @@ behavior for each of them, apart from the bugs.
 | A list without a whole cell | An empty list, but -22 for LAC-CI ([TD-012](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `CellIdentifierError::Truncated`; `compat` keeps C's results |
 | A SAI or CGI-PS from a CGI | SAC 0 or RAC 0 ([TD-014](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `None`; `compat` keeps C's values |
 | A UTRAN or unknown kind to encode | Aborts | Can't be built; `compat` returns an error |
+| A non-transparent 14.5 kbit/s data rate | Coded 0x14 ([LB-068](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | 0x18 |
+| The asymmetry preference of a Channel Type | Read from the wrong bits ([LB-069](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read the right ones |
+| Nine speech versions that all say another follows | A count of 10 ([LB-070](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both give nine |
+| A Channel Type over 11 octets | -22 ([LB-071](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore the additional octets |
+| Spare bits in the LCLS configuration or control | Part of the value ([LB-072](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them; `Lcls` takes a reserved value for a missing one |
+| LCLS elements with a broken Global Call Reference | Half an element stays in the message ([LB-073](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built; `compat` returns 0 and writes nothing |
+| The text of LCLS parameters | Some variants return another call's ([LB-074](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `compat` returns the right one |
+| AMR modes to configurations | Adds configurations with modes that aren't there ([LB-075](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both give only those the modes cover |
+| S8, S9, S10, S12 or S14 alone | -22 ([LB-076](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both give the configuration's modes |
+| S1 for half rate AMR | Includes 12.2 kbit/s ([TD-017](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `active_set` leaves it out; `compat` keeps C's result |
+| No encryption algorithm, a key that isn't 8 octets, or no speech version, to encode | Written ([TD-015](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error or can't be built; `compat` keeps C's results |
+| A codec of unknown type in a list to encode | -22, with a part in the message ([TD-016](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Can't be built; `compat` returns -22 and writes nothing |
+| Reserved configurations of a codec to encode | Written | Left out; `compat` keeps them |
+| An unknown speech version in a Channel Type | Returned as it is | Left out, or an error if there is no other; `compat` keeps it |
+| A reserved channel rate and type | Returned as it is | `ChannelTypeError::Rate`; `compat` keeps it |
+| Over 9 speech versions, an unknown indicator, a transparent service with allowed rates, or an algorithm that isn't 1 to 8, to encode | Aborts | An error or can't be built; `compat` returns an error |
 | A list of more than 127 cells | `gsm0808_cell_id_list_add` returns -28 | Can be built, but not encoded; `compat` returns -28 |
 
 The specification gives LAI, LAC and BSS only for lists and SAI only for a single cell. C
 takes each in both, upstream's tests have a SAI list from a real MSC, and Rust does the same.
 The UTRAN kinds, 8 to 10 and 12, aren't decoded by C or here. NO-CELL and BSS match
 themselves, though C documents that they match nothing ([TD-013](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)).
+
+Half rate speech version 2 has no codec type, and a codec of unknown type ends a list with an
+error, as its length isn't known. A list without codecs is written and read, as upstream's
+tests have it, and a signalling channel's spare third octet isn't counted by
+`gsm0808_dec_channel_type`.
 
 An element with an unassigned identifier still ends the parsing of a message itself, as in
 C: TS 48.008 3.1.19.3 ignores everything from there on and goes by the elements before it.
