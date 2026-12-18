@@ -7,15 +7,18 @@
 //! derivation (`kdf`, with the `auth` feature), 3GPP TS 23.003 subscriber and network
 //! identities ([`gsm23003`]) and their 3GPP TS 24.008 encodings ([`gsm48`]), 3GPP TS 23.236
 //! Network Resource Indicators for pooling ([`gsm23236`]), 3GPP TS 24.008 BCD numbers
-//! ([`gsm48_ie`]) and TLV messages ([`tlv`]).
+//! ([`gsm48_ie`]), BSSMAP on the A interface ([`gsm0808`]), the Global Call Reference of
+//! 3GPP TS 29.205 ([`gsm29205`]) and TLV messages ([`tlv`]).
 
 pub mod a5;
 pub mod auth;
 pub mod comp128;
 pub mod gea;
 pub mod gsm0502;
+pub mod gsm0808;
 pub mod gsm23003;
 pub mod gsm23236;
+pub mod gsm29205;
 pub mod gsm48;
 pub mod gsm48_ie;
 pub mod gsm_utils;

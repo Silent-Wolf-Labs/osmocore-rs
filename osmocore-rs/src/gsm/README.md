@@ -18,6 +18,8 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics and names |
+| [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
 ## GSM 05.02
@@ -430,6 +432,51 @@ checks only that the list isn't empty.
 The NRI's place in the TMSI comes from 3GPP TS 23.003 section 2.4, which gives it 0 to 10
 bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so does
 `NriBitlen`. Pooling itself is 3GPP TS 23.236.
+
+## BSSMAP
+
+[gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
+on the A interface (GSM 08.08, now 3GPP TS 48.008). The message builders and the other
+elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
+identifies a call for local switching (LCLS).
+
+- **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
+  message's elements with, and the Old BSS to New BSS Information inside one. They come
+  from the layouts in TS 48.008 V19.0.0 3.2.2 and 3.2.3, each compared with C's.
+- **Codes:** each enum, such as `MessageType`, `ElementId` and `CauseCode`, has
+  `from_code`, `code` and `ALL`, and most have the `name` libosmocore prints.
+- **Causes:** `Cause` is a one-octet cause, assigned or not, or a two-octet cause for
+  national use with its class.
+- **Diagnostics:** `Diagnostics` splits the error pointer from the message it's about.
+
+Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
+behavior for each of them, apart from the bugs.
+
+| Input | C | Rust |
+| --- | --- | --- |
+| Connection Release Requested, LCLS-Correlation-Not-Needed or LCLS-Break-Request | Defined with a value they don't have, so the next tag is lost. C can't parse its own LCLS-NOTIFICATION with a break request ([LB-055](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both define them as a tag alone |
+| Resource Available or Trace Reference | Defined one octet too long and one too short ([LB-056](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both use the specification's lengths |
+| A field element with an unassigned identifier | Ends parsing with -3 ([LB-057](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both parse it as tag, length and value, and go on |
+| A one-octet cause with more octets after it | -22 ([LB-058](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
+| A two-octet cause cut off after the first | The first octet ([LB-058](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `CauseError::Truncated`; `compat` returns -74 |
+| A two-octet cause | Its second octet, which can be another cause's number ([TD-011](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `Cause` keeps its class and isn't equal to the other |
+| A cause past 0x7f to encode, without a first octet of the form `1xxx0000` | Writes its low octet, even one that says a second follows | Can't be built |
+| A Global Call Reference whose node ID isn't 2 octets long | Takes it as 2 ([LB-060](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `GcrError::NodeIdLength`; `compat` returns -2 |
+| A network ID that isn't 3 to 5 octets long | `osmo_enc_gcr` writes nothing and returns 0 | `GcrError::NetworkIdLength` |
+| A network ID length past 5 in `osmo_gcr_eq` | Reads past the struct's array | Can't be built. `compat` compares the 5 octets there are |
+| The name of message 0x45 | `CIRC GORUP BLOCK ACK` ([LB-059](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both spell it right |
+
+An element with an unassigned identifier still ends the parsing of a message itself, as in
+C: TS 48.008 3.1.19.3 ignores everything from there on and goes by the elements before it.
+`tlv::parse_multiple` keeps those.
+
+Last Used E-UTRAN PLMN ID is a field element without a length, in C and here. TS 48.008
+3.2.3 says that field elements always have one, but the table in 3.2.2.58 gives this one 4
+octets and refers to 3.2.2.127, whose layout has none. `gsm0808` also names the two MS
+REGISTRATION ENQUIRY messages, which C doesn't know.
+
+TS 48.008 V19.0.0 describes five more elements, in 3.2.2.133 to 3.2.2.137, but its table of
+element identifiers gives them none, so neither C nor Rust defines them.
 
 ## TLV
 

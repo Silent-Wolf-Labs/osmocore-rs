@@ -153,8 +153,8 @@ impl TlvDefinition {
             defs: [TlvDef::new(kind); 256],
         }
     }
-    pub fn set(&mut self, tag: u8, def: TlvDef) {
-        self.defs[usize::from(tag)] = def;
+    pub const fn set(&mut self, tag: u8, def: TlvDef) {
+        self.defs[tag as usize] = def;
     }
     pub fn get(&self, tag: u8) -> TlvDef {
         self.defs[usize::from(tag)]

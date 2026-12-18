@@ -79,6 +79,19 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | LB-019 | `osmo_nri_ranges_to_str_buf`, `_c` | Writes no commas: `23..42123..142` | `23..42,123..142`, as documented | Both write the commas | Unreported |
 | LB-020 | `osmo_nri_range_overlaps_ranges` | A range whose first value is past its last overlaps a range holding one of its ends | `false`: C documents true only when a value of the range is in the list, and this range holds none | Preferred: can't be built. `compat`: `false` | Unreported |
 
+## BSSMAP and the Global Call Reference
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-055 | `gsm0808_att_tlvdef` | Defines Connection Release Requested (0x36), LCLS-Correlation-Not-Needed (0x8c) and LCLS-Break-Request (0x8e) as tag and value, so a parser takes the next element's tag as the value, or fails with -2 when the flag is last. C's own `gsm0808_create_lcls_notification` with a break request and `gsm0808_create_ass2` without correlation end in the flag alone, so `osmo_bssap_tlv_parse` returns -2 for both messages | One octet, the tag alone (TS 48.008 3.2.2.3, 3.2.2.118, 3.2.2.120) | Both define them as tag only | Unreported |
+| LB-056 | `gsm0808_att_tlvdef` | Gives Resource Available (0x03) 21 octets after its tag and Trace Reference (0x27) one, so parsing goes on from the wrong octet. A RESOURCE INDICATION fails with -2 and an MSC INVOKE TRACE with -3 | 20 and 2 octets (TS 48.008 3.2.2.4 and 3.2.2.39; their lengths of 21 and 3 in 3.2.1 count the tag) | Both use 20 and 2 | Unreported |
+| LB-057 | `gsm0808_old_bss_to_new_bss_info_att_tlvdef` | Defines only the field elements it knows, so `tlv_parse` stops with -3 at any other and loses those after it | Skip an unknown field element and go on (TS 48.008 3.1.19.7), which the length in every field element allows (3.2.3) | Both define every unassigned identifier as tag, length and value | Unreported |
+| LB-058 | `gsm0808_get_cause` | Returns -22 for a one-octet cause followed by more octets, and takes the first octet of a two-octet cause cut off after it as the cause | Ignore additional octets in an element with a length (TS 48.008 3.1.19.3). A first octet with the extension bit needs a second (3.2.2.5) | Both ignore additional octets. Preferred: `CauseError::Truncated` for a cut-off cause. `compat`: -74 | Unreported |
+| LB-059 | `gsm0808_bssmap_name` | Names message 0x45 `CIRC GORUP BLOCK ACK` | `CIRC GROUP BLOCK ACK`, for CIRCUIT GROUP BLOCKING ACKNOWLEDGE | Both spell it right | Unreported |
+| LB-060 | `osmo_dec_gcr` | Skips the node ID's length without checking it, so it decodes a reference whose node ID has any length as if it were 2 octets long. It does check the other two lengths | The node ID has 2 octets (TS 29.205 table B.2.1.9.1) | Preferred: `GcrError::NodeIdLength`. `compat`: -2, as for the call reference ID's length | Unreported |
+
 ## GSM 05.02 and GSM utilities
 
 Details: [GSM guide](../osmocore-rs/src/gsm/README.md).

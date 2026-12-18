@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! BSSMAP, the protocol between a BSC and an MSC on the A interface (GSM 08.08, now 3GPP
+//! TS 48.008).
+//!
+//! So far this module has the protocol's message types, its information elements with their
+//! formats, the Cause and Diagnostics elements and the names libosmocore gives codes.
+//!
+//! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
+//!
+//! ```
+//! use osmocore_rs::gsm::gsm0808::{
+//!     BSSMAP_ELEMENTS, Cause, CauseCode, Diagnostics, ElementId, MessageType,
+//! };
+//! use osmocore_rs::gsm::tlv::parse;
+//!
+//! // A CONFUSION message, without its BSSAP header.
+//! let message = [0x26, 0x04, 0x01, 0x52, 0x1f, 0x05, 0x01, 0x00, 0x00, 0x01, 0x25];
+//! assert_eq!(MessageType::from_code(message[0]), Some(MessageType::Confusion));
+//!
+//! let (elements, _) = parse(&BSSMAP_ELEMENTS, &message[1..], [None, None]).unwrap();
+//! let cause = Cause::decode(elements.get(ElementId::Cause.code()).unwrap()).unwrap();
+//! assert_eq!(cause.code(), Some(CauseCode::InformationElementOrFieldMissing));
+//!
+//! let diagnostic = elements.get(ElementId::Diagnostic.code()).unwrap();
+//! let diagnostics = Diagnostics::decode(diagnostic).unwrap();
+//! assert_eq!(diagnostics.message, [0x00, 0x01, 0x25]);
+//! ```
+
+/// Defines an enum of one-octet codes with their names.
+macro_rules! codes {
+    ($(#[$meta:meta])* pub enum $name:ident {
+        $($code:literal $variant:ident = $text:literal,)*
+    }) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[repr(u8)]
+        pub enum $name {
+            $(#[doc = concat!("`", stringify!($code), "`, ", $text, ".")] $variant = $code,)*
+        }
+
+        impl $name {
+            /// Every value, in the order of their codes.
+            pub const ALL: &'static [Self] = &[$(Self::$variant,)*];
+
+            /// The value with this code, or `None` if the code isn't assigned.
+            pub const fn from_code(code: u8) -> Option<Self> {
+                match code {
+                    $($code => Some(Self::$variant),)*
+                    _ => None,
+                }
+            }
+
+            /// The code on the wire.
+            pub const fn code(self) -> u8 {
+                self as u8
+            }
+
+            /// The name, as libosmocore has it.
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $text,)*
+                }
+            }
+        }
+
+        impl std::fmt::Display for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.pad(self.name())
+            }
+        }
+    };
+}
+
+/// Defines an enum of element identifiers with their formats and the clauses that give them.
+macro_rules! definitions {
+    ($(#[$meta:meta])* pub enum $name:ident {
+        $($code:literal $variant:ident $kind:ident $(($len:literal))? $clause:literal,)*
+    }) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[repr(u8)]
+        pub enum $name {
+            $(#[doc = concat!("`", stringify!($code), "` (", $clause, ").")] $variant = $code,)*
+        }
+
+        impl $name {
+            /// Every identifier, in the order of their codes.
+            pub const ALL: &'static [Self] = &[$(Self::$variant,)*];
+
+            /// The identifier with this code, or `None` if the code isn't assigned.
+            pub const fn from_code(code: u8) -> Option<Self> {
+                match code {
+                    $($code => Some(Self::$variant),)*
+                    _ => None,
+                }
+            }
+
+            /// The code on the wire, the element's tag.
+            pub const fn code(self) -> u8 {
+                self as u8
+            }
+
+            /// The element's format.
+            pub const fn def(self) -> TlvDef {
+                match self {
+                    $(Self::$variant => definitions!(@def $kind $($len)?),)*
+                }
+            }
+        }
+    };
+    (@def t) => { TlvDef::new(TlvType::T) };
+    (@def tv) => { TlvDef::new(TlvType::Tv) };
+    (@def tlv) => { TlvDef::new(TlvType::Tlv) };
+    (@def fixed $len:literal) => { TlvDef::fixed($len) };
+}
+
+mod cause;
+mod diagnostics;
+mod elements;
+mod message;
+mod values;
+
+pub use cause::{Cause, CauseClass, CauseCode, CauseError};
+pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
+pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
+pub use message::{BssapType, DlciSapi, MessageType};
+pub use values::{
+    ChosenEncryptionAlgorithm, LclsBssStatus, LclsConfiguration, LclsConnectionStatusControl,
+    PermittedSpeech, SpeechCodecType,
+};

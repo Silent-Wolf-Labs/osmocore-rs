@@ -52,6 +52,15 @@
   encodes and decodes the IE's length byte, header and digits as libosmocore does. Also
   `compat::gsm48_ie` with C's `gsm48_encode_bcd_number`, `gsm48_decode_bcd_number2` and
   `gsm48_decode_bcd_number`.
+- `gsm::gsm0808`: the protocol part of BSSMAP (GSM 08.08, 3GPP TS 48.008), between a BSC
+  and an MSC. `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` hold the formats of its elements for
+  `gsm::tlv`, and `MessageType`, `ElementId`, `CauseCode` and the LCLS, speech and
+  encryption enums their codes and names. `Cause` and `Diagnostics` read those elements.
+  Also `compat::gsm0808` with C's names and cause functions. Elements that libosmocore's
+  tables give the wrong length parse as the specification has them.
+- `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
+  with C's `osmo_enc_gcr`, `osmo_dec_gcr` and `osmo_gcr_eq`.
+- `gsm::tlv::TlvDefinition::set` is now a `const fn`, for tables in a `static`.
 - `gsm::gsm23236`: the Network Resource Indicators of 3GPP TS 23.236, for MSC and SGSN
   pooling. `tmsi_nri` and `set_tmsi_nri` read and write the NRI in a TMSI, `NriRanges`
   keeps a node's NRI ranges as libosmocore's list does, and `limit_tmsi` gives a TMSI one
