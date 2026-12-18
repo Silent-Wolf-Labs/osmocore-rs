@@ -4,7 +4,8 @@
 //! TS 48.008).
 //!
 //! So far this module has the protocol's message types, its information elements with their
-//! formats, the Cause and Diagnostics elements and the names libosmocore gives codes.
+//! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists and
+//! the names libosmocore gives codes.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
 //!
@@ -116,12 +117,16 @@ macro_rules! definitions {
 }
 
 mod cause;
+mod cell_id;
+mod cell_id_segment;
 mod diagnostics;
 mod elements;
 mod message;
 mod values;
 
 pub use cause::{Cause, CauseClass, CauseCode, CauseError};
+pub use cell_id::{CellIdentifier, CellIdentifierError, CellIdentifierKind, CellIdentifierList};
+pub use cell_id_segment::{CellIdentifierListSegment, SegmentCells};
 pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
 pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
 pub use message::{BssapType, DlciSapi, MessageType};

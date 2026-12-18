@@ -18,7 +18,7 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
-| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics and names |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers and names |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
@@ -436,8 +436,8 @@ bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so
 ## BSSMAP
 
 [gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
-on the A interface (GSM 08.08, now 3GPP TS 48.008). The message builders and the other
-elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
+on the A interface (GSM 08.08, now 3GPP TS 48.008), and its cell identifiers. The message
+builders and the other elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
 identifies a call for local switching (LCLS).
 
 - **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
@@ -448,6 +448,11 @@ identifies a call for local switching (LCLS).
 - **Causes:** `Cause` is a one-octet cause, assigned or not, or a two-octet cause for
   national use with its class.
 - **Diagnostics:** `Diagnostics` splits the error pointer from the message it's about.
+- **Cells:** `CellIdentifier` is one cell or area, and `CellIdentifierList` several of one
+  kind. Both encode, decode, print and match, and a cell converts to and from a `Cgi`.
+- **Group call cells:** `CellIdentifierListSegment` is one numbered part of a group call
+  area. `SegmentCells` is its cells, and alone the value of the elements for established,
+  released and other cells, which have no number.
 
 Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
 behavior for each of them, apart from the bugs.
@@ -465,6 +470,20 @@ behavior for each of them, apart from the bugs.
 | A network ID that isn't 3 to 5 octets long | `osmo_enc_gcr` writes nothing and returns 0 | `GcrError::NetworkIdLength` |
 | A network ID length past 5 in `osmo_gcr_eq` | Reads past the struct's array | Can't be built. `compat` compares the 5 octets there are |
 | The name of message 0x45 | `CIRC GORUP BLOCK ACK` ([LB-059](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both spell it right |
+| More cells than a length octet can count | The length wraps, and so does the result for 127 LACs ([LB-061](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `CellIdentifierError::TooLong`; `compat` returns an error and writes nothing |
+| A list segment to encode | Has a list's identifier and length inside, and a sequence octet even where the element has none ([LB-062](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md), [LB-064](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both write the specified layout |
+| A list segment of LAC-CIs, CIs or PLMNs | Reads the shared PLMN or LAI as cells and never writes it; refuses PLMNs ([LB-063](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `SegmentCells` holds it; `compat` refuses these kinds |
+| Two SAIs that differ in the SAC, or CGI-PSs in the RAC | Match, also exactly, and the CGI-PS isn't added to a list ([LB-065](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md), [LB-066](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both tell them apart |
+| A single cell with more octets after it | -22 if they could be another cell ([LB-067](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
+| A list without a whole cell | An empty list, but -22 for LAC-CI ([TD-012](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `CellIdentifierError::Truncated`; `compat` keeps C's results |
+| A SAI or CGI-PS from a CGI | SAC 0 or RAC 0 ([TD-014](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `None`; `compat` keeps C's values |
+| A UTRAN or unknown kind to encode | Aborts | Can't be built; `compat` returns an error |
+| A list of more than 127 cells | `gsm0808_cell_id_list_add` returns -28 | Can be built, but not encoded; `compat` returns -28 |
+
+The specification gives LAI, LAC and BSS only for lists and SAI only for a single cell. C
+takes each in both, upstream's tests have a SAI list from a real MSC, and Rust does the same.
+The UTRAN kinds, 8 to 10 and 12, aren't decoded by C or here. NO-CELL and BSS match
+themselves, though C documents that they match nothing ([TD-013](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)).
 
 An element with an unassigned identifier still ends the parsing of a message itself, as in
 C: TS 48.008 3.1.19.3 ignores everything from there on and goes by the elements before it.

@@ -58,6 +58,11 @@
   encryption enums their codes and names. `Cause` and `Diagnostics` read those elements.
   Also `compat::gsm0808` with C's names and cause functions. Elements that libosmocore's
   tables give the wrong length parse as the specification has them.
+- Cell identifiers in `gsm::gsm0808`: `CellIdentifier` and `CellIdentifierList` encode,
+  decode, print and compare every kind libosmocore does, and convert to and from a CGI.
+  `CellIdentifierListSegment` and `SegmentCells` are the lists of group calls in the
+  specification's layout, which libosmocore doesn't write or read. Also
+  `gsm::gsm23003::LacCi`, and the C functions in `compat::gsm0808`.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
   with C's `osmo_enc_gcr`, `osmo_dec_gcr` and `osmo_gcr_eq`.
 - `gsm::tlv::TlvDefinition::set` is now a `const fn`, for tables in a `static`.

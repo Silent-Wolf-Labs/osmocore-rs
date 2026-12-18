@@ -382,6 +382,23 @@ impl fmt::Display for Cgi {
     }
 }
 
+/// A Location Area Code with a Cell Identity: a [`Cgi`] without its PLMN. C's
+/// `osmo_lac_and_ci_id`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LacCi {
+    /// Location Area Code.
+    pub lac: u16,
+    /// Cell Identity.
+    pub ci: u16,
+}
+
+/// LAC and CI, decimal: `1-2`.
+impl fmt::Display for LacCi {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}-{}", self.lac, self.ci)
+    }
+}
+
 /// A cell's identity in the packet domain: RAI and cell identity (3GPP TS 48.018 section
 /// 11.3.9). It prints as `MCC-MNC-LAC-RAC-CI`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
