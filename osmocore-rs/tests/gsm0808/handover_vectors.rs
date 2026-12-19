@@ -20,7 +20,7 @@ fn replay(kind: &str, check: impl FnMut(&Record)) {
 
 /// C's message with these octets after its header, or `None`, which adds one to `too_long`,
 /// if a length octet can't count them (LB-078).
-fn with_elements(elements: Vec<u8>, too_long: &mut usize) -> Option<Message> {
+pub fn with_elements(elements: Vec<u8>, too_long: &mut usize) -> Option<Message> {
     let Ok(len) = u8::try_from(elements.len()) else {
         *too_long += 1;
         return None;
@@ -33,21 +33,21 @@ fn with_elements(elements: Vec<u8>, too_long: &mut usize) -> Option<Message> {
 }
 
 /// The octets after the header of C's message, or `None` for a null pointer.
-fn elements(record: &Record) -> Option<Vec<u8>> {
+pub fn elements(record: &Record) -> Option<Vec<u8>> {
     Some(record.message.as_ref()?.octets[2..].to_vec())
 }
 
 /// C's message, or `None` if it's too long.
-fn fitting(record: &Record, too_long: &mut usize) -> Option<Message> {
+pub fn fitting(record: &Record, too_long: &mut usize) -> Option<Message> {
     with_elements(elements(record)?, too_long)
 }
 
-fn octet(record: &Record, key: &str) -> Option<u8> {
+pub fn octet(record: &Record, key: &str) -> Option<u8> {
     Some(record.hex(key)?[0])
 }
 
 /// A cause for the preferred API, which has none of one octet with the extension bit (TD-018).
-fn cause(code: u16) -> Option<Cause> {
+pub fn cause(code: u16) -> Option<Cause> {
     match code.to_be_bytes() {
         [0, octet] => Cause::from_octet(octet),
         octets => Some(Cause::decode(&octets).unwrap()),
@@ -55,7 +55,7 @@ fn cause(code: u16) -> Option<Cause> {
 }
 
 /// A codec argument for both APIs. One of unknown type has none in the preferred API.
-fn codec(record: &Record) -> (Option<Gsm0808SpeechCodec>, Option<SpeechCodec>) {
+pub fn codec(record: &Record) -> (Option<Gsm0808SpeechCodec>, Option<SpeechCodec>) {
     match record.get("codec") {
         None => (None, None),
         Some("!") => {
@@ -76,12 +76,12 @@ fn codec(record: &Record) -> (Option<Gsm0808SpeechCodec>, Option<SpeechCodec>) {
 }
 
 /// Whether the preferred API has the codecs of a record.
-fn known_codecs(record: &Record, keys: &[&str]) -> bool {
+pub fn known_codecs(record: &Record, keys: &[&str]) -> bool {
     keys.iter().all(|key| record.get(key) != Some("!"))
 }
 
 /// A cell argument for both APIs.
-fn cell(record: &Record, key: &str) -> (Gsm0808CellId, CellIdentifier) {
+pub fn cell(record: &Record, key: &str) -> (Gsm0808CellId, CellIdentifier) {
     let value = record.hex(key).unwrap();
     let mut cell = Gsm0808CellId::default();
     assert!(gsm0808_dec_cell_id(&mut cell, &value) >= 0);

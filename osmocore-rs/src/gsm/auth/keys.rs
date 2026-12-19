@@ -54,6 +54,11 @@ fixed_key!(
     16
 );
 fixed_key!(
+    /// The short term key of a voice group or broadcast call, a VSTK (3GPP TS 43.020).
+    Vstk,
+    16
+);
+fixed_key!(
     /// A UMTS cipher key.
     Ck,
     16

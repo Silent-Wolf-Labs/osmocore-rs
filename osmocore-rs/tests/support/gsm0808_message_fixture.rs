@@ -1,6 +1,6 @@
 //! Shared reader for the fixtures of the builders of BSSMAP messages and of DTAP: those about
-//! a connection, and those for handovers. Checks the shape of the C observations; the expected
-//! results come only from the recording.
+//! a connection, those for handovers, and those of group calls with their elements. Checks the
+//! shape of the C observations; the expected results come only from the recording.
 
 pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 
@@ -218,6 +218,144 @@ pub const HANDOVER: Fixture = Fixture {
     ],
 };
 
+pub const GROUP_CALL: Fixture = Fixture {
+    schema: "gsm0808_group_call-v1",
+    fingerprint: 0xe09dea19f88328a2,
+    sections: &[
+        ("callref_encode", 512, &["fields", "rc"]),
+        ("callref_decode", 530, &["in", "rc", "fields"]),
+        ("priority_encode", 256, &["fields", "rc"]),
+        ("priority_decode", 261, &["in", "rc", "fields"]),
+        ("flags_encode", 256, &["fields", "rc"]),
+        ("flags_decode", 261, &["in", "rc", "fields"]),
+        ("data_identity_encode", 256, &["fields", "rc"]),
+        ("data_identity_decode", 261, &["in", "rc", "fields"]),
+        ("talker_encode", 137, &["talker", "bits", "rc"]),
+        ("talker_decode", 298, &["in", "rc", "talker", "bits"]),
+        ("requirement_encode", 256, &["fields", "rc"]),
+        ("requirement_decode", 259, &["in", "rc", "fields"]),
+        ("msisdn_encode", 15, &["msisdn", "rc"]),
+        ("msisdn_decode", 275, &["before", "in", "rc", "msisdn"]),
+        ("setup", 5, &["callref", "priority", "flags"]),
+        ("setup_ack", 33, &["flags"]),
+        ("setup_refuse", 259, &["cause"]),
+        (
+            "assign_req",
+            119,
+            &[
+                "channel_type",
+                "requirement",
+                "cell_id",
+                "callref",
+                "priority",
+                "circuit",
+                "dtx",
+                "encryption",
+                "vstk_rand",
+                "vstk",
+                "segment",
+                "address",
+                "call_id",
+                "codecs",
+            ],
+        ),
+        (
+            "assign_res",
+            74,
+            &[
+                "channel_type",
+                "cell_id",
+                "chosen_channel",
+                "circuit",
+                "pool",
+                "address",
+                "codec",
+                "call_id",
+            ],
+        ),
+        (
+            "assign_fail",
+            301,
+            &["cause", "pool", "pools_present", "pools", "codecs"],
+        ),
+        (
+            "uplink_request",
+            77,
+            &["talker_priority", "cell_id", "message", "mi"],
+        ),
+        (
+            "uplink_request_ack",
+            28,
+            &["talker_priority", "emergency", "talker", "bits"],
+        ),
+        (
+            "uplink_request_cnf",
+            41,
+            &["cell_id", "talker", "bits", "message"],
+        ),
+        (
+            "uplink_app_data",
+            31,
+            &["cell_id", "message", "transmitted"],
+        ),
+        ("uplink_release_ind", 265, &["cause", "talker_priority"]),
+        (
+            "uplink_reject_cmd",
+            267,
+            &["cause", "current", "rejected", "talker", "bits"],
+        ),
+        ("uplink_release_cmd", 259, &["cause"]),
+        (
+            "uplink_seized_cmd",
+            267,
+            &["cause", "talker_priority", "emergency", "talker", "bits"],
+        ),
+        ("additional_info", 14, &["talker", "bits"]),
+        ("area_cell_info", 80, &["segment", "requirement"]),
+        (
+            "assign_stat",
+            56,
+            &[
+                "established",
+                "to_be_established",
+                "released",
+                "not_established",
+                "cell_status",
+            ],
+        ),
+        ("sms", 13, &["message"]),
+        (
+            "notification_data",
+            24,
+            &["data", "data_identity", "msisdn"],
+        ),
+    ],
+    corruptions: &[
+        (r#""kind":"sms""#, r#""kind":"smt""#),
+        (r#""fields":"18.52.86.0"#, r#""fields":"18.52.86.x"#),
+        (r#""rc":"-22""#, r#""rc":"-022""#),
+        (r#""rc":"7""#, r#""rc":"8""#),
+        (
+            r#""in":"03","rc":"-22","fields":"-""#,
+            r#""in":"03","rc":"-22","fields":"0""#,
+        ),
+        (
+            r#""in":"03","rc":"1","fields":"1.1.0.0.0""#,
+            r#""in":"03","rc":"1","fields":"-""#,
+        ),
+        (r#""requirement":"1""#, r#""requirement":"01""#),
+        (r#""talker":"03""#, r#""talker":"3""#),
+        (r#""bits":"60""#, r#""bits":"x""#),
+        (r#""mi":"4.305463004""#, r#""mi":"4""#),
+        (r#""out":"000105""#, r#""out":"000205""#),
+        (r#""out":"000105""#, r#""out":"010105""#),
+        (
+            r#""l3":"0","l4":"-","out":"000105""#,
+            r#""l3":"-","l4":"-","out":"-""#,
+        ),
+    ],
+};
+
 /// A message C built.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
@@ -228,12 +366,13 @@ pub struct Message {
     pub octets: Vec<u8>,
 }
 
-/// One call of a builder.
+/// One call of a builder, or of an encoder or decoder of an element.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub kind: &'static str,
     arguments: Vec<(&'static str, String)>,
-    /// What C returned, or `None` for a null pointer.
+    /// What C returned, or `None` for a null pointer. For an encoder, the element it appended,
+    /// and `None` for a decoder.
     pub message: Option<Message>,
 }
 
@@ -319,7 +458,17 @@ fn well_formed(key: &str, value: &str) -> bool {
         }
         "cause" | "csfb" | "class" | "extension" | "link_id" | "algorithm" | "config"
         | "control" | "status" | "break" | "channel" | "speech" | "info" => number(value),
-        "cic" | "call_id" | "tmsi" => value == "-" || number(value),
+        "emergency" | "transmitted" | "pools_present" => number(value),
+        "cic" | "call_id" | "tmsi" | "requirement" | "bits" => value == "-" || number(value),
+        "fields" => value == "-" || value.split('.').all(number),
+        "rc" => value.parse::<i32>().is_ok_and(|rc| rc.to_string() == value),
+        "msisdn" => value.len() <= 21 && value.bytes().all(|b| b.is_ascii_graphic() || b == b' '),
+        "mi" => {
+            value == "-"
+                || value.split_once('.').is_some_and(|(mi_type, digits)| {
+                    number(mi_type) && digits.bytes().all(|byte| byte.is_ascii_alphanumeric())
+                })
+        }
         "codec" | "codecs" | "lcls" if value == "!" => true,
         _ => value == "-" || hex_digits(value).is_ok(),
     }
@@ -337,6 +486,20 @@ fn offset(value: &str) -> Result<Option<usize>, String> {
 
 /// Whether the header and the layers are what C's builders give. The length octet wraps.
 fn consistent(record: &Record) -> bool {
+    let rc = || record.number::<i32>("rc").expect("every result is there");
+    if record.kind.ends_with("_encode") {
+        return record.message.as_ref().is_some_and(|message| {
+            (message.l3, message.l4) == (None, None) && rc() == message.octets.len() as i32
+        });
+    }
+    if record.kind.ends_with("_decode") {
+        let mut read = record
+            .arguments
+            .iter()
+            .skip_while(|(key, _)| *key != "rc")
+            .skip(1);
+        return record.message.is_none() && read.all(|(_, value)| (value == "-") == (rc() < 0));
+    }
     let Some(Message { l3, l4, octets }) = &record.message else {
         return matches!(
             record.kind,
@@ -351,6 +514,10 @@ fn consistent(record: &Record) -> bool {
                 | "handover_complete"
                 | "handover_failure"
                 | "handover_performed"
+                | "assign_req"
+                | "assign_res"
+                | "assign_fail"
+                | "uplink_request"
         );
     };
     let dtap = record.kind.starts_with("dtap");

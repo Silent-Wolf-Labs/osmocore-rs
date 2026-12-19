@@ -10,8 +10,8 @@ use std::fmt;
 use std::net::SocketAddr;
 
 use super::message::{
-    finish, plain, put_address, put_call_id, put_codec, put_codecs, put_octet, put_unchecked_imsi,
-    start, with_cause,
+    finish, plain, put_address, put_call_id, put_codec, put_codecs, put_option, put_unchecked_imsi,
+    put_value, start, with_cause,
 };
 use super::{
     CELL_IDENT_NO_CELL, Gsm0808CellId, Gsm0808CellIdList2, Gsm0808ChannelType, Gsm0808EncryptInfo,
@@ -75,15 +75,6 @@ fn put_old_bss_to_new_bss_info(msg: &mut Msgb, info: &Gsm0808OldBssToNewBssInfo)
         value.extend(bcd);
     }
     put_value(msg, ElementId::OldBssToNewBssInformation, &value)
-}
-
-fn put_value(msg: &mut Msgb, id: ElementId, value: &[u8]) -> Option<()> {
-    msg.put_tlv(id.code(), value).ok()
-}
-
-/// Appends a one-octet element, if there's a value.
-fn put_option(msg: &mut Msgb, id: ElementId, octet: Option<u8>) -> Option<()> {
-    octet.map_or(Some(()), |octet| put_octet(msg, id, octet))
 }
 
 /// The octet unless it's 0, which C has for an element to leave out.

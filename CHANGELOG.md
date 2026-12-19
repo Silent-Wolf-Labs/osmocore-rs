@@ -78,6 +78,12 @@
   `OldBssToNewBssInformation`. Also C's builders in `compat::gsm0808`, and
   `compat::gsm48::OsmoGsm48Classmark`. The RR cause, Classmark 1 and chosen channel are as
   the specification has them, unlike libosmocore's (LB-082 to LB-085).
+- Voice group and broadcast calls (VGCS and VBS) in `gsm::gsm0808`: `GroupCallReference`,
+  `RequestPriority`, `VgcsFeatureFlags`, `DataIdentity`, `TalkerIdentity`, `VstkRand` and the
+  other elements, and the setup, assignment, uplink, area cell info, SMS and notification data
+  messages. Also `gsm::auth::Vstk`, and C's functions in `compat::gsm0808`. Four messages that
+  libosmocore builds wrong are as the specification has them (LB-086 to LB-089), and so are
+  the elements with additional octets that it refuses (LB-091).
 - `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
   type.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`

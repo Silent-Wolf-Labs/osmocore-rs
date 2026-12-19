@@ -48,6 +48,15 @@ pub(super) fn put_octet(msg: &mut Msgb, id: ElementId, octet: u8) -> Option<()> 
     msg.put_slice(&[id.code(), octet]).ok()
 }
 
+pub(super) fn put_value(msg: &mut Msgb, id: ElementId, value: &[u8]) -> Option<()> {
+    msg.put_tlv(id.code(), value).ok()
+}
+
+/// Appends a one-octet element, if there's a value.
+pub(super) fn put_option(msg: &mut Msgb, id: ElementId, octet: Option<u8>) -> Option<()> {
+    octet.map_or(Some(()), |octet| put_octet(msg, id, octet))
+}
+
 /// Puts a header before the message, with the message's length after it.
 fn push_header(msg: &mut Msgb, header: &[u8]) -> Result<(), MsgbError> {
     let len = u8::try_from(msg.data().len()).map_err(|_| MsgbError::ArithmeticOverflow)?;

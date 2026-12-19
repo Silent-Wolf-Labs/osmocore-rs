@@ -6,9 +6,10 @@
 //! So far this module has the protocol's message types, its information elements with their
 //! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists, the
 //! elements that describe a channel (speech codecs, the Channel Type, encryption, AoIP
-//! addresses and LCLS), and the names libosmocore gives codes. It builds the messages about a
-//! connection, those for handovers, and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives
-//! the octets with their BSSAP header. The optional elements are those libosmocore can send.
+//! addresses and LCLS), those of voice group and broadcast calls, and the names libosmocore
+//! gives codes. It builds the messages about a connection, for handovers and for group calls,
+//! and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives the octets
+//! with their BSSAP header. The optional elements are those libosmocore can send.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
 //!
@@ -133,6 +134,8 @@ mod diagnostics;
 mod dtap;
 mod elements;
 mod encryption;
+mod group_call;
+mod group_call_messages;
 mod handover;
 mod lcls;
 mod message;
@@ -167,6 +170,19 @@ pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
 pub use dtap::{Dlci, Dtap};
 pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
 pub use encryption::{EncryptionInformation, EncryptionInformationError, PermittedAlgorithms};
+pub use group_call::{
+    AssignmentRequirement, CallPriority, DataIdentity, GroupCallCellStatus, GroupCallError,
+    GroupCallReference, GroupCallService, RequestPriority, TalkerIdentity, TalkerPriority,
+    VgcsFeatureFlags, VstkRand,
+};
+pub use group_call_messages::{
+    CircuitPool, NotificationData, RejectedTalker, UplinkApplicationData, UplinkRejectCommand,
+    UplinkReleaseCommand, UplinkReleaseIndication, UplinkRequest, UplinkRequestAcknowledge,
+    UplinkRequestConfirmation, UplinkSeizedCommand, VgcsAdditionalInformation, VgcsSms,
+    VgcsVbsAreaCellInfo, VgcsVbsAssignmentFailure, VgcsVbsAssignmentRequest,
+    VgcsVbsAssignmentResult, VgcsVbsAssignmentStatus, VgcsVbsQueuingIndication, VgcsVbsSetup,
+    VgcsVbsSetupAck, VgcsVbsSetupRefuse,
+};
 pub use handover::{
     ExtraInformation, HandoverClassmark, HandoverCommand, HandoverComplete, HandoverDetect,
     HandoverFailure, HandoverPerformed, HandoverRequest, HandoverRequestAcknowledge,
