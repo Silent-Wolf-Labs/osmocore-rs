@@ -59,7 +59,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `osmo_auc_gen` | The `osmo_auc_gen` example against recorded runs of the C `osmo-auc-gen` utility |
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
-| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, for handovers and for voice group calls with their elements, DTAP, and the Global Call Reference, through the preferred and compat APIs |
+| `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, for handovers, for voice group calls and for location services with their elements, DTAP, geographical areas, and the Global Call Reference, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1189,6 +1189,20 @@ octets has to give what C reads without them. `gsm0808/group_call_behavior.rs` c
 that only the preferred API refuses, parsing corrected messages back, and keys in debug
 output. Regenerate the fixture from `gsmtap-rs` with
 `reference/gsm0808/run_group_call_vector.sh`.
+
+`gsm0808/location_vectors.ndjson` records geographical areas (3GPP TS 23.032), and the
+elements and messages of location services: coordinates near 0, the poles and the date line
+and across their ranges, the steps of the uncertainty and the values next to them, areas of
+every shape and length, and every location type, positioning method and cause. Upstream's one
+area is among them.
+
+`gsm0808/location_vectors.rs` replays every record against both APIs. Where C is wrong (LB-092
+to LB-098), it checks what C recorded, takes the value of the specifications or C's
+documentation in its place, and counts the records that differ. LB-099 shows only where
+pointers have 32 bits, so there is no record of it. `gsm0808/location_behavior.rs` decodes and
+encodes every code of a coordinate, and covers polygons, shapes C doesn't know, parsing a
+request back, and errors. Regenerate the fixture from `gsmtap-rs` with
+`reference/gsm0808/run_location_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 

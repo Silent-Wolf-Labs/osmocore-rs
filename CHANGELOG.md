@@ -84,6 +84,15 @@
   messages. Also `gsm::auth::Vstk`, and C's functions in `compat::gsm0808`. Four messages that
   libosmocore builds wrong are as the specification has them (LB-086 to LB-089), and so are
   the elements with additional octets that it refuses (LB-091).
+- Location services messages in `gsm::gsm0808`: `PerformLocationRequest`,
+  `PerformLocationResponse` and `PerformLocationAbort`, with `LocationType` and `LcsCause`.
+  Also C's builders in `compat::gsm0808`, and the functions of the two elements in
+  `compat::bssmap_le`. Additional octets and the GANSS positioning methods, which
+  libosmocore refuses, are read (LB-097, LB-098).
+- `gsm::gad`: the geographical areas of 3GPP TS 23.032, with `Area`, `Point`, `Uncertainty`
+  and `Shape`, and `compat::gad` with C's functions. Unlike libosmocore's, the poles aren't
+  at the equator and western longitudes have the right codes (LB-092, LB-093), and a high
+  accuracy point with uncertainty ellipse has 13 octets (LB-094).
 - `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
   type.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`

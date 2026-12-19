@@ -3,13 +3,14 @@
 //! BSSMAP, the protocol between a BSC and an MSC on the A interface (GSM 08.08, now 3GPP
 //! TS 48.008).
 //!
-//! So far this module has the protocol's message types, its information elements with their
+//! This module has the protocol's message types, its information elements with their
 //! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists, the
 //! elements that describe a channel (speech codecs, the Channel Type, encryption, AoIP
-//! addresses and LCLS), those of voice group and broadcast calls, and the names libosmocore
-//! gives codes. It builds the messages about a connection, for handovers and for group calls,
-//! and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives the octets
-//! with their BSSAP header. The optional elements are those libosmocore can send.
+//! addresses and LCLS), those of voice group and broadcast calls and of location services, and
+//! the names libosmocore gives codes. It builds the messages about a connection, for handovers,
+//! for group calls and for location services, and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives the octets
+//! with their BSSAP header. The optional elements are those libosmocore can send, and those
+//! TS 48.008 wants with them.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
 //!
@@ -138,6 +139,7 @@ mod group_call;
 mod group_call_messages;
 mod handover;
 mod lcls;
+mod location;
 mod message;
 mod speech_codec;
 mod values;
@@ -189,6 +191,10 @@ pub use handover::{
     HandoverRequired, HandoverRequiredReject, HandoverSucceeded, OldBssToNewBssInformation,
 };
 pub use lcls::Lcls;
+pub use location::{
+    LcsCause, LcsCauseCode, LocationError, LocationType, PerformLocationAbort,
+    PerformLocationRequest, PerformLocationResponse, PositioningMethod,
+};
 pub use message::{BssapType, DlciSapi, MessageType};
 pub use speech_codec::{AmrWbCodec, Codec, SpeechCodec, SpeechCodecError, SpeechCodecList};
 pub use values::{

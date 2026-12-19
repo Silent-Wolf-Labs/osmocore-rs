@@ -20,6 +20,9 @@ pub mod bcd;
 /// Recorded bitvec compatibility contracts.
 pub mod bitvec;
 
+/// Recorded BSSMAP-LE compatibility contracts, of the elements that BSSMAP has, too.
+pub mod bssmap_le;
+
 /// Recorded AMR codec compatibility contracts.
 pub mod codec;
 
@@ -31,6 +34,9 @@ pub mod crc;
 
 /// Recorded FSM compatibility contracts.
 pub mod fsm;
+
+/// Recorded 3GPP TS 23.032 geographical area compatibility contracts.
+pub mod gad;
 
 /// Recorded GEA cipher compatibility contracts.
 pub mod gea;

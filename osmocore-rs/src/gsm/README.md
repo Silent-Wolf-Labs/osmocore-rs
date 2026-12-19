@@ -18,7 +18,8 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
-| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, for handovers and for voice group calls, and DTAP |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, for handovers, for voice group calls and for location services, and DTAP |
+| [gad](gad.rs) | Geographical areas (3GPP TS 23.032): points, uncertainty circles and the octets of every other shape |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
@@ -437,9 +438,9 @@ bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so
 
 [gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
 on the A interface (GSM 08.08, now 3GPP TS 48.008), its cell identifiers, the elements
-that describe a channel, and the messages about a connection, for handovers and for voice
-group and broadcast calls (VGCS and VBS). The location messages and their elements aren't
-there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which identifies a
+that describe a channel, and the messages about a connection, for handovers, for voice group
+and broadcast calls (VGCS and VBS) and for location services. [gad.rs](gad.rs) holds the
+geographical areas in which a BSS says where a mobile station is. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which identifies a
 call for local switching (LCLS).
 
 - **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
@@ -474,10 +475,16 @@ call for local switching (LCLS).
   calls, and messages such as `VgcsVbsSetup` and `UplinkRequest` take them. `auth::Vstk` is
   the short term key of a ciphered call, and its `Debug` output hides it. An MSISDN is a
   `BcdNumber`.
+- **Location services:** `PerformLocationRequest`, `PerformLocationResponse` and
+  `PerformLocationAbort`, with `LocationType` and `LcsCause`. A request for the current
+  location needs a client type and a quality of service, which it takes as octets.
+- **Areas:** `gad::Area` reads every shape of TS 23.032, also two that C doesn't know, and
+  gives the points of those without high accuracy. It's made from a `Point` in
+  micro-degrees, with an `Uncertainty` or without.
 - **DTAP:** `Dtap` is a layer 3 message with its link, a `Dlci`.
 
-Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
-behavior for each of them, apart from the bugs.
+Results match C, with these differences. `compat::gsm0808`, `compat::gsm29205`,
+`compat::gad` and `compat::bssmap_le` keep C's behavior for each of them, apart from the bugs.
 
 | Input | C | Rust |
 | --- | --- | --- |
@@ -526,6 +533,17 @@ behavior for each of them, apart from the bugs.
 | An MSISDN to decode | Read by the octet before it ([LB-090](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read the octets given |
 | A group call element with more octets than C knows | -22 for four of them ([LB-091](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
 | An MSISDN that isn't valid, under 9 octets of application data, a rejected talker priority alone, or an unknown group call code to send | Left out or sent ([TD-020](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error or can't be built; `compat` keeps C's results |
+| A latitude of 90 degrees, north or south | The equator ([LB-092](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both give the last code |
+| A longitude west of Greenwich | Mostly the code east of the right one ([LB-093](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both give the right one |
+| A high accuracy point with uncertainty ellipse | 16 octets, 3 too many ([LB-094](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both have 13 |
+| An uncertainty code with its spare bit set | -22 ([LB-095](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore the bit |
+| A Location Type with an error | Partly written ([LB-096](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | An error has no value; `compat` clears it |
+| A Location Type or LCS Cause with more octets than C knows | -22 ([LB-097](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
+| Assisted GANSS as a positioning method | -22 ([LB-098](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read it |
+| The result of `osmo_gad_enc` where a pointer has 4 octets | 4 ([LB-099](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `compat` returns 8 |
+| A radius between two steps of an uncertainty | The smaller step ([TD-022](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `Uncertainty::from_millimeters` takes the larger; `compat` keeps C's result |
+| An area with more octets after it | -22 ([TD-023](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `Area::decode` ignores them; `compat` keeps C's result |
+| A request for a location without a client type or quality of service, a reserved location type, or a diagnostic of another cause than a position method failure, to send | Sent, without the diagnostic ([TD-024](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error or can't be built; `compat` keeps C's results |
 | An LCLS-NOTIFICATION with a break request | Has the status too ([LB-080](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both send only the request |
 | An IMSI of over 15 digits in a COMMON ID | Cut to 15 ([LB-081](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built; `compat` returns `None` |
 | An invalid IMSI to page or hand over | Another subscriber's, or aborts ([TD-019](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Can't be built; `compat` keeps C's results, and returns `None` where it aborts |
@@ -550,6 +568,12 @@ ACKNOWLEDGE without a layer 3 message, C leaves out that mandatory element, and 
 
 A `RequestPriority` of level 0, which is reserved, can be read but not written. A VGCS/VBS
 ASSIGNMENT REQUEST can permit A5/4 without a Kc128, as it has no element for one.
+
+Coordinates drop fractions of a micro-degree when they are decoded. Both APIs add nearly one
+before they look for the code of a latitude or an eastern longitude, as C does, so that a
+decoded coordinate gets its code again ([TD-021](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)).
+A PERFORM LOCATION RESPONSE can't have the positioning data, deciphering keys, velocity or
+GANSS elements, as in C.
 
 Half rate speech version 2 has no codec type, and a codec of unknown type ends a list with an
 error, as its length isn't known. A list without codecs is written and read, as upstream's

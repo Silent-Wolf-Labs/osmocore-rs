@@ -8,11 +8,12 @@
 //! identities ([`gsm23003`]) and their 3GPP TS 24.008 encodings ([`gsm48`]), 3GPP TS 23.236
 //! Network Resource Indicators for pooling ([`gsm23236`]), 3GPP TS 24.008 BCD numbers
 //! ([`gsm48_ie`]), BSSMAP on the A interface ([`gsm0808`]), the Global Call Reference of
-//! 3GPP TS 29.205 ([`gsm29205`]) and TLV messages ([`tlv`]).
+//! 3GPP TS 29.205 ([`gsm29205`]), geographical areas ([`gad`]) and TLV messages ([`tlv`]).
 
 pub mod a5;
 pub mod auth;
 pub mod comp128;
+pub mod gad;
 pub mod gea;
 pub mod gsm0502;
 pub mod gsm0808;

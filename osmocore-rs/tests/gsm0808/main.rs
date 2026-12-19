@@ -18,6 +18,8 @@ mod channel_vectors;
 mod group_call_behavior;
 mod group_call_vectors;
 mod handover_vectors;
+mod location_behavior;
+mod location_vectors;
 mod message_behavior;
 mod message_vectors;
 mod protocol_vectors;
