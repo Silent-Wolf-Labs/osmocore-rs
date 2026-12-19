@@ -5,7 +5,7 @@
 //! elements that describe a channel in C's structs, and the builders of messages.
 //!
 //! The C bugs in these are corrected (LB-055 to LB-059, LB-061 to LB-067 and
-//! LB-069 to LB-085 in `docs/libosmocore-bugs.md`): the definition tables have the formats
+//! LB-069 to LB-091 in `docs/libosmocore-bugs.md`): the definition tables have the formats
 //! TS 48.008 gives, `gsm0808_get_cause` ignores octets after a cause and refuses a cut-off
 //! one, and a message name is spelled right.
 //! `gsm0808_get_cause` still returns a national cause without its class (TD-011).
@@ -15,7 +15,7 @@
 //! and a RAC count when cells are compared, and octets after a single cell are ignored.
 //!
 //! The functions for channels and the message builders say which bugs they correct (LB-069 to
-//! LB-085).
+//! LB-091).
 //!
 //! `msgb_put` aborts in C when a message has no room. The encoders return an error instead,
 //! having written nothing.
@@ -32,11 +32,13 @@ use crate::gsm::tlv::{TlvDefinition, TlvError, TlvParsed};
 
 mod cell_id;
 mod channel;
+mod group_call;
 mod handover;
 mod message;
 
 pub use cell_id::*;
 pub use channel::*;
+pub use group_call::*;
 pub use handover::*;
 pub use message::*;
 

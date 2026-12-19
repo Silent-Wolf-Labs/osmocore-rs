@@ -18,7 +18,7 @@
 | [gsm23236](gsm23236.rs) | 3GPP TS 23.236 Network Resource Indicators: the NRI in a TMSI, NRI range lists, and TMSIs with an NRI of the list |
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
-| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection and for handovers, and DTAP |
+| [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, for handovers and for voice group calls, and DTAP |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
 
@@ -437,9 +437,10 @@ bits from bit 23 down, 0 meaning no pool. libosmocore takes 1 to 15 bits, and so
 
 [gsm0808](gsm0808/mod.rs) holds the protocol part of BSSMAP, which a BSC and an MSC speak
 on the A interface (GSM 08.08, now 3GPP TS 48.008), its cell identifiers, the elements
-that describe a channel, and the messages about a connection and for handovers. The group
-call and location messages and their elements aren't there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which
-identifies a call for local switching (LCLS).
+that describe a channel, and the messages about a connection, for handovers and for voice
+group and broadcast calls (VGCS and VBS). The location messages and their elements aren't
+there yet. [gsm29205.rs](gsm29205.rs) holds the Global Call Reference, which identifies a
+call for local switching (LCLS).
 
 - **Formats:** `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` are `TlvDefinition`s to parse a
   message's elements with, and the Old BSS to New BSS Information inside one. They come
@@ -468,6 +469,11 @@ identifies a call for local switching (LCLS).
   header, or a `MessageError`. To read one, use `BSSMAP_ELEMENTS` and the elements' `decode`.
 - **Handovers:** `OldBssToNewBssInformation` encodes and decodes the field elements that C
   can send. `HandoverRequest` takes its octets, so that an MSC can pass them on unchanged.
+- **Group calls:** `GroupCallReference`, `RequestPriority`, `VgcsFeatureFlags`,
+  `DataIdentity`, `TalkerIdentity` and `VstkRand` encode and decode the elements of group
+  calls, and messages such as `VgcsVbsSetup` and `UplinkRequest` take them. `auth::Vstk` is
+  the short term key of a ciphered call, and its `Debug` output hides it. An MSISDN is a
+  `BcdNumber`.
 - **DTAP:** `Dtap` is a layer 3 message with its link, a `Dlci`.
 
 Results match C, with these differences. `compat::gsm0808` and `compat::gsm29205` keep C's
@@ -514,6 +520,12 @@ behavior for each of them, apart from the bugs.
 | The layer 3 message of a CIPHER MODE COMPLETE | Sent whole ([LB-077](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both leave out its first two octets; see below |
 | The RR cause of a HANDOVER COMPLETE or FAILURE, or Classmark 1 in a HANDOVER REQUEST | Has a length octet, which a receiver takes for the value ([LB-082](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md), [LB-083](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both leave it out |
 | The channel of a HANDOVER COMPLETE, or for `gsm0808_create_handover_request_ack` | Dropped ([LB-084](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md), [LB-085](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Sent |
+| A VGCS/VBS AREA CELL INFO or VGCS SMS | Has another message's type, or none ([LB-086](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md), [LB-087](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both send the right one |
+| The Circuit Pool List of a VGCS/VBS ASSIGNMENT FAILURE | There if the Circuit Pool is ([LB-088](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | There if it's given |
+| The Mobile Identity of an UPLINK REQUEST | Has no identifier and length ([LB-089](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both write them |
+| An MSISDN to decode | Read by the octet before it ([LB-090](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read the octets given |
+| A group call element with more octets than C knows | -22 for four of them ([LB-091](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
+| An MSISDN that isn't valid, under 9 octets of application data, a rejected talker priority alone, or an unknown group call code to send | Left out or sent ([TD-020](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error or can't be built; `compat` keeps C's results |
 | An LCLS-NOTIFICATION with a break request | Has the status too ([LB-080](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both send only the request |
 | An IMSI of over 15 digits in a COMMON ID | Cut to 15 ([LB-081](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Can't be built; `compat` returns `None` |
 | An invalid IMSI to page or hand over | Another subscriber's, or aborts ([TD-019](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Can't be built; `compat` keeps C's results, and returns `None` where it aborts |
@@ -535,6 +547,9 @@ in it. To talk to osmo-msc, put the whole message into `CipherModeComplete::laye
 RESET and RESET ACKNOWLEDGE have no A-Interface Selector, as in C. For a HANDOVER REQUEST
 ACKNOWLEDGE without a layer 3 message, C leaves out that mandatory element, and so does
 `compat`. `HandoverRequestAcknowledge` writes it empty, as C does in a HANDOVER COMMAND.
+
+A `RequestPriority` of level 0, which is reserved, can be read but not written. A VGCS/VBS
+ASSIGNMENT REQUEST can permit A5/4 without a Kc128, as it has no element for one.
 
 Half rate speech version 2 has no codec type, and a codec of unknown type ends a list with an
 error, as its length isn't known. A list without codecs is written and read, as upstream's
