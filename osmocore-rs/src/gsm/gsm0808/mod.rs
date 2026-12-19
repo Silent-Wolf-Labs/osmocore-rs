@@ -7,7 +7,7 @@
 //! formats, the Cause, Diagnostics and Cell Identifier elements, cell identifier lists, the
 //! elements that describe a channel (speech codecs, the Channel Type, encryption, AoIP
 //! addresses and LCLS), and the names libosmocore gives codes. It builds the messages about a
-//! connection and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives
+//! connection, those for handovers, and DTAP: each is a struct, such as [`AssignmentRequest`], whose `encode` gives
 //! the octets with their BSSAP header. The optional elements are those libosmocore can send.
 //!
 //! A message parses with [`BSSMAP_ELEMENTS`] and the [`tlv`](crate::gsm::tlv) functions:
@@ -133,6 +133,7 @@ mod diagnostics;
 mod dtap;
 mod elements;
 mod encryption;
+mod handover;
 mod lcls;
 mod message;
 mod speech_codec;
@@ -166,6 +167,11 @@ pub use diagnostics::{Diagnostics, ErrorBit, ErrorOctet};
 pub use dtap::{Dlci, Dtap};
 pub use elements::{BSSMAP_ELEMENTS, ElementId, FIELD_ELEMENTS, FieldElementId};
 pub use encryption::{EncryptionInformation, EncryptionInformationError, PermittedAlgorithms};
+pub use handover::{
+    ExtraInformation, HandoverClassmark, HandoverCommand, HandoverComplete, HandoverDetect,
+    HandoverFailure, HandoverPerformed, HandoverRequest, HandoverRequestAcknowledge,
+    HandoverRequired, HandoverRequiredReject, HandoverSucceeded, OldBssToNewBssInformation,
+};
 pub use lcls::Lcls;
 pub use message::{BssapType, DlciSapi, MessageType};
 pub use speech_codec::{AmrWbCodec, Codec, SpeechCodec, SpeechCodecError, SpeechCodecList};

@@ -15,6 +15,7 @@ mod cell_id_behavior;
 mod cell_id_vectors;
 mod channel_behavior;
 mod channel_vectors;
+mod handover_vectors;
 mod message_behavior;
 mod message_vectors;
 mod protocol_vectors;

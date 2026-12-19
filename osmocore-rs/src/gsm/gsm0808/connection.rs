@@ -2,7 +2,7 @@
 
 //! The messages that set up, change and end a connection, and those that find a subscriber.
 
-use super::builder::{Elements, MessageError};
+use super::builder::{Elements, MessageError, cause_messages, plain_messages};
 use super::{
     Cause, CellIdentifier, CellIdentifierList, ChosenEncryptionAlgorithm, Dlci, ElementId,
     EncryptionInformation, LclsBssStatus, LclsConfiguration, LclsConnectionStatusControl,
@@ -60,25 +60,6 @@ impl CompleteLayer3Information {
     }
 }
 
-/// Defines messages that have only a cause.
-macro_rules! cause_messages {
-    ($($(#[$meta:meta])* $name:ident,)*) => {$(
-        $(#[$meta])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub struct $name {
-            /// Why.
-            pub cause: Cause,
-        }
-
-        impl $name {
-            /// The message with its BSSAP header.
-            pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
-                Elements::new(MessageType::$name).cause(self.cause).finish()
-            }
-        }
-    )*};
-}
-
 cause_messages! {
     /// RESET (3GPP TS 48.008 3.2.1.23): the sender has lost its state. libosmocore always
     /// sends [`EquipmentFailure`](super::CauseCode::EquipmentFailure).
@@ -87,22 +68,6 @@ cause_messages! {
     ClearRequest,
     /// CIPHER MODE REJECT (3GPP TS 48.008 3.2.1.48): the BSS can't cipher as asked.
     CipherModeReject,
-}
-
-/// Defines messages without elements.
-macro_rules! plain_messages {
-    ($($(#[$meta:meta])* $name:ident,)*) => {$(
-        $(#[$meta])*
-        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-        pub struct $name;
-
-        impl $name {
-            /// The message with its BSSAP header.
-            pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
-                Elements::new(MessageType::$name).finish()
-            }
-        }
-    )*};
 }
 
 plain_messages! {
@@ -170,13 +135,8 @@ pub struct CipherModeCommand {
 impl CipherModeCommand {
     /// The message with its BSSAP header.
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
-        let a5_4 = ChosenEncryptionAlgorithm::A5_4;
-        if self.encryption.permitted.contains(a5_4) && self.kc128.is_none() {
-            return Err(MessageError::MissingKc128);
-        }
-        let encryption = self.encryption.encode()?;
         Elements::new(MessageType::CipherModeCommand)
-            .variable(ElementId::EncryptionInformation, Some(encryption))
+            .encryption(&self.encryption, self.kc128.as_ref())?
             .fixed(
                 ElementId::CipherResponseMode,
                 self.imeisv.map(|imeisv| [u8::from(imeisv)]),
@@ -232,10 +192,7 @@ impl CipherModeComplete {
                 ElementId::Layer3MessageContents,
                 self.layer3_contents.as_ref(),
             )
-            .fixed(
-                ElementId::ChosenEncryptionAlgorithm,
-                self.algorithm.map(|algorithm| [algorithm.code()]),
-            )
+            .algorithm(self.algorithm)
             .finish()
     }
 }
@@ -252,20 +209,9 @@ pub struct ClassmarkUpdate {
 impl ClassmarkUpdate {
     /// The message with its BSSAP header.
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
-        if !(2..=3).contains(&self.classmark2.len()) {
-            return Err(MessageError::Classmark2Length(self.classmark2.len()));
-        }
-        if let Some(classmark3) = &self.classmark3
-            && !(1..=32).contains(&classmark3.len())
-        {
-            return Err(MessageError::Classmark3Length(classmark3.len()));
-        }
         Elements::new(MessageType::ClassmarkUpdate)
-            .variable(ElementId::ClassmarkInformationType2, Some(&self.classmark2))
-            .variable(
-                ElementId::ClassmarkInformationType3,
-                self.classmark3.as_ref(),
-            )
+            .classmark2(&self.classmark2)?
+            .classmark3(self.classmark3.as_deref())?
             .finish()
     }
 }
@@ -331,7 +277,7 @@ impl LclsConnectControlAck {
     /// The message with its BSSAP header.
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
         Elements::new(MessageType::LclsConnectControlAck)
-            .fixed(ElementId::LclsBssStatus, Some([self.status.code()]))
+            .lcls_status(Some(self.status))
             .finish()
     }
 }
@@ -350,7 +296,7 @@ impl LclsNotification {
     pub fn encode(&self) -> Result<Vec<u8>, MessageError> {
         let message = Elements::new(MessageType::LclsNotification);
         match self {
-            Self::Status(status) => message.fixed(ElementId::LclsBssStatus, Some([status.code()])),
+            Self::Status(status) => message.lcls_status(Some(*status)),
             Self::BreakRequest => message.flag(ElementId::LclsBreakRequest, true),
         }
         .finish()
