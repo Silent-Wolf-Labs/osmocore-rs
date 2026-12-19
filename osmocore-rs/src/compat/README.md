@@ -19,10 +19,12 @@ C library and export no C ABI.
 | [base64.rs](base64.rs) | Integer statuses, output lengths, termination and nullable size probes | [base64](../base/base64.rs) |
 | [bcd.rs](bcd.rs) | Signed lengths, terminated inputs/outputs and buffer mutation | [bcd](../base/bcd.rs) |
 | [bitvec.rs](bitvec.rs) | Cursor, buffer, sentinel and partial-progress operations | [bitvec](../base/bitvec/mod.rs) |
+| [bssmap_le.rs](bssmap_le.rs) | The Location Type and LCS Cause with any octets, 0 and -22 results, a diagnostic for any cause | [gsm0808](../gsm/gsm0808/mod.rs) |
 | [codec.rs](codec.rs) | AMR frame types as integers, tables indexed by frame type, -19, -22 and -95 results, optional RTP decode outputs, C's 0 or 16 STI; FR, EFR and HR SID checks of any payload length and HR's optional BCI output; the ECU API with C's codec numbers and status codes | [codec](../codec/README.md) |
 | [conv.rs](conv.rs) | Signed lengths, low-level encode/scan contracts and read-only decoder inspection | [convolutional coding](../base/conv/README.md) |
 | [crc.rs](crc.rs) | Signed bit counts, check/set statuses and generated CRC table metadata | [crc](../base/crc.rs) |
 | [fsm.rs](fsm.rs) | Integer error mapping, names and identifier-formatting adapters | [FSMs](../base/fsm/README.md) |
+| [gad.rs](gad.rs) | C's union as 91 octets, out-of-range coordinates taken as the nearest, uncertainties rounded down, -22 and -95 results with C's log messages, C's names and text | [gad](../gsm/gad.rs) |
 | [gea.rs](gea.rs) | Integer algorithms and directions, -34 and -22 results, C's 1,523-byte limit, names for C's table, 32-bit SAPI arithmetic | [gea](../gsm/gea.rs) |
 | [gsm0502.rs](gsm0502.rs) | Integer comparison, input-returning remap, negative CCCH codes and wrapping paging values | [gsm0502](../gsm/gsm0502.rs) |
 | [gsm0503.rs](gsm0503.rs) | Integer status and output parameters for xCCH coding | [gsm0503](../coding/gsm0503/mod.rs) |

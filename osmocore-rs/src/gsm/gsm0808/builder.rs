@@ -7,8 +7,8 @@ use std::fmt;
 use super::{
     AoipTransportAddress, BssapType, Cause, CellIdentifierError, ChannelTypeError, ChosenChannel,
     ChosenEncryptionAlgorithm, ElementId, EncryptionInformation, EncryptionInformationError,
-    GroupCallError, LclsBssStatus, MessageType, PermittedSpeech, SpeechCodec, SpeechCodecError,
-    SpeechCodecList,
+    GroupCallError, LclsBssStatus, LocationError, MessageType, PermittedSpeech, SpeechCodec,
+    SpeechCodecError, SpeechCodecList,
 };
 use crate::gsm::auth::Kc128;
 
@@ -35,6 +35,8 @@ pub enum MessageError {
     Encryption(EncryptionInformationError),
     /// An element of a group call.
     GroupCall(GroupCallError),
+    /// An element of location services.
+    Location(LocationError),
 }
 
 impl fmt::Display for MessageError {
@@ -50,6 +52,7 @@ impl fmt::Display for MessageError {
             Self::ChannelType(error) => error.fmt(f),
             Self::Encryption(error) => error.fmt(f),
             Self::GroupCall(error) => error.fmt(f),
+            Self::Location(error) => error.fmt(f),
         }
     }
 }
@@ -83,6 +86,12 @@ impl From<EncryptionInformationError> for MessageError {
 impl From<GroupCallError> for MessageError {
     fn from(error: GroupCallError) -> Self {
         Self::GroupCall(error)
+    }
+}
+
+impl From<LocationError> for MessageError {
+    fn from(error: LocationError) -> Self {
+        Self::Location(error)
     }
 }
 

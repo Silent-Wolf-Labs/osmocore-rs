@@ -1,6 +1,7 @@
 //! Shared reader for the fixtures of the builders of BSSMAP messages and of DTAP: those about
-//! a connection, those for handovers, and those of group calls with their elements. Checks the
-//! shape of the C observations; the expected results come only from the recording.
+//! a connection, those for handovers, and those of group calls and location services with their
+//! elements. Checks the shape of the C observations; the expected results come only from the
+//! recording.
 
 pub const COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 
@@ -356,6 +357,76 @@ pub const GROUP_CALL: Fixture = Fixture {
     ],
 };
 
+pub const LOCATION: Fixture = Fixture {
+    schema: "gsm0808_location-v1",
+    fingerprint: 0x798396762338f467,
+    sections: &[
+        ("lat_enc", 250, &["deg", "code"]),
+        ("lat_dec", 326, &["code", "deg"]),
+        ("lon_enc", 258, &["deg", "code"]),
+        ("lon_dec", 326, &["code", "deg"]),
+        ("unc_enc", 385, &["mm", "code"]),
+        ("unc_dec", 256, &["code", "mm"]),
+        ("gad_read", 379, &["in", "rc", "error_type", "log"]),
+        ("gad_write", 256, &["raw", "rc"]),
+        ("gad_enc", 29, &["type", "lat", "lon", "unc", "rc", "raw"]),
+        (
+            "gad_dec",
+            513,
+            &[
+                "raw",
+                "rc",
+                "type",
+                "lat",
+                "lon",
+                "unc",
+                "error_type",
+                "log",
+            ],
+        ),
+        ("gad_name", 17, &["type", "text"]),
+        ("gad_text", 41, &["type", "lat", "lon", "unc", "text"]),
+        ("location_type_encode", 40, &["info", "method", "rc"]),
+        ("location_type_dec", 1537, &["in", "rc", "info", "method"]),
+        ("lcs_cause_encode", 512, &["cause", "diagnostic", "rc"]),
+        (
+            "lcs_cause_dec",
+            1025,
+            &["in", "rc", "present", "cause", "diagnostic"],
+        ),
+        ("location_request", 216, &["info", "method", "mi"]),
+        (
+            "location_response",
+            1281,
+            &["estimate", "present", "cause", "diagnostic"],
+        ),
+        ("location_abort", 512, &["cause", "diagnostic"]),
+    ],
+    corruptions: &[
+        (r#""kind":"lon_dec""#, r#""kind":"lat_dec""#),
+        (r#""deg":"-24""#, r#""deg":"-024""#),
+        (r#""code":"8388610""#, r#""code":"-1""#),
+        (r#""mm":"1000""#, r#""mm":"1e3""#),
+        (
+            r#""rc":"-22","error_type":"-1","log":"Error"#,
+            r#""rc":"0","error_type":"-1","log":"Error"#,
+        ),
+        (
+            r#""rc":"0","error_type":"-","log":"-""#,
+            r#""rc":"-22","error_type":"-","log":"-""#,
+        ),
+        (r#""rc":"7","l3""#, r#""rc":"8","l3""#),
+        (r#""rc":"-95","raw":"-""#, r#""rc":"-95","raw":"10""#),
+        (r#""text":"Polygon""#, r#""text":"""#),
+        (r#""diagnostic":"07""#, r#""diagnostic":"7""#),
+        (r#""out":"00012d""#, r#""out":"00022d""#),
+        (
+            r#""l3":"0","l4":"-","out":"00042e470100""#,
+            r#""l3":"-","l4":"-","out":"-""#,
+        ),
+    ],
+};
+
 /// A message C built.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
@@ -372,7 +443,7 @@ pub struct Record {
     pub kind: &'static str,
     arguments: Vec<(&'static str, String)>,
     /// What C returned, or `None` for a null pointer. For an encoder, the element it appended,
-    /// and `None` for a decoder.
+    /// and `None` for a decoder and for functions without a message.
     pub message: Option<Message>,
 }
 
@@ -442,6 +513,10 @@ fn well_formed(key: &str, value: &str) -> bool {
         text.parse::<u32>()
             .is_ok_and(|number| number.to_string() == text)
     };
+    let signed = |text: &str| {
+        text.parse::<i32>()
+            .is_ok_and(|number| number.to_string() == text)
+    };
     match key {
         "imsi" => {
             value.len() <= 32
@@ -458,10 +533,14 @@ fn well_formed(key: &str, value: &str) -> bool {
         }
         "cause" | "csfb" | "class" | "extension" | "link_id" | "algorithm" | "config"
         | "control" | "status" | "break" | "channel" | "speech" | "info" => number(value),
-        "emergency" | "transmitted" | "pools_present" => number(value),
+        "emergency" | "transmitted" | "pools_present" | "present" | "method" | "code" | "mm"
+        | "type" | "unc" => number(value),
+        "deg" | "lat" | "lon" => signed(value),
+        "error_type" => value == "-" || signed(value),
+        "log" | "text" => !value.is_empty() && value.bytes().all(|b| matches!(b, b' '..=b'~')),
         "cic" | "call_id" | "tmsi" | "requirement" | "bits" => value == "-" || number(value),
         "fields" => value == "-" || value.split('.').all(number),
-        "rc" => value.parse::<i32>().is_ok_and(|rc| rc.to_string() == value),
+        "rc" => signed(value),
         "msisdn" => value.len() <= 21 && value.bytes().all(|b| b.is_ascii_graphic() || b == b' '),
         "mi" => {
             value == "-"
@@ -500,6 +579,22 @@ fn consistent(record: &Record) -> bool {
             .skip(1);
         return record.message.is_none() && read.all(|(_, value)| (value == "-") == (rc() < 0));
     }
+    let failed = |key| record.get(key).is_none() == (rc() < 0);
+    match record.kind {
+        "lat_enc" | "lat_dec" | "lon_enc" | "lon_dec" | "unc_enc" | "unc_dec" | "gad_name"
+        | "gad_text" | "location_type_dec" | "lcs_cause_dec" => return record.message.is_none(),
+        "gad_read" | "gad_dec" => {
+            return record.message.is_none() && !failed("error_type") && !failed("log");
+        }
+        "gad_enc" => return record.message.is_none() && failed("raw"),
+        "gad_write" => {
+            return record.message.as_ref().is_some_and(|message| {
+                (message.l3, message.l4) == (None, None)
+                    && rc().max(0) == message.octets.len() as i32
+            });
+        }
+        _ => {}
+    }
     let Some(Message { l3, l4, octets }) = &record.message else {
         return matches!(
             record.kind,
@@ -518,6 +613,8 @@ fn consistent(record: &Record) -> bool {
                 | "assign_res"
                 | "assign_fail"
                 | "uplink_request"
+                | "location_request"
+                | "location_response"
         );
     };
     let dtap = record.kind.starts_with("dtap");

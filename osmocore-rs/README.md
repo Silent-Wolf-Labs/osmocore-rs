@@ -60,8 +60,9 @@ Functional modules are grouped like libosmocore's sources.
   numbers.
 - `gsm0808`: BSSMAP (3GPP TS 48.008) message types, element formats, causes, diagnostics,
   cell identifiers, speech codecs, channel types, encryption, LCLS and names,
-  and the messages about a connection, for handovers, for voice group calls (VGCS and VBS) and
-  DTAP, for the A interface between a BSC and an MSC.
+  and the messages about a connection, for handovers, for voice group calls (VGCS and VBS), for
+  location services and DTAP, for the A interface between a BSC and an MSC.
+- `gad`: geographical areas (3GPP TS 23.032), in which a network says where a mobile station is.
 - `gsm29205`: the Global Call Reference of 3GPP TS 29.205.
 - `tlv`: borrowed parsing and `Msgb` encoding of tag-length-value elements, and protocol validation.
 
