@@ -9,14 +9,25 @@ rather than reproduced. It is implemented as idiomatic Rust rather than
 translated C; see the [development approach](docs/README.md#development-approach).
 
 The crate lives in [osmocore-rs/](osmocore-rs). Its Cargo package is
-`osmocore-rs`; Rust imports use `osmocore_rs`. The current release is `0.2.0`.
+`osmocore-rs`; Rust imports use `osmocore_rs`. The current release is `0.3.0`.
 
 ## Capabilities
 
-Message buffers and primitive metadata; bit/bit-vector, Base64/BCD/hexadecimal,
-CRC, PRBS and convolutional coding; GSM 05.02 frame, hopping and paging helpers; GSM 05.03 xCCH block coding; TLV parsing and encoding; timers, FSMs, time accounting and rate counters;
-GSMTAP Vec/Msgb encoding and generic UDP runtime integration. Distinct observed
-C contracts use always-compiled `compat::<subsystem>` adapters.
+- **Core utilities:** message buffers and primitive metadata; bit/bit-vector,
+  Base64/BCD/hexadecimal, CRC, PRBS and convolutional coding; timers, FSMs, time accounting
+  and rate counters; GSMTAP encoding.
+- **Channel coding:** GSM 05.03 for signalling, speech (FR, HR, EFR and AMR), circuit switched
+  data, GPRS, EGPRS, RACH and SCH; GSM 05.02 frame, hopping and paging helpers.
+- **Speech codecs:** FR, EFR, HR and AMR frames, bit orders, silence and SID handling, AMR RTP
+  payloads and full rate error concealment.
+- **Authentication and ciphering:** COMP128, XOR, Milenage and TUAK, key derivation, A5/1 to
+  A5/4, KASUMI, GEA3 and GEA4.
+- **Identities:** IMSI, IMEI, Mobile Identity, PLMN, LAI, RAI, cell and pool identities, and BCD
+  numbers.
+- **Protocols:** BSSMAP and DTAP on the A interface, BSSMAP-LE and BSSLAP on the Lb interface,
+  and TLV parsing and encoding.
+
+Distinct observed C contracts use always-compiled `compat::<subsystem>` adapters.
 
 | Feature | Capability |
 | --- | --- |
@@ -33,8 +44,8 @@ Add the crate from crates.io, selecting optional features as needed:
 
 ```toml
 [dependencies]
-osmocore-rs = "0.2"
-# osmocore-rs = { version = "0.2", features = ["net", "runtime", "tracing", "auth"] }
+osmocore-rs = "0.3"
+# osmocore-rs = { version = "0.3", features = ["net", "runtime", "tracing", "auth"] }
 ```
 
 ```rust
@@ -87,9 +98,9 @@ osmo-sgsn can't configure NRI ranges yet, so its change,
 [Gerrit 44223](https://gerrit.osmocom.org/c/osmo-sgsn/+/44223), merged as 0e4548a0,
 keeps the shared code in step.
 
-Every C bug found so far, reported or not, is tracked in the
-[libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and what Rust
-does instead.
+The [libosmocore bug register](docs/libosmocore-bugs.md) tracks the C bugs found, with
+their evidence and what Rust does instead. Bugs with security impact are added once they're
+fixed upstream.
 
 ## Support and documentation
 
@@ -100,7 +111,7 @@ and recorded inputs; the crate provides no C ABI or full libosmocore parity.
 - [Architecture and compatibility](docs/README.md): design, diagrams and supported boundaries.
 - [libosmocore bug register](docs/libosmocore-bugs.md): C bugs found and their upstream status.
 - [libosmocore technical debt](docs/libosmocore-technical-debt.md): weaknesses that aren't bugs.
-- [Changelog](CHANGELOG.md): unreleased user-facing changes.
+- [Changelog](CHANGELOG.md): user-facing changes in each release.
 - [Test guide](osmocore-rs/tests/README.md): fixture evidence and developer checks.
 - [Repository](https://github.com/Silent-Wolf-Labs/osmocore-rs).
 

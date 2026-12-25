@@ -2,6 +2,7 @@
 
 [advisories]
 yanked = "deny"
+unmaintained = "all"
 
 [licenses]
 # Every dependency must be distributable within a GPL-3.0-or-later crate.

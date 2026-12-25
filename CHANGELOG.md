@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+This release adds GSM and UMTS authentication and key derivation, the remaining GSM 05.03
+channel coding, speech codec support, subscriber and network identities, and the BSSMAP,
+BSSLAP and BSSMAP-LE protocols. The [subsystem guides](osmocore-rs/src/README.md) list each
+API and where its results deliberately differ from libosmocore's.
+
+### Changed
+
+- **Breaking:** the public error enums, and the runtime's `Rejection`, are
+  `#[non_exhaustive]`, so a `match` on one needs a `_` arm and later releases can add errors.
+- **Breaking:** `compat::a5::osmo_a5` takes its key as `Option<&[u8]>`, so it can take A5/4's
+  16 bytes. It returns -22 for a key shorter than the cipher reads.
+- **Breaking:** `compat::tlv::osmo_tlvp_copy` returns a full `TlvParsed` copy instead of the
+  lengths with no values.
+- `compat::` no longer reproduces libosmocore bugs, except the 7-bit default alphabet's
+  (LB-033), which will change later. Each is recorded in the new
+  [libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and upstream status.
+  This changes the results of these functions from 0.2.0:
+  - `compat::tlv`: `tlv_encode_one` returns `ValueTooLong` for a length its field can't
+    hold, and the Tvlv and GAN writers reject lengths and GAN tags from `0x8000`, where
+    C truncates them or writes what parses back as something else.
+    `osmo_tlvp_merge` keeps each merged length.
+  - `compat::gsm_utils::gsm_7bit_decode_n_hdr` decodes no text when the header takes
+    every septet, where C's septet count wraps.
+  - `GsmTime`'s text and `compat::gsm_utils::osmo_dump_gsmtime` end with the frame
+    number modulo 52, where C prints its low byte modulo 52.
+- Every public error type now has `Display` and `std::error::Error`, so `?` converts it to a
+  boxed error. New are those of `base` (`MsgbError`, `BitError`, `BitVecError`, `BcdError`,
+  `HexParseError`, `CrcError` and `ConvError`) and `runtime` (`ControlError`, `SubmitError`,
+  `EnqueueError` and `DriverRegistrationError`).
+- The `runtime` feature accepts any `mio` 1.x from 1.2.4, instead of only 1.2.4.
+- `gsm::tlv::TlvDefinition::set` is a `const fn`, for tables in a `static`.
+
 ### Fixed
 
 - `base::bits::unpack_into` with zero bits returns 0 and touches neither slice. It
@@ -10,177 +44,54 @@
 
 ### Added
 
-- `gsm::comp128` with COMP128 v1, v2 and v3, and `gsm::auth` with the `Ki` and `Kc` key
-  types, `GsmAlgorithm` and XOR-2G, giving SRES and Kc for a GSM subscriber. Results
-  match libosmocore.
-- UMTS authentication in `gsm::auth`: `UmtsSubscriber` generates vectors and resyncs
-  from AUTS with Milenage or XOR-3G, with SQN and IND handling. Also the `K`, `Op`, `Opc`,
-  `Ck` and `Ik` key types, the C2 to C5 conversions, algorithm names and XOR-3G for GSM
-  subscribers.
-- `gsm::milenage`: the Milenage functions f1 to f5*, OPc derivation, AUTS and the USIM's
-  AUTN check. It needs the new `auth` feature, which adds the RustCrypto `aes` crate.
-- `compat::auth`: C's `osmo_auth_gen_vec2`, `osmo_auth_gen_vec_auts2`, name helpers and
-  key conversions, with C's structs, status codes and SQN changes.
-- `gsm::kasumi`: the KASUMI block cipher and the KGCORE keystream. Also
-  `compat::kasumi` with C's `_kasumi`, `_kasumi_key_expand` and `_kasumi_kgcore`.
-- A5/3 and A5/4 in `gsm::a5`, from a frame number or a raw count. `compat::a5::osmo_a5`
-  generates them too.
-- `gsm::gea`: the GEA3 and GEA4 GPRS ciphers, the UI and I frame inputs and
-  `GprsAlgorithm`. Also `compat::gea` with C's `gprs_cipher_run` and helpers.
-- `gsm::tuak`: the TUAK functions f1 to f5*, with every output length TUAK defines,
-  TOPc derivation and AUTS. `UmtsAlgorithm::Tuak` and `compat::auth` generate TUAK
-  vectors and resync, and `ResLength::Sixteen` gives TUAK's 16-byte RES. The `auth`
-  feature now also adds the RustCrypto `keccak` crate.
-- `gsm::kdf`: Kc128 for A5/4 and GEA4, and the LTE K_ASME, K_eNB, NH and NAS keys, on
-  the 3GPP generic key derivation function. Also `compat::kdf` with C's `osmo_kdf_*`. The
-  `auth` feature now also adds the RustCrypto `hmac` and `sha2` crates.
-- `osmo_auc_gen` example, which prints authentication vectors and resynchronizes from
-  AUTS as libosmocore's `osmo-auc-gen` utility does, with the same options and output.
-  It needs the `auth` feature.
-- `gsm::gsm23003`: the identities of 3GPP TS 23.003. IMSI, MSISDN and IMEI checks, the
-  `Mcc`, `Mnc`, `Plmn`, `Lai`, `Rai`, `Cgi`, `CgiPs`, `Sai`, `RncId`, `MmeId` and `Gummei`
-  types with libosmocore's names and order, and the home network and MME domain names.
-  Also `compat::gsm23003` with C's structs, names, comparisons and domain functions.
-- `gsm::gsm48`: the identity encodings of 3GPP TS 24.008. The PLMN in BCD, the LAI and RAI
-  as bytes, and `MobileIdentity`, an IMSI, IMEI, IMEISV or TMSI that encodes, decodes,
-  prints and orders as libosmocore's, and is found in Complete Layer 3 messages. Also
-  `compat::gsm48` with C's legacy routing area, Mobile Identity struct and functions, and
-  `osmo_plmn_to_bcd` and `osmo_plmn_from_bcd` in `compat::gsm23003`. `gsm::kdf::kasme`
-  takes a PLMN's `Plmn::to_bcd`.
-- `gsm::gsm48_ie`: the BCD numbers of 3GPP TS 24.008, as in the called, calling and
-  connected party numbers. `BcdNumber` holds the digits, `*`, `#`, `a`, `b` and `c`, and
-  encodes and decodes the IE's length byte, header and digits as libosmocore does. Also
-  `compat::gsm48_ie` with C's `gsm48_encode_bcd_number`, `gsm48_decode_bcd_number2` and
-  `gsm48_decode_bcd_number`.
-- `gsm::gsm0808`: the protocol part of BSSMAP (GSM 08.08, 3GPP TS 48.008), between a BSC
-  and an MSC. `BSSMAP_ELEMENTS` and `FIELD_ELEMENTS` hold the formats of its elements for
-  `gsm::tlv`, and `MessageType`, `ElementId`, `CauseCode` and the LCLS, speech and
-  encryption enums their codes and names. `Cause` and `Diagnostics` read those elements.
-  Also `compat::gsm0808` with C's names and cause functions. Elements that libosmocore's
-  tables give the wrong length parse as the specification has them.
-- Cell identifiers in `gsm::gsm0808`: `CellIdentifier` and `CellIdentifierList` encode,
-  decode, print and compare every kind libosmocore does, and convert to and from a CGI.
-  `CellIdentifierListSegment` and `SegmentCells` are the lists of group calls in the
-  specification's layout, which libosmocore doesn't write or read. Also
-  `gsm::gsm23003::LacCi`, and the C functions in `compat::gsm0808`.
-- The elements that describe a channel in `gsm::gsm0808`: `ChannelType`, `SpeechCodec` and
-  `SpeechCodecList`, `EncryptionInformation`, `AoipTransportAddress`, `CallIdentifier`,
-  `Lcls`, and the chosen and current channel. `AmrConfigurations` converts the preferred
-  AMR configurations of 3GPP TS 28.062 to and from modes, and unlike libosmocore offers
-  only those the modes cover. Also the C functions in `compat::gsm0808`.
-- BSSMAP messages about a connection in `gsm::gsm0808`: complete layer 3, reset, clear,
-  cipher mode, classmark, SAPI "n" reject, assignment, paging, common ID and LCLS, and
-  `Dtap`. Also C's builders in `compat::gsm0808`. A message that its length octet can't count
-  is an error, and CIPHER MODE COMPLETE follows the specification, unlike libosmocore and
-  osmo-msc (LB-077).
-- BSSMAP handover messages in `gsm::gsm0808`: required and its reject, request and its
-  acknowledge, command, detect, succeeded, complete, failure and performed, and
-  `OldBssToNewBssInformation`. Also C's builders in `compat::gsm0808`, and
-  `compat::gsm48::OsmoGsm48Classmark`. The RR cause, Classmark 1 and chosen channel are as
-  the specification has them, unlike libosmocore's (LB-082 to LB-085).
-- Voice group and broadcast calls (VGCS and VBS) in `gsm::gsm0808`: `GroupCallReference`,
-  `RequestPriority`, `VgcsFeatureFlags`, `DataIdentity`, `TalkerIdentity`, `VstkRand` and the
-  other elements, and the setup, assignment, uplink, area cell info, SMS and notification data
-  messages. Also `gsm::auth::Vstk`, and C's functions in `compat::gsm0808`. Four messages that
-  libosmocore builds wrong are as the specification has them (LB-086 to LB-089), and so are
-  the elements with additional octets that it refuses (LB-091).
-- Location services messages in `gsm::gsm0808`: `PerformLocationRequest`,
-  `PerformLocationResponse` and `PerformLocationAbort`, with `LocationType` and `LcsCause`.
-  Also C's builders in `compat::gsm0808`, and the functions of the two elements in
-  `compat::bssmap_le`. Additional octets and the GANSS positioning methods, which
-  libosmocore refuses, are read (LB-097, LB-098).
-- `gsm::gad`: the geographical areas of 3GPP TS 23.032, with `Area`, `Point`, `Uncertainty`
-  and `Shape`, and `compat::gad` with C's functions. Unlike libosmocore's, the poles aren't
-  at the equator and western longitudes have the right codes (LB-092, LB-093), and a high
-  accuracy point with uncertainty ellipse has 13 octets (LB-094).
-- `gsm::bsslap`: BSSLAP (3GPP TS 48.071), in which a BSC tells an SMLC the timing advance of a
-  mobile station, with `Message` and the element formats, and `compat::bsslap` with C's
-  functions. A Reset with a Location Area Code, TFI or RRLP element, which libosmocore
-  refuses, is read (LB-100, LB-101).
+The modules under `gsm` and `codec` below come with C's functions in `compat::<subsystem>`;
+those for COMP128, Milenage and TUAK are in `compat::auth`.
+
+Authentication and ciphering. The new `auth` feature adds the RustCrypto `aes`, `keccak`,
+`hmac` and `sha2` crates:
+
+- `gsm::auth`: GSM and UMTS authentication vectors and resynchronization from AUTS, with
+  SQN and IND handling, using COMP128, XOR-2G, XOR-3G and, with `auth`, Milenage and TUAK.
+- `gsm::comp128`: COMP128 v1, v2 and v3.
+- `gsm::milenage` and `gsm::tuak` (`auth`): the functions f1 to f5*, OPc and TOPc derivation.
+- `gsm::kdf` (`auth`): Kc128 for A5/4 and GEA4, and the LTE K_ASME, K_eNB, NH and NAS keys.
+- `gsm::a5`: A5/3 and A5/4, from a frame number or a raw count.
+- `gsm::kasumi` and `gsm::gea`: the KASUMI block cipher and its KGCORE keystream, and the GEA3
+  and GEA4 GPRS ciphers.
+- `osmo_auc_gen` example, which does what libosmocore's `osmo-auc-gen` utility does, with the
+  same options and output.
+
+Channel coding and speech codecs:
+
+- `coding::gsm0503`: TCH/F and TCH/H speech for FR, HR, EFR and AMR with DTX, FACCH/F and
+  FACCH/H, the CSD data channels, PDTCH CS-1 to CS-4 (GPRS) and MCS-1 to MCS-9 (EGPRS), RACH
+  and SCH.
+- `coding::gsm0503::Gsm0503Code`: all 45 convolutional codes of GSM 05.03, and the parity
+  codes, for use on their own.
+- `codec`, for C's `src/codec`: FR, EFR, HR and AMR frame sizes and bit orders, silence and
+  homing frames, SID frame handling, AMR codec parameters and RTP payloads, and full rate error
+  concealment.
+
+Identities and addresses:
+
+- `gsm::gsm23003`: 3GPP TS 23.003 identities, from IMSI, MSISDN and IMEI checks to PLMN, LAI,
+  RAI, CGI, SAI and GUMMEI, and home network and MME domain names.
+- `gsm::gsm23236`: Network Resource Indicators for MSC and SGSN pooling.
+- `gsm::gsm48` and `gsm::gsm48_ie`: the PLMN, LAI, RAI, Mobile Identity and BCD number
+  encodings of 3GPP TS 24.008, and the Channel Description of 3GPP TS 44.018.
+- `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205.
+
+Protocols:
+
+- `gsm::gsm0808`: BSSMAP (3GPP TS 48.008) and DTAP, between a BSC and an MSC. It has the
+  message types, element formats, causes, cell identifiers, speech codecs, channel types,
+  encryption and LCLS, and the messages about a connection, for handovers, for voice group and
+  broadcast calls (VGCS and VBS) and for location services.
+- `gsm::bsslap`: BSSLAP (3GPP TS 48.071), in which a BSC tells a location centre (SMLC) the
+  timing advance of a mobile station.
 - `gsm::bssmap_le`: BSSMAP-LE (3GPP TS 49.031), in which a BSC asks an SMLC where a mobile
-  station is, with `Message` and the element formats, and C's functions in
-  `compat::bssmap_le`. Messages with multilateration elements, nearly all of which libosmocore
-  refuses, are read (LB-106).
-- `gsm::gsm0808::QualityOfService`, `LcsClientType` and `gsm::gad::AltitudeUncertainty`, for
-  location requests of BSSMAP and BSSMAP-LE.
-- `gsm::gsm48::ChannelDescription`: the Channel Description of 3GPP TS 44.018.
-- `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
-  type.
-- `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`
-  with C's `osmo_enc_gcr`, `osmo_dec_gcr` and `osmo_gcr_eq`.
-- `gsm::tlv::TlvDefinition::set` is now a `const fn`, for tables in a `static`.
-- `gsm::gsm23236`: the Network Resource Indicators of 3GPP TS 23.236, for MSC and SGSN
-  pooling. `tmsi_nri` and `set_tmsi_nri` read and write the NRI in a TMSI, `NriRanges`
-  keeps a node's NRI ranges as libosmocore's list does, and `limit_tmsi` gives a TMSI one
-  of its NRIs. Where no NRI of the list fits the bit length, `limit` returns `None`, and
-  the list's text has the commas libosmocore's leaves out. Also `compat::gsm23236` with
-  C's functions and VTY parsers.
-- `coding::gsm0503::Gsm0503Code`: all 45 convolutional codes of GSM 05.03, for TCH,
-  CSD, RACH, SCH, GPRS, AMR and EGPRS, as `base::conv` codes that encode and decode as
-  libosmocore's do. Also the parity codes `CS234_CRC16`, `MCS_CRC8_HDR`, `MCS_CRC12`,
-  `RACH_CRC6`, `SCH_CRC10`, `TCH_FR_CRC3`, `TCH_EFR_CRC8`, `AMR_CRC6` and `AMR_CRC14`.
-- TCH/F speech and FACCH/F channel coding in `coding::gsm0503`: `tch_fr_encode` and
-  `tch_fr_decode` for FR in either bit order, EFR and stolen FACCH blocks, and
-  `tch_fr_facch_encode` and `tch_fr_facch_decode`. Also the TCH/F interleaver and burst
-  mapping on their own. Results match libosmocore.
-- `codec`, for libosmocodec's `src/codec`, with the FR and EFR frame sizes and bit
-  orders.
-- PDTCH CS-1 to CS-4 (GPRS) channel coding in `coding::gsm0503`: `pdtch_encode` and
-  `pdtch_decode` with `PdtchBlock`, `CodingScheme` and `PdtchDecoded`, which picks the
-  coding scheme from the stealing flags and returns the USF. Results match
-  libosmocore, except that CS-1 returns the USF in the right bit order and spare bits
-  decode as 0.
-- TCH/H speech and FACCH/H channel coding in `coding::gsm0503`: `tch_hr_encode` and
-  `tch_hr_decode` for HR and stolen FACCH blocks, `tch_hr_facch_encode` and
-  `tch_hr_facch_decode`, and the TCH/H interleaver and its table. `tch_hr_decode` also
-  reports stealing flags that libosmocore ignores, so the second speech block a FACCH/H
-  replaces can be discarded. `codec` gains the HR
-  frame size and the voiced and unvoiced bit orders. Results match libosmocore.
-- RACH and SCH channel coding in `coding::gsm0503`: `rach_encode` and `rach_decode` for
-  the 8-bit and 11-bit access bursts with the cell's `Bsic`, and `sch_encode` and
-  `sch_decode`. Results match libosmocore, except that an RA or BSIC too large for its
-  field is rejected where C would use its low bits.
-- AMR in `codec`: `AmrFrameType` and C's names, the bit orders between s-bits and
-  d-bits, codec parameters with `AmrParamSet`, the decoder homing frames, and
-  `amr_rtp_decode` and `AmrRtpFrame::encode` for octet-aligned RFC 4867 payloads. Also
-  `compat::codec` with C's `osmo_amr_*` functions and tables. Results match libosmocore,
-  except that a SID frame's mode indication is read least significant bit first, a
-  payload too short for its frame is rejected, and reordering takes whole frames only.
-- FR, EFR and HR comfort noise in `codec`: `SidClass`, the SID checks, classifiers,
-  resets and preening of GSM 06.31, 06.81 and 06.41, the FR silence frame, the HR silence
-  frame, the EFR and HR decoder homing frames, and `FrField` for the fields of an FR frame.
-  Also C's functions and frames in `compat::codec`. Results match libosmocore.
-- `codec::FrEcu`, full rate error concealment from TS 46.011: repeating and muting lost
-  speech, and comfort noise through DTX pauses. Also `compat::codec` with C's `osmo_ecu_*`
-  functions. Results match libosmocore, except that an invalid SID frame starts or
-  restarts comfort noise. This completes `codec`.
-
-### Changed
-
-- **Breaking:** the error enums, and the runtime's `Rejection`, are `#[non_exhaustive]`, so a
-  `match` on one needs a `_` arm and later releases can add errors.
-- Every public error type now has `Display` and `std::error::Error`, so `?` converts it to a
-  boxed error. New are those of `base` (`MsgbError`, `BitError`, `BitVecError`, `BcdError`,
-  `HexParseError`, `CrcError` and `ConvError`) and `runtime` (`ControlError`, `SubmitError`,
-  `EnqueueError` and `DriverRegistrationError`).
-- The `runtime` feature accepts any `mio` 1.x from 1.2.4, instead of only 1.2.4.
-- `AmrMode`, `AmrFrame` and `AmrSidFrame` moved to `codec`. `coding::gsm0503` still
-  re-exports them, so their paths there keep working.
-
-- `compat::a5::osmo_a5` takes its key as `Option<&[u8]>`, so it can take A5/4's 16
-  bytes. It returns -22 for a key shorter than the cipher reads.
-- `compat::` no longer reproduces libosmocore bugs. Each is recorded in the new
-  libosmocore bug register, `docs/libosmocore-bugs.md`, with its evidence and upstream
-  status. For modules released in 0.2.0:
-  - `compat::tlv`: `tlv_encode_one` returns `ValueTooLong` for a length its field can't
-    hold, and the Tvlv and GAN writers reject lengths and GAN tags from `0x8000`, where
-    C truncates them or writes what parses back as something else.
-    `osmo_tlvp_merge` keeps each merged length, and `osmo_tlvp_copy` returns a full
-    `TlvParsed` copy instead of C's lengths with no values.
-  - `compat::gsm_utils::gsm_7bit_decode_n_hdr` decodes no text when the header takes
-    every septet, where C's septet count wraps.
-  - `GsmTime`'s text and `compat::gsm_utils::osmo_dump_gsmtime` end with the frame
-    number modulo 52, where C prints its low byte modulo 52.
+  station is.
+- `gsm::gad`: the geographical areas of 3GPP TS 23.032.
 
 ## [0.2.0] - 2026-11-08
 
