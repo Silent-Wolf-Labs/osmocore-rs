@@ -6,8 +6,8 @@
 
 This release adds GSM and UMTS authentication and key derivation, the remaining GSM 05.03
 channel coding, speech codec support, subscriber and network identities, and the BSSMAP,
-BSSLAP and BSSMAP-LE protocols. The [subsystem guides](osmocore-rs/src/README.md) list each
-API and where its results deliberately differ from libosmocore's.
+BSSLAP and BSSMAP-LE protocols. The [subsystem guides](osmocore-rs/src/README.md) describe
+each API.
 
 ### Changed
 
@@ -17,18 +17,6 @@ API and where its results deliberately differ from libosmocore's.
   16 bytes. It returns -22 for a key shorter than the cipher reads.
 - **Breaking:** `compat::tlv::osmo_tlvp_copy` returns a full `TlvParsed` copy instead of the
   lengths with no values.
-- `compat::` no longer reproduces libosmocore bugs, except the 7-bit default alphabet's
-  (LB-033), which will change later. Each is recorded in the new
-  [libosmocore bug register](docs/libosmocore-bugs.md) with its evidence and upstream status.
-  This changes the results of these functions from 0.2.0:
-  - `compat::tlv`: `tlv_encode_one` returns `ValueTooLong` for a length its field can't
-    hold, and the Tvlv and GAN writers reject lengths and GAN tags from `0x8000`, where
-    C truncates them or writes what parses back as something else.
-    `osmo_tlvp_merge` keeps each merged length.
-  - `compat::gsm_utils::gsm_7bit_decode_n_hdr` decodes no text when the header takes
-    every septet, where C's septet count wraps.
-  - `GsmTime`'s text and `compat::gsm_utils::osmo_dump_gsmtime` end with the frame
-    number modulo 52, where C prints its low byte modulo 52.
 - Every public error type now has `Display` and `std::error::Error`, so `?` converts it to a
   boxed error. New are those of `base` (`MsgbError`, `BitError`, `BitVecError`, `BcdError`,
   `HexParseError`, `CrcError` and `ConvError`) and `runtime` (`ControlError`, `SubmitError`,
@@ -38,9 +26,18 @@ API and where its results deliberately differ from libosmocore's.
 
 ### Fixed
 
+- `compat::tlv::tlv_encode_one` returns `ValueTooLong` when the value's length doesn't fit
+  the length field.
+- The Tvlv and GAN writers in `compat::tlv` return an error for lengths and GAN tags of
+  `0x8000` or more, which their fields can't hold.
+- `compat::tlv::osmo_tlvp_merge` keeps the length of each merged value.
+- `compat::gsm_utils::gsm_7bit_decode_n_hdr` returns empty text when the header fills the
+  whole message.
+- `GsmTime` and `compat::gsm_utils::osmo_dump_gsmtime` print the correct frame number
+  modulo 52 at the end of their text.
 - `base::bits::unpack_into` with zero bits returns 0 and touches neither slice. It
-  used to write the first source bit and return 1, as libosmocore did before its fix
-  36e92721, or return a capacity error for an empty slice.
+  used to write the first source bit and return 1, or return a capacity error for an empty
+  slice.
 
 ### Added
 
