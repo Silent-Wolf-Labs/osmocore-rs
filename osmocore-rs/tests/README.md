@@ -61,6 +61,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
 | `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, for handovers, for voice group calls and for location services with their elements, DTAP, geographical areas, and the Global Call Reference, through the preferred and compat APIs |
 | `bsslap` | BSSLAP message types, encoding, decoding and errors, element formats and Channel Descriptions, through the preferred and compat APIs |
+| `bssmap_le` | BSSMAP-LE message types, encoding, decoding, errors and descriptions, element formats and quality of service, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1218,6 +1219,22 @@ the records that differ. LB-102 shows only when linking, so there is no record o
 `bsslap/behavior.rs` covers the elements C misreads, errors, unassigned causes and the range of
 a Channel Description. Regenerate the fixture from `gsmtap-rs` with
 `reference/bsslap/run_bsslap_vector.sh`.
+
+## BSSMAP-LE observations
+
+`bssmap_le/bssmap_le_vectors.ndjson` records direct calls to libosmogsm's `bssmap_le.h` API: the
+names of all 256 message types, the type found in a message, encodes with every combination of
+optional elements and every octet of the simple ones, and decodes of messages cut at each octet,
+with elements missing, reordered and repeated, and with each element that 3GPP TS 49.031 has.
+
+`bssmap_le/vectors.rs` replays every record against both APIs. For decodes, the expected values
+come from the element formats of TS 49.031, which it has on its own, and each record that
+differs from C must have one of the registered bugs: the test counts them for each (LB-058,
+LB-094, LB-096 to LB-098, LB-103 and LB-105 to LB-107). It takes C's message type,
+element and cause from the text of the error, since C loses the rest (LB-104). LB-108 shows only
+when linking, so there is no record of it. `bssmap_le/behavior.rs` covers what C can't send or
+misreads, and errors. Regenerate the fixture from `gsmtap-rs` with
+`reference/bssmap_le/run_bssmap_le_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 

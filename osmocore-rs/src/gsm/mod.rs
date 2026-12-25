@@ -9,11 +9,13 @@
 //! Network Resource Indicators for pooling ([`gsm23236`]), 3GPP TS 24.008 BCD numbers
 //! ([`gsm48_ie`]), BSSMAP on the A interface ([`gsm0808`]), the Global Call Reference of
 //! 3GPP TS 29.205 ([`gsm29205`]), geographical areas ([`gad`]), BSSLAP between a BSC and an
-//! SMLC ([`bsslap`]) and TLV messages ([`tlv`]).
+//! SMLC ([`bsslap`]) and the BSSMAP-LE that carries it ([`bssmap_le`]), and TLV messages
+//! ([`tlv`]).
 
 pub mod a5;
 pub mod auth;
 pub mod bsslap;
+pub mod bssmap_le;
 pub mod comp128;
 pub mod gad;
 pub mod gea;

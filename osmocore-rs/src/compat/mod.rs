@@ -23,7 +23,7 @@ pub mod bitvec;
 /// Recorded BSSLAP (3GPP TS 48.071) compatibility contracts.
 pub mod bsslap;
 
-/// Recorded BSSMAP-LE compatibility contracts, of the elements that BSSMAP has, too.
+/// Recorded BSSMAP-LE (3GPP TS 49.031) compatibility contracts.
 pub mod bssmap_le;
 
 /// Recorded AMR codec compatibility contracts.

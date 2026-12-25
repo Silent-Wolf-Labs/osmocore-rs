@@ -176,6 +176,49 @@ impl Uncertainty {
     }
 }
 
+/// The uncertainty of each code of an altitude in millimeters: `45 * (1.025^code - 1)` meters,
+/// rounded down.
+const ALTITUDE_UNCERTAINTIES: [u32; 128] = {
+    // 1.025^code with 32 decimal places.
+    let one = 10u128.pow(32);
+    let mut power = one;
+    let mut table = [0; 128];
+    let mut code = 0;
+    while code < table.len() {
+        table[code] = ((power - one) * 45_000 / one) as u32;
+        power = power / 40 * 41;
+        code += 1;
+    }
+    table
+};
+
+/// The uncertainty of an altitude, as one of 128 steps from 0 to 990 m (3GPP TS 23.032 6.4).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AltitudeUncertainty(u8);
+
+impl AltitudeUncertainty {
+    /// The smallest step that's at least this many millimeters. `None` if that's over 990,484.
+    pub fn from_millimeters(uncertainty: u32) -> Option<Self> {
+        let code = ALTITUDE_UNCERTAINTIES.partition_point(|step| *step < uncertainty);
+        (code < ALTITUDE_UNCERTAINTIES.len()).then_some(Self(code as u8))
+    }
+
+    /// The step with this code, or `None` if it's over 127.
+    pub const fn from_code(code: u8) -> Option<Self> {
+        if code < 128 { Some(Self(code)) } else { None }
+    }
+
+    /// The code on the wire.
+    pub const fn code(self) -> u8 {
+        self.0
+    }
+
+    /// The uncertainty, without its fraction of a millimeter.
+    pub const fn millimeters(self) -> u32 {
+        ALTITUDE_UNCERTAINTIES[self.0 as usize]
+    }
+}
+
 /// The kinds of areas (3GPP TS 23.032 table 2a).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]

@@ -70,6 +70,17 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | TD-025 | `osmo_bsslap_dec` | Reports a message without any element as "failed to parse TLV structure", with the LCS cause "unspecified" and no element. If another element is there, the missing one is named, with the cause "data missing" | A caller that answers with the cause, or logs the error, gets the less useful one for the emptiest message | Preferred: `BsslapError::Missing`. `compat`: C's results | Unreported |
 | TD-026 | `osmo_bsslap_enc` | For a message type it doesn't have, such as MS Position Command, returns -95 and leaves the type's octet in `msg`. The documentation doesn't say so | A caller that goes on with the message sends that octet | Preferred: can't be built. `compat`: C's results | Unreported |
 
+## BSSMAP-LE
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap-le).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-027 | `osmo_bssap_le_dec` | Returns -22 for a Perform Location Request with an LCS Client Type that TS 49.031 10.14 reserves | An SMLC can't tell where a mobile station is because it doesn't know who asks, once a release assigns another type | Preferred: `LcsClientType` keeps the octet. `compat`: C's results | Unreported |
+| TD-028 | `osmo_bssmap_le_msgt_names` | Has "CONNECTION ORIENTED INFORMATON" and "PERFORM LOCATION INFO" for the names in TS 49.031 table 10.1 | A search of the logs for the message's name finds nothing | Preferred: the specification's names. `compat`: C's | Unreported |
+| TD-029 | `osmo_bssmap_le_msgt` | Takes the length of the message, which can be 257 with its header, as a `uint8_t` | The length of a message of 256 or 257 octets becomes 0 or 1, and the result -1 | `compat` takes a slice. Preferred: `Message::decode` | Unreported |
+| TD-030 | `osmo_bssap_le_enc` | Doesn't check what it's given. It leaves out an identity of another type than its element's, and sends reserved values, any kind of cell, a response with an estimate and a cause, and a request for a location without a client type | A caller sees no error. TS 49.031 9.1 wants the client type and a CGI or LAC-CI, and 9.2.4 no estimate with a cause | Preferred: errors, or can't be built. `compat`: C's results | Unreported |
+
 ## Speech codecs
 
 Details: [codec guide](../osmocore-rs/src/codec/README.md).

@@ -97,6 +97,12 @@
   mobile station, with `Message` and the element formats, and `compat::bsslap` with C's
   functions. A Reset with a Location Area Code, TFI or RRLP element, which libosmocore
   refuses, is read (LB-100, LB-101).
+- `gsm::bssmap_le`: BSSMAP-LE (3GPP TS 49.031), in which a BSC asks an SMLC where a mobile
+  station is, with `Message` and the element formats, and C's functions in
+  `compat::bssmap_le`. Messages with multilateration elements, nearly all of which libosmocore
+  refuses, are read (LB-106).
+- `gsm::gsm0808::QualityOfService`, `LcsClientType` and `gsm::gad::AltitudeUncertainty`, for
+  location requests of BSSMAP and BSSMAP-LE.
 - `gsm::gsm48::ChannelDescription`: the Channel Description of 3GPP TS 44.018.
 - `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
   type.

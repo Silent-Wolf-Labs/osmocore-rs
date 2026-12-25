@@ -117,10 +117,11 @@ fn a_full_message_is_an_error_for_an_area() {
 
 #[test]
 fn a_location_request_parses_into_its_elements() {
+    let quality = QualityOfService::decode(&[0x01, 0x92, 0x85, 0x40]).unwrap();
     let request = PerformLocationRequest {
         location_type: LocationType::CurrentLocation,
-        client_type: Some(0x30),
-        quality_of_service: Some([0x01, 0x92, 0x85, 0x40]),
+        client_type: Some(LcsClientCode::EmergencyServices.into()),
+        quality_of_service: Some(quality),
         imsi: Some("001010123456789".parse().unwrap()),
     };
     let message = request.encode().unwrap();
@@ -135,7 +136,10 @@ fn a_location_request_parses_into_its_elements() {
     assert_eq!(get(ElementId::LcsQos), [0x01, 0x92, 0x85, 0x40]);
     assert_eq!(get(ElementId::Imsi).len(), 8);
 
-    for (client_type, quality_of_service) in [(None, Some([0; 4])), (Some(0), None)] {
+    for (client_type, quality_of_service) in [
+        (None, Some(quality)),
+        (Some(LcsClientCode::ValueAdded.into()), None),
+    ] {
         let request = PerformLocationRequest {
             client_type,
             quality_of_service,
@@ -154,5 +158,4 @@ fn reserved_values_of_elements_are_errors() {
     assert_eq!(location(&[3, 1]), Err(LocationError::Information(3)));
     assert_eq!(location(&[2, 0]), Err(LocationError::Method(0)));
     assert_eq!(LcsCause::decode(&[]), Err(LocationError::Truncated));
-    assert_eq!(LcsCause::decode(&[16]), Err(LocationError::Cause(16)));
 }

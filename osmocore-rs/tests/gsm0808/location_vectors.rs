@@ -429,26 +429,24 @@ fn location_types_decode_by_the_specification() {
     assert_eq!(not_cleared, 253 * 3 + 2 + 2 * 251);
 }
 
+/// The preferred API's cause is `None` for one that can't be built: with a diagnostic it can't
+/// have (TD-024).
 fn lcs_cause(record: &Record, present: bool) -> (LcsCauseIe, Option<LcsCause>) {
     let c = LcsCauseIe {
         present,
         cause_val: record.number("cause").unwrap(),
         diag_val: octet(record, "diagnostic"),
     };
-    let ours = LcsCauseCode::from_code(c.cause_val).map(|code| LcsCause {
-        code,
-        diagnostic: c.diag_val,
-    });
-    (c, ours)
-}
-
-/// The preferred API's result for a cause: C's, unless that leaves out a diagnostic (TD-024).
-fn check_cause(cause: LcsCause, ours: Result<Vec<u8>, LocationError>, c: &[u8]) {
-    if cause.diagnostic.is_some() && cause.code != LcsCauseCode::PositionMethodFailure {
-        assert_eq!(ours, Err(LocationError::Diagnostic(cause.code)));
-    } else {
-        assert_eq!(ours.as_deref(), Ok(c));
+    let octets: Vec<_> = [c.cause_val].into_iter().chain(c.diag_val).collect();
+    let ours = LcsCause::decode(&octets).unwrap();
+    assert_eq!(ours.octet(), c.cause_val);
+    let code = LcsCauseCode::from_code(c.cause_val);
+    assert_eq!(ours.code(), code);
+    if let Some(code) = code.filter(|_| c.diag_val.is_none()) {
+        assert_eq!(ours, code.into());
     }
+    let ours = (ours.diagnostic() == c.diag_val).then_some(ours);
+    (c, ours)
 }
 
 #[test]
@@ -461,7 +459,7 @@ fn lcs_causes_match_c_also_with_additional_octets() {
         assert_eq!(rc, signed(record, "rc"));
         assert_eq!(msg.data(), expected);
         if let Some(ours) = ours {
-            check_cause(ours, ours.encode(), expected);
+            assert_eq!(ours.encode(), *expected);
         }
     });
     let mut additional = 0;
@@ -481,13 +479,11 @@ fn lcs_causes_match_c_also_with_additional_octets() {
         };
         assert_eq!(osmo_lcs_cause_dec(&mut cause, &value), rc);
         assert_eq!(cause, expected);
-        let ours = ours.filter(|_| expected.present).map(|mut ours| {
-            if ours.code != LcsCauseCode::PositionMethodFailure {
-                ours.diagnostic = None;
-            }
-            ours
-        });
-        assert_eq!(LcsCause::decode(&value).ok(), ours);
+        let decoded = LcsCause::decode(&value);
+        assert_eq!(decoded.is_ok(), expected.present);
+        if let (Ok(decoded), Some(ours)) = (decoded, ours) {
+            assert_eq!(decoded, ours);
+        }
     });
     assert_eq!(additional, 512);
 }
@@ -528,8 +524,8 @@ fn location_requests_match_c() {
             let error = MessageError::Location(LocationError::MissingClient);
             assert_eq!(request.encode(), Err(error));
         }
-        request.client_type = Some(0x20);
-        request.quality_of_service = Some([0, 0x92, 0, 0]);
+        request.client_type = Some(LcsClientCode::PlmnOperator.into());
+        request.quality_of_service = QualityOfService::decode(&[0, 0x92, 0, 0]).ok();
         let after_type = 1 + 2 + usize::from(message[2]);
         let (before, after) = message.split_at(after_type);
         let expected = with_elements([before, &CLIENT, after].concat(), &mut 0);
@@ -573,15 +569,7 @@ fn location_responses_match_c_except_high_accuracy_ellipses() {
             _ => return,
         };
         let ours = PerformLocationResponse { result };
-        match ours.encode() {
-            Ok(ours) => assert_eq!(Some(ours.as_slice()), octets(&expected)),
-            Err(error) => {
-                let cause = ours.result.unwrap_err();
-                assert!(cause.diagnostic.is_some());
-                let error_code = LocationError::Diagnostic(cause.code);
-                assert_eq!(error, MessageError::Location(error_code));
-            }
-        }
+        assert_eq!(ours.encode().ok().as_deref(), octets(&expected));
     });
     assert_eq!(corrected, 16);
 }
@@ -594,14 +582,8 @@ fn location_aborts_match_c() {
             let msg = gsm0808_create_perform_location_abort(&cause);
             assert_eq!(built(msg), record.message);
             let Some(cause) = ours else { continue };
-            match (PerformLocationAbort { cause }).encode() {
-                Ok(ours) => assert_eq!(Some(ours.as_slice()), octets(&record.message)),
-                Err(error) => {
-                    assert!(cause.diagnostic.is_some());
-                    let error_code = LocationError::Diagnostic(cause.code);
-                    assert_eq!(error, MessageError::Location(error_code));
-                }
-            }
+            let ours = PerformLocationAbort { cause }.encode();
+            assert_eq!(ours.ok().as_deref(), octets(&record.message));
         }
     });
 }

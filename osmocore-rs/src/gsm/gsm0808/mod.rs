@@ -194,8 +194,9 @@ pub use handover::{
 };
 pub use lcls::Lcls;
 pub use location::{
-    LcsCause, LcsCauseCode, LocationError, LocationType, PerformLocationAbort,
-    PerformLocationRequest, PerformLocationResponse, PositioningMethod,
+    AltitudeRequest, LcsCause, LcsCauseCode, LcsClientCode, LcsClientType, LocationError,
+    LocationType, PerformLocationAbort, PerformLocationRequest, PerformLocationResponse,
+    PositioningMethod, QualityOfService, ResponseTime,
 };
 pub use message::{BssapType, DlciSapi, MessageType};
 pub use speech_codec::{AmrWbCodec, Codec, SpeechCodec, SpeechCodecError, SpeechCodecList};
