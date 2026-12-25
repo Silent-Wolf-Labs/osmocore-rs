@@ -20,6 +20,7 @@
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
 | [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, for handovers, for voice group calls and for location services, and DTAP |
 | [bsslap](bsslap.rs) | BSSLAP (3GPP TS 48.071): the messages about timing advance between a BSC and an SMLC, causes, and element formats and names |
+| [bssmap_le](bssmap_le.rs) | BSSMAP-LE (3GPP TS 49.031): the messages about locations between a BSC and an SMLC, with BSSLAP inside, and element formats and names |
 | [gad](gad.rs) | Geographical areas (3GPP TS 23.032): points, uncertainty circles and the octets of every other shape |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
@@ -477,8 +478,9 @@ call for local switching (LCLS).
   the short term key of a ciphered call, and its `Debug` output hides it. An MSISDN is a
   `BcdNumber`.
 - **Location services:** `PerformLocationRequest`, `PerformLocationResponse` and
-  `PerformLocationAbort`, with `LocationType` and `LcsCause`. A request for the current
-  location needs a client type and a quality of service, which it takes as octets.
+  `PerformLocationAbort`, with `LocationType`, `LcsClientType`, `QualityOfService` and
+  `LcsCause`, which keeps a cause that the specification doesn't assign. A request for the
+  current location needs a client type and a quality of service.
 - **Areas:** `gad::Area` reads every shape of TS 23.032, also two that C doesn't know, and
   gives the points of those without high accuracy. It's made from a `Point` in
   micro-degrees, with an `Uncertainty` or without.
@@ -597,7 +599,7 @@ element identifiers gives them none, so neither C nor Rust defines them.
 
 [bsslap.rs](bsslap.rs) holds BSSLAP, in which a BSC tells a Serving Mobile Location Centre
 (SMLC) the timing advance of a mobile station and its channel (3GPP TS 48.071). BSSMAP-LE
-carries the messages, and isn't here yet.
+carries the messages.
 
 - **Messages:** `Message` has the TA Request, TA Response, Reject, Reset, Abort and TA Layer3,
   with their mandatory elements, and encodes and decodes them. A `BsslapError` has the LCS
@@ -622,6 +624,47 @@ apart from the bugs.
 
 An element that the specification doesn't have makes a message an error in both, since
 nothing says how long it is. Of repeated elements, the first counts.
+
+## BSSMAP-LE
+
+[bssmap_le.rs](bssmap_le.rs) holds BSSMAP-LE, in which a BSC asks an SMLC where a mobile
+station is, on the Lb interface (3GPP TS 49.031).
+
+- **Messages:** `Message` has the Reset, Reset Acknowledge, Perform Location Request, Response
+  and Abort, and Connection Oriented Information, and encodes and decodes them with their
+  BSSAP-LE header. Its text names the message, and the BSSLAP message inside.
+- **Requests:** a `PerformLocationRequest` has the elements that C can send, with BSSMAP's
+  `LocationType`, `LcsClientType` and `QualityOfService`. To encode one for the current
+  location, it needs a client type. Its cell has to be a CGI or a LAC-CI.
+- **Responses:** a `Result` with a `gad::Area` or an `LcsCause`. If a received one has both, the
+  request failed.
+- **Errors:** a `BssmapLeError` names the message and the element, and has the LCS cause to
+  answer with.
+- **Formats:** `BSSMAP_LE_ELEMENTS` parses the other elements, and the messages that neither C
+  nor `Message` has.
+
+Results match C, with these differences. `compat::bssmap_le` keeps C's behavior for each of
+them, apart from the bugs. For BSSLAP messages, areas, cells and causes, see also their own
+differences.
+
+| Input | C | Rust |
+| --- | --- | --- |
+| A Reset with a cause that ends early or has a reserved first octet | 0, with the status code as the cause ([LB-103](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both return the error |
+| Any error in a message | Only its text ([LB-104](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both have the message type, the element and the LCS cause |
+| An IMSI or IMEI with another type of identity inside | -22 ([LB-105](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore the type |
+| A multilateration element without a length octet, such as Coverage Class | Read with one, so nearly always -22 ([LB-106](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read it |
+| An APDU with the spare bit of its protocol set | -22 ([LB-107](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore it |
+| Additional octets in an LCS Priority, LCS QoS or Geographic Location | -22 ([LB-097](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both ignore them |
+| The names of the elements | Declared but not exported ([LB-108](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `ElementId::name` |
+| A reserved LCS Client Type | -22 ([TD-027](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `LcsClientType` keeps it; `compat` returns -22 |
+| The names of two message types | Misspelled and shortened ([TD-028](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | The specification's; `compat` has C's |
+| A message of 256 or 257 octets, for its type | -1 ([TD-029](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Both read it |
+| Reserved values, any cell, or a request without a client type, to send | Sent ([TD-030](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | An error, or can't be built; `compat` sends them |
+| Spare bits, and priorities over 1 | Kept | Ignored, and sent as 0 and 1; `compat` keeps them |
+
+An element that the specification doesn't have makes a message an error in both. The figure of
+the Cell Information List (10.35) has no length octet for the whole element, but table 9.14
+says that it has one, so both read it with one.
 
 ## TLV
 

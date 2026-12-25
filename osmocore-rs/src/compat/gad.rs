@@ -122,7 +122,7 @@ pub fn osmo_gad_dec_unc(unc: u8) -> u32 {
 }
 
 /// The octets of the area that starts with `first`, or C's status code.
-fn raw_len(first: u8) -> Result<usize, i32> {
+pub(super) fn raw_len(first: u8) -> Result<usize, i32> {
     let points = first & 15;
     match Shape::from_code(first >> 4) {
         Some(Shape::Polygon) if points < 3 => Err(EINVAL),

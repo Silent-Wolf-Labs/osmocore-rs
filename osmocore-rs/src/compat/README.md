@@ -19,7 +19,7 @@ C library and export no C ABI.
 | [base64.rs](base64.rs) | Integer statuses, output lengths, termination and nullable size probes | [base64](../base/base64.rs) |
 | [bcd.rs](bcd.rs) | Signed lengths, terminated inputs/outputs and buffer mutation | [bcd](../base/bcd.rs) |
 | [bitvec.rs](bitvec.rs) | Cursor, buffer, sentinel and partial-progress operations | [bitvec](../base/bitvec/mod.rs) |
-| [bssmap_le.rs](bssmap_le.rs) | The Location Type and LCS Cause with any octets, 0 and -22 results, a diagnostic for any cause | [gsm0808](../gsm/gsm0808/mod.rs) |
+| [bssmap_le.rs](bssmap_le.rs) | One struct for C's unions, any octet for a client type, priority or cause to send, identities of a wrong type left out, C's headroom and L2 header, what C wrote before an error, -1 and -22 results, C's error without its text; the Location Type and LCS Cause with any octets | [bssmap_le](../gsm/bssmap_le.rs), [gsm0808](../gsm/gsm0808/mod.rs) |
 | [bsslap.rs](bsslap.rs) | One struct for C's union, any octet as a cause, spare bits of a Channel Description, what C wrote before an error, -22 and -95 results, C's error without its text | [bsslap](../gsm/bsslap.rs) |
 | [codec.rs](codec.rs) | AMR frame types as integers, tables indexed by frame type, -19, -22 and -95 results, optional RTP decode outputs, C's 0 or 16 STI; FR, EFR and HR SID checks of any payload length and HR's optional BCI output; the ECU API with C's codec numbers and status codes | [codec](../codec/README.md) |
 | [conv.rs](conv.rs) | Signed lengths, low-level encode/scan contracts and read-only decoder inspection | [convolutional coding](../base/conv/README.md) |

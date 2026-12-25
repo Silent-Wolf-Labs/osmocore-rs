@@ -65,6 +65,8 @@ Functional modules are grouped like libosmocore's sources.
   location services and DTAP, for the A interface between a BSC and an MSC.
 - `bsslap`: BSSLAP (3GPP TS 48.071), in which a BSC tells a location centre (SMLC) the timing
   advance and channel of a mobile station.
+- `bssmap_le`: BSSMAP-LE (3GPP TS 49.031), in which a BSC asks an SMLC where a mobile station
+  is. It carries BSSLAP.
 - `gad`: geographical areas (3GPP TS 23.032), in which a network says where a mobile station is.
 - `gsm29205`: the Global Call Reference of 3GPP TS 29.205.
 - `tlv`: borrowed parsing and `Msgb` encoding of tag-length-value elements, and protocol validation.

@@ -2,8 +2,9 @@
 
 Building osmocore-rs means recording what each libosmocore function returns for
 thousands of inputs and checking it against the 3GPP specifications and libosmocore's
-own documentation. This register lists every C bug that work has found, so none gets
-lost before it's reported upstream. The [development approach](README.md#development-approach)
+own documentation. This register lists the C bugs that work has found, so none gets
+lost before it's reported upstream. Bugs with security impact are added, here and in the
+subsystem guides, once they're fixed upstream. The [development approach](README.md#development-approach)
 explains what counts as a bug and why Rust doesn't reproduce it.
 
 Each row gives:
@@ -127,7 +128,7 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap).
 | LB-094 | `osmo_gad_raw_read`, `osmo_gad_raw_write`, `gsm0808_create_perform_location_response` | `struct gad_raw_ha_ell_point_unc_ell` has 3 octets of altitude, so a high accuracy point with uncertainty ellipse is read and written with 16 octets, and a right one is refused | 13 octets, without an altitude (TS 23.032 7.3.3a) | Both have 13 | Unreported |
 | LB-095 | `osmo_gad_dec` | Returns -22 if the spare bit of the uncertainty code is set | Ignore spare bits (TS 48.008 3.1.19.3, TS 49.031 10) | Both ignore it | Unreported |
 | LB-096 | `osmo_bssmap_le_ie_dec_location_type` | Leaves the location information, and an unknown method, in `lt` after an error | `lt` is cleared on error, as its documentation says | `compat` clears it. Preferred: an error has no value | Unreported |
-| LB-097 | `osmo_bssmap_le_ie_dec_location_type`, `osmo_lcs_cause_dec` | Return -22 for an element with more octets than they know | Ignore additional octets in an element with a length (TS 48.008 3.1.19.3) | Both ignore them | Unreported |
+| LB-097 | `osmo_bssmap_le_ie_dec_location_type`, `osmo_lcs_cause_dec`, and `osmo_bssap_le_dec` for an LCS Priority, LCS QoS or Geographic Location | Return -22 for an element with more octets than they know | Ignore additional octets in an element with a length (TS 48.008 3.1.19.3) | Both ignore them | Unreported |
 | LB-098 | `osmo_bssmap_le_ie_dec_location_type` | Returns -22 for the positioning methods 4 and 5, assisted GANSS without and with assisted GPS | Both are assigned (TS 49.031 10.18) | Both read them | Unreported |
 | LB-099 | `osmo_gad_enc` | Returns the size of a pointer, so 4 where pointers have 32 bits. Found by reading: the 64-bit records have 8 | The 8 octets it wrote, as its documentation says | `compat` returns 8 | Unreported |
 
@@ -140,6 +141,19 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
 | LB-100 | `osmo_bsslap_dec` | Reads the Location Area Code, TFI and Power-Up Starting Time as elements with a length octet, so it returns -22 for nearly every Reset that has one: of 256 location area codes ending in 0x17, only 0x0117 is read | A value of 2, 1 and 2 octets right after the identifier (TS 48.071 5.19, 5.31, 5.32) | Both have the specification's formats | Unreported |
 | LB-101 | `osmo_bsslap_dec` | Reads the RRLP element with a length of one octet, so it returns -22 for a message that has one, unless its octets happen to look like other elements, as those of a length of 1 do | Two octets of length (TS 48.071 5.16). The MS Position messages that carry it aren't in C's decoder | Both have two | Unreported |
 | LB-102 | `osmo_bsslap_iei_names`, `osmo_bsslap_iei_name` | Declared in `bsslap.h`, missing from `libosmogsm.map`, so a program that uses them doesn't link | Exported | `ElementId::name` | Unreported |
+
+## BSSMAP-LE
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap-le).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-103 | `osmo_bssap_le_dec` | Returns 0 for a Reset whose cause it can't read, with -22 or -74 as the cause: it looks for a negative number in an enum without a sign | -22, as the error after that check says | Both return the error | Unreported |
+| LB-104 | `osmo_bssap_le_dec` | Never sets `bssmap_le_err` in its error, so the message type, the element, the LCS cause and the BSSLAP error that it found are lost, but for the text | The error of the BSSMAP-LE message, for which `struct osmo_bssap_le_err` has the field | `compat` sets it. Preferred: `BssmapLeError` | Unreported |
+| LB-105 | `osmo_bssap_le_dec` | Returns -22 for an IMSI or IMEI element whose value has another type of identity | The receiver ignores that type (TS 49.031 10.11, 10.29) | Both ignore it | Unreported |
+| LB-106 | `osmo_bssap_le_dec` | Reads ten multilateration elements, such as Coverage Class and Random ID, as elements with a length octet, so it returns -22 for nearly every message that has one | One octet right after the identifier, two for Multilateration Timing Advance and Random ID, and 18 for Random ID Set (TS 49.031 10.34, 10.36 to 10.39, 10.41 to 10.45). Tables of clause 9 call some of them TLV, but with a length that has no room for the octet | Both have the formats of the figures | Unreported |
+| LB-107 | `osmo_bssap_le_dec` | Returns -22 for an APDU whose protocol ID has the spare bit set | The receiver ignores spare bits (TS 49.031 10, 10.3) | Both ignore it | Unreported |
+| LB-108 | `osmo_bssmap_le_iei_names`, `osmo_bssmap_le_iei_name` | Declared in `bssmap_le.h`, missing from `libosmogsm.map`, so a program that uses them doesn't link | Exported | `ElementId::name` | Unreported |
 
 ## GSM 05.02 and GSM utilities
 
