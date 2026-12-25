@@ -93,6 +93,11 @@
   and `Shape`, and `compat::gad` with C's functions. Unlike libosmocore's, the poles aren't
   at the equator and western longitudes have the right codes (LB-092, LB-093), and a high
   accuracy point with uncertainty ellipse has 13 octets (LB-094).
+- `gsm::bsslap`: BSSLAP (3GPP TS 48.071), in which a BSC tells an SMLC the timing advance of a
+  mobile station, with `Message` and the element formats, and `compat::bsslap` with C's
+  functions. A Reset with a Location Area Code, TFI or RRLP element, which libosmocore
+  refuses, is read (LB-100, LB-101).
+- `gsm::gsm48::ChannelDescription`: the Channel Description of 3GPP TS 44.018.
 - `gsm::auth::Kc128`, which no longer needs the `auth` feature. `gsm::kdf::Kc128` is the same
   type.
 - `gsm::gsm29205`: the Global Call Reference of 3GPP TS 29.205, and `compat::gsm29205`

@@ -20,6 +20,9 @@ pub mod bcd;
 /// Recorded bitvec compatibility contracts.
 pub mod bitvec;
 
+/// Recorded BSSLAP (3GPP TS 48.071) compatibility contracts.
+pub mod bsslap;
+
 /// Recorded BSSMAP-LE compatibility contracts, of the elements that BSSMAP has, too.
 pub mod bssmap_le;
 

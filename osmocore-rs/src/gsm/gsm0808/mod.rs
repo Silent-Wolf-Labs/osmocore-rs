@@ -78,6 +78,8 @@ macro_rules! codes {
     };
 }
 
+pub(super) use codes;
+
 /// Defines an enum of element identifiers with their formats and the clauses that give them.
 macro_rules! definitions {
     ($(#[$meta:meta])* pub enum $name:ident {

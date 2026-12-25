@@ -60,6 +60,7 @@ generated from it, and the runners' pinned sources were checked against it.
 | `gsm23003` | 3GPP TS 23.003 identity checks, MCC and MNC parsing, names, order and domain names through the preferred and compat APIs |
 | `gsm48_ie` | 3GPP TS 24.008 BCD numbers: encoding, decoding and the legacy decoder through the preferred and compat APIs |
 | `gsm0808` | BSSMAP element formats, names, causes and parsing, cell identifiers with their lists and segments, speech codecs, channel types, AMR configurations, encryption, AoIP addresses, LCLS, the messages about a connection, for handovers, for voice group calls and for location services with their elements, DTAP, geographical areas, and the Global Call Reference, through the preferred and compat APIs |
+| `bsslap` | BSSLAP message types, encoding, decoding and errors, element formats and Channel Descriptions, through the preferred and compat APIs |
 | `gsm48` | 3GPP TS 24.008 PLMN, LAI, RAI and Mobile Identity encodings, the legacy routing area and Mobile Identity functions, and Complete Layer 3 messages through the preferred and compat APIs |
 | `gsm_utils` | Bands, power, ARFCNs, GSM time, reduced frame numbers, TLLIs, classmarks, RACH parameters and 7-bit coding |
 | `sockaddr_str` | IP addresses as text: family, conversions both ways, C's errors and comparison |
@@ -1203,6 +1204,20 @@ pointers have 32 bits, so there is no record of it. `gsm0808/location_behavior.r
 encodes every code of a coordinate, and covers polygons, shapes C doesn't know, parsing a
 request back, and errors. Regenerate the fixture from `gsmtap-rs` with
 `reference/gsm0808/run_location_vector.sh`.
+
+## BSSLAP observations
+
+`bsslap/bsslap_vectors.ndjson` records direct calls to libosmogsm's `bsslap.h` API: the names
+of all 256 message types, encodes of every type, cause, timing advance and octet of a Channel
+Description, and decodes of every message cut at each octet, with elements missing, reordered,
+repeated and unknown, and with every optional element that 3GPP TS 48.071 has.
+
+`bsslap/vectors.rs` replays every record against both APIs. Where C is wrong (LB-100, LB-101),
+it takes the result from the element formats of TS 48.071, which it has on its own, and counts
+the records that differ. LB-102 shows only when linking, so there is no record of it.
+`bsslap/behavior.rs` covers the elements C misreads, errors, unassigned causes and the range of
+a Channel Description. Regenerate the fixture from `gsmtap-rs` with
+`reference/bsslap/run_bsslap_vector.sh`.
 
 ## GSM 05.03 xCCH observations
 

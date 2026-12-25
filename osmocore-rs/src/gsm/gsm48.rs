@@ -2,7 +2,8 @@
 
 //! The identity encodings of 3GPP TS 24.008: the Location Area and Routing Area
 //! Identifications, and the Mobile Identity with its IMSI, IMEI, IMEISV or TMSI. Also
-//! finding the Mobile Identity in a Complete Layer 3 message.
+//! finding the Mobile Identity in a Complete Layer 3 message, and the Channel Description of
+//! 3GPP TS 44.018.
 //!
 //! The area identities are [`gsm23003`](super::gsm23003)'s types, which gain byte forms
 //! here. A [`MobileIdentity`] holds only identities that encode: its digit strings have a
@@ -424,5 +425,109 @@ mod tests {
         let b: Imsi = "1234567".parse().unwrap();
         let c: Imsi = "923456".parse().unwrap();
         assert!(a < b && b < c);
+    }
+}
+
+/// The length of an encoded [`ChannelDescription`].
+pub const CHANNEL_DESCRIPTION_BYTES: usize = 3;
+
+/// The frequencies a channel uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ChannelFrequency {
+    /// One frequency, by its ARFCN, up to 1023.
+    Arfcn(u16),
+    /// Frequency hopping.
+    Hopping {
+        /// The mobile allocation index offset, up to 63.
+        maio: u8,
+        /// The hopping sequence number, up to 63.
+        hsn: u8,
+    },
+}
+
+/// A Channel Description (3GPP TS 44.018 section 10.5.2.5): a dedicated channel with its
+/// SACCH.
+///
+/// ```
+/// use osmocore_rs::gsm::gsm48::{ChannelDescription, ChannelFrequency};
+///
+/// // A full rate traffic channel on timeslot 2.
+/// let channel = ChannelDescription::new(0x0a, 5, ChannelFrequency::Arfcn(871)).unwrap();
+/// assert_eq!(channel.to_bytes(), [0x0a, 0xa3, 0x67]);
+/// assert_eq!(ChannelDescription::from_bytes(&[0x0a, 0xa3, 0x67]), channel);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ChannelDescription {
+    channel: u8,
+    training_sequence: u8,
+    frequency: ChannelFrequency,
+}
+
+impl ChannelDescription {
+    const HOPPING: u8 = 0x10;
+
+    /// A channel, or `None` if a value doesn't fit its field. `channel` has the channel type
+    /// and TDMA offset in its upper five bits and the timeslot in its lower three.
+    /// `training_sequence` is the training sequence code, up to 7.
+    pub const fn new(
+        channel: u8,
+        training_sequence: u8,
+        frequency: ChannelFrequency,
+    ) -> Option<Self> {
+        let fits = match frequency {
+            ChannelFrequency::Arfcn(arfcn) => arfcn < 1024,
+            ChannelFrequency::Hopping { maio, hsn } => maio < 64 && hsn < 64,
+        };
+        if training_sequence > 7 || !fits {
+            return None;
+        }
+        Some(Self {
+            channel,
+            training_sequence,
+            frequency,
+        })
+    }
+
+    /// The channel type and TDMA offset, and the timeslot, as in [`new`](Self::new).
+    pub const fn channel(&self) -> u8 {
+        self.channel
+    }
+
+    /// The training sequence code.
+    pub const fn training_sequence(&self) -> u8 {
+        self.training_sequence
+    }
+
+    /// The channel's frequencies.
+    pub const fn frequency(&self) -> ChannelFrequency {
+        self.frequency
+    }
+
+    /// The octets after the element's identifier. The spare bits are 0.
+    pub const fn to_bytes(&self) -> [u8; CHANNEL_DESCRIPTION_BYTES] {
+        let training_sequence = self.training_sequence << 5;
+        let (high, low) = match self.frequency {
+            ChannelFrequency::Arfcn(arfcn) => ((arfcn >> 8) as u8, arfcn as u8),
+            ChannelFrequency::Hopping { maio, hsn } => (Self::HOPPING | maio >> 2, maio << 6 | hsn),
+        };
+        [self.channel, training_sequence | high, low]
+    }
+
+    /// Reads the octets after the element's identifier. The spare bits are ignored.
+    pub const fn from_bytes(bytes: &[u8; CHANNEL_DESCRIPTION_BYTES]) -> Self {
+        let [channel, high, low] = *bytes;
+        let frequency = if high & Self::HOPPING == 0 {
+            ChannelFrequency::Arfcn((high as u16 & 3) << 8 | low as u16)
+        } else {
+            ChannelFrequency::Hopping {
+                maio: (high & 15) << 2 | low >> 6,
+                hsn: low & 63,
+            }
+        };
+        Self {
+            channel,
+            training_sequence: high >> 5,
+            frequency,
+        }
     }
 }
