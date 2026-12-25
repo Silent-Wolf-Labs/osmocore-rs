@@ -75,8 +75,12 @@ upstream:
   crashes osmo-msc on a misconfigured pool.
   Fixed in [Gerrit 44187](https://gerrit.osmocom.org/c/libosmocore/+/44187), merged as
   d2886bf3.
+- **AMR half rate INH frames:** correctly sent SID_FIRST_INH and SID_UPDATE_INH frames were
+  missed, and the check read uninitialized memory, also for ordinary uplink speech in
+  osmo-bts. Fixed in [Gerrit 44280](https://gerrit.osmocom.org/c/libosmocore/+/44280),
+  merged as 95dddae3.
 
-As part of the same report, osmo-msc and osmo-sgsn ignored the result of the NRI limit, so
+osmo-msc and osmo-sgsn also ignored the result of the NRI limit, so
 a TMSI could keep random NRI bits instead of a configured NRI. Fixed in osmo-msc
 [Gerrit 44220](https://gerrit.osmocom.org/c/osmo-msc/+/44220), merged as 2cff3b28.
 osmo-sgsn can't configure NRI ranges yet, so its change,
