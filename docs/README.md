@@ -643,16 +643,32 @@ as safe Rust adapters. These are always compiled, not an optional Cargo feature.
 
 ### Unsupported families
 
-The initial scope excludes `stat_item`, separate `osmo_counter` APIs, generic
-stats reporters, VTY/CTRL, native C select/timerfd and I/O backends, specialized socket
-families/options beyond the bounded IP setup layer, and process-wide logging. Other unimplemented families include
-application initialization, backtraces, bit compression, execution, HDLC,
-intrusive queues, netdev/netns/tun, plugins, serial/soft UART, signals
-and C thread/write-queue APIs. The generic runtime supplies
-its own bounded output queues. General string and
-numeric utilities beyond the selected conversions also remain outside scope.
+Not implemented yet:
 
-These gaps describe boundaries and potential future work, without promising
+| Area | What libosmocore has |
+| --- | --- |
+| Gb interface | NS, BSSGP and frame relay, between a BSS and an SGSN |
+| Base station side | RSL, LAPDm, OML, system information and rest octets, frequency lists and RLP |
+| Subscriber services | SMS, USSD and supplementary services, cell broadcast, call control (MNCC) and SGs |
+| ISDN | LAPD, V.110 and I.460 |
+| Core network | GSUP, IPA, OAP, IuUP and APNs |
+| SIM | Card file systems and readers |
+| 3GPP TS 24.008 and 44.018 | Bearer capability and most other call control elements, Classmark 3 and message names |
+| Serial line protocols | HDLC, sercomm and soft UART |
+| Sockets | SCTP, Unix-domain sockets and options beyond the bounded IP setup layer |
+
+Left to Rust, to other crates or to the application:
+
+- VTY and CTRL, libosmocore's command line and control protocol.
+- Process-wide logging and its outputs, signals, plugins, application initialization,
+  backtraces, execution, intrusive queues and lists, and the C thread and write-queue APIs.
+  The `runtime` feature has its own bounded output queues.
+- Native C select/timerfd and I/O backends.
+- Network devices, namespaces and TUN, serial ports, and USB.
+- `stat_item`, separate `osmo_counter` APIs and statistics reporters.
+- Bit compression, and general string and numeric utilities beyond the selected conversions.
+
+These lists describe boundaries and potential future work, without promising
 that every upstream family will be implemented.
 
 ### Validation limits
