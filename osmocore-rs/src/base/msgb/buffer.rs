@@ -13,6 +13,7 @@
 /// An operation cannot be performed safely. Errors leave the buffer unchanged,
 /// except formatted append, which may overwrite unused tail bytes like C.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum MsgbError {
     CapacityTooLarge,
     NotEnoughHeadroom,
@@ -31,6 +32,27 @@ pub enum MsgbError {
     /// Checked offset arithmetic or an L3 trim total cannot be represented.
     ArithmeticOverflow,
 }
+
+impl std::fmt::Display for MsgbError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::CapacityTooLarge => "message buffer capacity is too large",
+            Self::NotEnoughHeadroom => "not enough headroom in the message buffer",
+            Self::NotEnoughTailroom => "not enough tailroom in the message buffer",
+            Self::MessageTooShort => "message is too short",
+            Self::NegativeLength => "length is negative",
+            Self::ReserveOnNonempty => "headroom can only be reserved in an empty message",
+            Self::InvalidLayer => "no such message layer",
+            Self::OffsetOutOfRange => "offset is outside the message buffer",
+            Self::AreaOutsideMessage => "area is not inside the message",
+            Self::MissingLayer => "message layer is not set",
+            Self::LayerOutsideMessage => "message layer is not inside the message",
+            Self::ArithmeticOverflow => "message offset or length overflows",
+        })
+    }
+}
+
+impl std::error::Error for MsgbError {}
 
 /// An owned buffer whose storage never moves or grows during primitive calls.
 ///

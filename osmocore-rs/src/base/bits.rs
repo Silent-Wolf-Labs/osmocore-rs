@@ -9,6 +9,7 @@
 
 /// A bit conversion could not be performed with the provided slices.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum BitError {
     /// The source slice cannot hold all bytes read by the conversion.
     InputTooShort,
@@ -17,6 +18,18 @@ pub enum BitError {
     /// An offset plus the requested bit count cannot be represented by `usize`.
     ArithmeticOverflow,
 }
+
+impl std::fmt::Display for BitError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InputTooShort => "input is too short for the bits",
+            Self::OutputTooShort => "output is too short for the bits",
+            Self::ArithmeticOverflow => "bit offset and count overflow",
+        })
+    }
+}
+
+impl std::error::Error for BitError {}
 
 /// The soft bit for an unpacked bit: 127 for 0 and -127 for any other value, as C's
 /// `osmo_ubit2sbit` gives. Soft bits run from -127 to 127, with positive meaning 0.

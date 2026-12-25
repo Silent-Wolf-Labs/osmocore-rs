@@ -9,6 +9,7 @@ use crate::gsm::auth::Kc;
 
 /// Why an Encryption Information element couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum EncryptionInformationError {
     /// The value is empty.
     Truncated,

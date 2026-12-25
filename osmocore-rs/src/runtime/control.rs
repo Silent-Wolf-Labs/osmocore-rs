@@ -33,15 +33,50 @@ pub struct SubmitOutcome {
     pub receipt: CommandReceipt,
     pub wake_error: Option<io::Error>,
 }
+/// A command that wasn't admitted, which the error gives back.
+#[non_exhaustive]
 pub enum SubmitError<C> {
     Full(C),
     Stopped(C),
 }
+
+impl<C> std::fmt::Debug for SubmitError<C> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Full(_) => "Full(..)",
+            Self::Stopped(_) => "Stopped(..)",
+        })
+    }
+}
+
+impl<C> std::fmt::Display for SubmitError<C> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Full(_) => "command queue is full",
+            Self::Stopped(_) => "runtime has stopped",
+        })
+    }
+}
+
+impl<C> std::error::Error for SubmitError<C> {}
+
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ControlError {
     Stopped,
     DeadlineOverflow,
 }
+
+impl std::fmt::Display for ControlError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Stopped => "runtime has stopped",
+            Self::DeadlineOverflow => "shutdown deadline is too far ahead",
+        })
+    }
+}
+
+impl std::error::Error for ControlError {}
 #[derive(Debug)]
 pub struct ShutdownRequestOutcome {
     pub wake_error: Option<io::Error>,

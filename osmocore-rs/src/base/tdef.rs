@@ -60,6 +60,7 @@ impl TDef<'_> {
 
 /// Assertion/undefined-behavior equivalents are errors, never process aborts.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TDefError {
     MissingTerminator,
     MissingGroupTerminator,

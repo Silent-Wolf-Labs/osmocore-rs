@@ -18,6 +18,7 @@ mod bitvec_buffers_reference_vectors;
 mod bitvec_operations_reference_vectors;
 mod bitvec_reference_vectors;
 mod crc_reference_vectors;
+mod errors;
 mod hexparse_reference_vectors;
 mod prbs_reference_vectors;
 mod prim_reference_vectors;

@@ -72,6 +72,7 @@ impl CsdRate {
 
 /// Why data can't be a CSD block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CsdDataError {
     /// The block holds a different number of bits.
     Length { expected: usize, actual: usize },

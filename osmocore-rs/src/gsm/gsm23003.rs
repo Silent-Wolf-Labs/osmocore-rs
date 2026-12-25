@@ -46,6 +46,7 @@ const NETWORK_DOMAIN: &str = "3gppnetwork.org";
 
 /// Errors from parsing an identity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum IdentityError {
     /// MCC or MNC text that isn't one to three decimal digits.
     Digits,

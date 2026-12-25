@@ -34,6 +34,7 @@ pub enum Family {
 
 /// Errors from making or converting a [`SocketAddrText`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SocketAddrTextError {
     /// The address text is empty. C's `-EIO`.
     Empty,

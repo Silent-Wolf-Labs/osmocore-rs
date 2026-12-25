@@ -14,6 +14,7 @@ pub use correlation::decode;
 pub use decoder::ConvDecoder;
 pub use encoder::{ConvEncoder, encode};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ConvError {
     InvalidRate,
     InvalidConstraintLength,
@@ -36,6 +37,35 @@ pub enum ConvError {
     AllocationFailed,
     UnsupportedRecursiveCode,
 }
+
+impl std::fmt::Display for ConvError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidRate => "invalid code rate",
+            Self::InvalidConstraintLength => "invalid constraint length",
+            Self::InvalidFrameLength => "invalid frame length",
+            Self::InvalidTableLength => "code table has the wrong length",
+            Self::InvalidTransition => "code table has an invalid transition",
+            Self::InvalidTerminationTables => "invalid termination tables",
+            Self::InvalidPuncture => "invalid puncturing table",
+            Self::ArithmeticOverflow => "length or metric overflows",
+            Self::InputTooShort => "input is too short for the code",
+            Self::OutputTooShort => "output is too short for the code",
+            Self::InvalidBit => "input bit is not 0 or 1",
+            Self::InvalidState => "no such code state",
+            Self::TailBitingTooShort => "frame is too short for tail biting",
+            Self::InvalidDecoderState => "decoder is not ready for this step",
+            Self::InvalidOperation => "operation does not fit the code",
+            Self::MissingHistory => "decoder has no history for this step",
+            Self::UnreachableTraceback => "traceback reached a state without a path",
+            Self::NoSurvivor => "no path survived decoding",
+            Self::AllocationFailed => "decoder memory could not be allocated",
+            Self::UnsupportedRecursiveCode => "recursive code is not supported",
+        })
+    }
+}
+
+impl std::error::Error for ConvError {}
 
 /// Unknown numeric values retain C's non-flushing, non-tail-biting policy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

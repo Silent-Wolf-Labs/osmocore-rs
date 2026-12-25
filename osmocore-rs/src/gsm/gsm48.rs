@@ -92,6 +92,7 @@ impl Rai {
 
 /// Errors from building, decoding or finding a Mobile Identity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MobileIdentityError {
     /// Text that isn't decimal digits of a length the identity's type allows.
     Digits,

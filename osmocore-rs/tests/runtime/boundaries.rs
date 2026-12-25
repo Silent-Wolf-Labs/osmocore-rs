@@ -149,7 +149,6 @@ fn in_callback<R: Send + 'static>(
             sender.send(body(cx)).unwrap();
             Ok(())
         }))
-        .ok()
         .expect("mailbox has room");
     assert!(outcome.wake_error.is_none());
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -254,7 +253,11 @@ fn errors_describe_and_expose_their_source() {
     assert!(init.to_string().contains("boom") && init.source().is_some());
 
     let rejected = RegistrationError::Rejected(Rejection::Capacity);
-    assert!(rejected.to_string().contains("Capacity") && rejected.source().is_none());
+    assert_eq!(
+        rejected.to_string(),
+        "resource registration rejected: capacity is used up"
+    );
+    assert!(rejected.source().is_none());
     let phase = RegistrationError::Io {
         phase: "register",
         source: io_error(),

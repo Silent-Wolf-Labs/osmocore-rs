@@ -14,6 +14,7 @@ use crate::gsm::auth::Kc128;
 
 /// Why a message couldn't be encoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MessageError {
     /// The message has this many octets after its header, whose length octet counts up to 255.
     TooLong(usize),

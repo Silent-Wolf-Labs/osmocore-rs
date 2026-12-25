@@ -233,6 +233,7 @@ fn areas_are_read_as_in_c_except_high_accuracy_ellipses() {
             Err(AreaError::PolygonPoints(points)) => {
                 assert_eq!((len, 0x50 | points), (None, value[0]));
             }
+            Err(error) => panic!("{value:02x?}: {error}"),
         }
     });
     // Every length from 1 to 20, and 13 octets with spare bits.

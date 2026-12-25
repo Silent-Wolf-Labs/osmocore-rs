@@ -42,14 +42,15 @@ fn encoding_matches_c() {
             continue;
         };
         match PdtchBlock::from_bytes(&data) {
-            Some(block) => {
+            Ok(block) => {
                 assert_eq!(block.as_bytes(), data);
                 assert_eq!(rc, PDTCH_BURSTS_BITS as i32, "{case}");
                 let rust = pdtch_encode(&block);
                 assert_eq!(&bursts[..PDTCH_BURSTS_BITS], rust, "{case}");
                 assert!(bursts[PDTCH_BURSTS_BITS..].iter().all(|b| *b == FILL));
             }
-            None => {
+            Err(error) => {
+                assert_eq!(error.0, data.len());
                 assert_eq!(rc, -1, "{case}");
                 assert!(bursts.iter().all(|bit| *bit == FILL), "{case}");
             }

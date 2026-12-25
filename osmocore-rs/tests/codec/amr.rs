@@ -434,6 +434,7 @@ fn preferred_rtp_decoding_follows_the_specification() {
                 assert_eq!(actual, len, "{case}");
                 assert!(needed > len && rc < 0, "{case}");
             }
+            Err(error) => panic!("{case}: {error}"),
         }
         compared += 1;
     }

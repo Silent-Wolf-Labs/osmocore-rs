@@ -47,6 +47,18 @@
 //! assert_eq!(conv::encode(code, &[1; 185], &mut coded), Ok(378));
 //! ```
 
+/// No block or frame of the channel has this many bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BlockLengthError(pub usize);
+
+impl std::fmt::Display for BlockLengthError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "no block of this channel has {} bytes", self.0)
+    }
+}
+
+impl std::error::Error for BlockLengthError {}
+
 mod amr;
 mod amr_dtx;
 mod codes;

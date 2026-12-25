@@ -117,7 +117,7 @@ fn encode(data: &[u8], net_order: bool) -> Option<[u8; TCH_FR_BURSTS_BITS]> {
     if data.is_empty() {
         tch_fr_encode(&mut bursts, None, order(net_order));
     } else {
-        let frame = TchFrFrame::from_bytes(data)?;
+        let frame = TchFrFrame::from_bytes(data).ok()?;
         assert_eq!(frame.as_bytes(), data);
         tch_fr_encode(&mut bursts, Some(&frame), order(net_order));
     }

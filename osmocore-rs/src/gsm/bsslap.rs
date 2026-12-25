@@ -177,6 +177,7 @@ impl fmt::Display for Cause {
 
 /// Why a message couldn't be decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BsslapError {
     /// There is no message type.
     Empty,

@@ -10,6 +10,7 @@ use std::time::Duration;
 
 /// Errors replacing signed C overflow and system-call errno results.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TimeError {
     ArithmeticOverflow,
     InvalidFraction,

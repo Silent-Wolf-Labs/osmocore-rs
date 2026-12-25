@@ -90,6 +90,7 @@ codes! {
 
 /// Why a Cause element's value couldn't be decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum CauseError {
     /// The value is empty, or its first octet says a second follows and none does.
     Truncated,

@@ -18,9 +18,20 @@ pub enum DriverFailurePolicy {
     Optional,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum DriverRegistrationError {
     Capacity,
 }
+
+impl std::fmt::Display for DriverRegistrationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Capacity => "no room for another driver",
+        })
+    }
+}
+
+impl std::error::Error for DriverRegistrationError {}
 pub trait RuntimeDriver<A: Application> {
     fn prepare(&mut self, app: &mut A) -> Result<WakeHint, DriverFailure<A::Error>>;
     fn drive(

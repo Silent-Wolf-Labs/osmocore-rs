@@ -294,6 +294,7 @@ impl Shape {
 
 /// Why octets aren't an area.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AreaError {
     /// The area ends too early.
     Truncated,
