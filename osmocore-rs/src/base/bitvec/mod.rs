@@ -19,6 +19,7 @@ pub enum BitValue {
 
 /// A bit-vector operation cannot be represented safely.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum BitVecError {
     /// A bit position, cursor, or supplied buffer exceeds available storage.
     OutOfRange,
@@ -27,6 +28,18 @@ pub enum BitVecError {
     /// A write width or nonzero read bit requires an unsupported shift.
     TooManyBits,
 }
+
+impl std::fmt::Display for BitVecError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::OutOfRange => "bit position is outside the bit vector",
+            Self::ArithmeticOverflow => "bit position overflows",
+            Self::TooManyBits => "too many bits for one operation",
+        })
+    }
+}
+
+impl std::error::Error for BitVecError {}
 
 /// A borrowed byte buffer and the cursor of its next sequential operation.
 ///

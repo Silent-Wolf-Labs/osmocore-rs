@@ -11,6 +11,7 @@ const EXTENSION: u8 = 0x0f;
 
 /// Why a speech codec couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum SpeechCodecError {
     /// The value ends before the codec does.
     Truncated,

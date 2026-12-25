@@ -2,6 +2,7 @@
 
 //! The Diagnostics element.
 
+use super::ElementLengthError;
 use std::fmt;
 
 /// The octet of a received message an error was found in, counted from 1 for the message
@@ -64,13 +65,13 @@ pub struct Diagnostics<'a> {
 }
 
 impl<'a> Diagnostics<'a> {
-    /// Reads the element's value, or returns `None` if it's too short for the error pointer.
+    /// Reads the element's value, which is an error if it's too short for the error pointer.
     /// The error pointer's four spare bits are ignored.
-    pub fn decode(value: &'a [u8]) -> Option<Self> {
+    pub fn decode(value: &'a [u8]) -> Result<Self, ElementLengthError> {
         let [octet, bit, message @ ..] = value else {
-            return None;
+            return Err(ElementLengthError(value.len()));
         };
-        Some(Self {
+        Ok(Self {
             octet: ErrorOctet(*octet),
             bit: ErrorBit(bit & 0x0f),
             message,

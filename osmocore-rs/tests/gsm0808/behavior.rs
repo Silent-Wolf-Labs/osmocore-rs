@@ -155,8 +155,8 @@ fn diagnostics_split_their_error_pointer() {
     // The upper four bits are spare.
     assert_eq!(diagnostics.bit, ErrorBit(8));
     assert_eq!(diagnostics.message, [0x26, 0x04]);
-    assert_eq!(Diagnostics::decode(&[0, 0]).unwrap().message, []);
-    assert_eq!(Diagnostics::decode(&[0]), None);
+    assert_eq!(Diagnostics::decode(&[0, 0]).unwrap().message, [0; 0]);
+    assert_eq!(Diagnostics::decode(&[0]), Err(ElementLengthError(1)));
 }
 
 /// Every element the table defines encodes and parses back, next to a flag that a wrong

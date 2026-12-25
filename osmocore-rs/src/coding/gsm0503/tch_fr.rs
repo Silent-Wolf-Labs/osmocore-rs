@@ -2,6 +2,7 @@
 
 //! TCH/FS, TCH/EFS and FACCH/F encoding and decoding.
 
+use super::BlockLengthError;
 use super::codes::Gsm0503Code;
 use super::codes::decode_counting_errors;
 use super::interleaving::tch_fr_position;
@@ -84,13 +85,14 @@ pub enum TchFrFrame {
 
 impl TchFrFrame {
     /// Picks the frame type from the length, as C's `gsm0503_tch_fr_encode` does: 33
-    /// bytes are FR, 31 EFR and 23 FACCH. Returns `None` for any other length.
-    pub fn from_bytes(data: &[u8]) -> Option<Self> {
+    /// bytes are FR, 31 EFR and 23 FACCH. Any other length is an error.
+    pub fn from_bytes(data: &[u8]) -> Result<Self, BlockLengthError> {
+        let error = BlockLengthError(data.len());
         match data.len() {
-            GSM_FR_BYTES => data.try_into().ok().map(Self::Fr),
-            GSM_EFR_BYTES => data.try_into().ok().map(Self::Efr),
-            XCCH_L2_BYTES => data.try_into().ok().map(Self::Facch),
-            _ => None,
+            GSM_FR_BYTES => data.try_into().map(Self::Fr).map_err(|_| error),
+            GSM_EFR_BYTES => data.try_into().map(Self::Efr).map_err(|_| error),
+            XCCH_L2_BYTES => data.try_into().map(Self::Facch).map_err(|_| error),
+            _ => Err(error),
         }
     }
 

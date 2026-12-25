@@ -145,6 +145,7 @@ pub struct Resync {
 
 /// Why a UMTS vector can't be generated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AuthError {
     /// Milenage and XOR-3G need a 16-byte K.
     KeyLength,

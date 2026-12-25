@@ -98,6 +98,7 @@ impl FsmInstance {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FsmError {
     InvalidHandle,
     InvalidDefinition,

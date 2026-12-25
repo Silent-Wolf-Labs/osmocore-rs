@@ -9,9 +9,9 @@ use osmocore_rs::gsm::auth::Kc;
 use osmocore_rs::gsm::gsm0808::{
     AllowedRates, AmrCodec, AmrConfigurations, AmrMode, AmrModes, AmrWbCodec, AoipTransportAddress,
     AsymmetryPreference, CallIdentifier, ChannelType, ChannelTypeError, ChosenEncryptionAlgorithm,
-    Codec, DataService, EncryptionInformation, EncryptionInformationError, Lcls, LclsConfiguration,
-    LclsConnectionStatusControl, NonTransparentRate, PermittedAlgorithms, PermittedSpeech,
-    SpeechCodec, SpeechCodecList, TransparentRate,
+    Codec, DataService, ElementLengthError, EncryptionInformation, EncryptionInformationError,
+    Lcls, LclsConfiguration, LclsConnectionStatusControl, NonTransparentRate, PermittedAlgorithms,
+    PermittedSpeech, SpeechCodec, SpeechCodecList, TransparentRate,
 };
 use osmocore_rs::gsm::gsm29205::GlobalCallReference;
 use osmocore_rs::gsm::tlv::TlvParsed;
@@ -144,7 +144,7 @@ fn addresses_and_identifiers_match_c() {
                 assert_eq!(ss, if *kept { before } else { expected });
                 assert_eq!(
                     AoipTransportAddress::decode(input).map(|address| address.0),
-                    expected
+                    expected.ok_or(ElementLengthError(input.len()))
                 );
             }
             Body::OsmuxDecode { input, rc, cid } => {

@@ -104,6 +104,7 @@ impl AmrRtpFrame {
 
 /// Why an RTP payload can't be decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum AmrRtpError {
     /// The payload is shorter than its header and frame.
     TooShort {

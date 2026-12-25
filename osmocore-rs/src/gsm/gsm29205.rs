@@ -12,6 +12,7 @@ const FIXED_OCTETS: usize = 3 + 2 + 5;
 
 /// Why a Global Call Reference couldn't be built or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum GcrError {
     /// The input ends before the Global Call Reference does.
     Truncated,

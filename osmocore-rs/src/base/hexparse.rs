@@ -12,6 +12,14 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct HexParseError;
 
+impl std::fmt::Display for HexParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("invalid hexadecimal text, or too long for the output")
+    }
+}
+
+impl std::error::Error for HexParseError {}
+
 /// Parses ASCII hexadecimal digits into `dst`.
 ///
 /// Clears every byte of `dst` before reading input. Spaces, tabs, line feeds,

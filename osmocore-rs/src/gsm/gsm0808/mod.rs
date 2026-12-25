@@ -123,6 +123,18 @@ macro_rules! definitions {
     (@def fixed $len:literal) => { TlvDef::fixed($len) };
 }
 
+/// An element's value has a number of octets, given here, that the element can't have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ElementLengthError(pub usize);
+
+impl std::fmt::Display for ElementLengthError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the element can't have {} octets", self.0)
+    }
+}
+
+impl std::error::Error for ElementLengthError {}
+
 mod address;
 mod amr;
 mod assignment;

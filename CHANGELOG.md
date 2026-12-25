@@ -157,6 +157,13 @@
 
 ### Changed
 
+- **Breaking:** the error enums, and the runtime's `Rejection`, are `#[non_exhaustive]`, so a
+  `match` on one needs a `_` arm and later releases can add errors.
+- Every public error type now has `Display` and `std::error::Error`, so `?` converts it to a
+  boxed error. New are those of `base` (`MsgbError`, `BitError`, `BitVecError`, `BcdError`,
+  `HexParseError`, `CrcError` and `ConvError`) and `runtime` (`ControlError`, `SubmitError`,
+  `EnqueueError` and `DriverRegistrationError`).
+- The `runtime` feature accepts any `mio` 1.x from 1.2.4, instead of only 1.2.4.
 - `AmrMode`, `AmrFrame` and `AmrSidFrame` moved to `codec`. `coding::gsm0503` still
   re-exports them, so their paths there keep working.
 

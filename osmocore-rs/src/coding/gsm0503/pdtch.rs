@@ -2,6 +2,7 @@
 
 //! PDTCH CS-1 to CS-4 (GPRS) encoding and decoding.
 
+use super::BlockLengthError;
 use super::codes::Gsm0503Code;
 use super::codes::decode_counting_errors;
 use super::interleaving::{xcch_deinterleave, xcch_interleave};
@@ -76,15 +77,16 @@ pub enum PdtchBlock {
 }
 
 impl PdtchBlock {
-    /// Picks the coding scheme from the length, as C's `gsm0503_pdtch_encode` does, or
-    /// returns `None` for any other length.
-    pub fn from_bytes(data: &[u8]) -> Option<Self> {
+    /// Picks the coding scheme from the length, as C's `gsm0503_pdtch_encode` does. Any
+    /// other length is an error.
+    pub fn from_bytes(data: &[u8]) -> Result<Self, BlockLengthError> {
+        let error = BlockLengthError(data.len());
         match data.len() {
-            23 => data.try_into().ok().map(Self::Cs1),
-            34 => data.try_into().ok().map(Self::Cs2),
-            40 => data.try_into().ok().map(Self::Cs3),
-            54 => data.try_into().ok().map(Self::Cs4),
-            _ => None,
+            23 => data.try_into().map(Self::Cs1).map_err(|_| error),
+            34 => data.try_into().map(Self::Cs2).map_err(|_| error),
+            40 => data.try_into().map(Self::Cs3).map_err(|_| error),
+            54 => data.try_into().map(Self::Cs4).map_err(|_| error),
+            _ => Err(error),
         }
     }
 

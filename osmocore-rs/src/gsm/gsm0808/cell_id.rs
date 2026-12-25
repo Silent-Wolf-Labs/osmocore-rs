@@ -28,6 +28,7 @@ codes! {
 
 /// Why a cell identifier, or a list of them, couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CellIdentifierError {
     /// The value ends before its first cell does.
     Truncated,

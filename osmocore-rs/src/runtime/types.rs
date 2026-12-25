@@ -158,12 +158,14 @@ impl RuntimeConfig {
     }
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum InitError {
     Configuration,
     IdentityExhausted,
     Io(io::Error),
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum Rejection {
     Capacity,
     ForeignHandle,
@@ -175,11 +177,29 @@ pub enum Rejection {
     Exhausted,
     Cancelled,
 }
+
+impl std::fmt::Display for Rejection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Capacity => "capacity is used up",
+            Self::ForeignHandle => "handle belongs to another runtime",
+            Self::StaleHandle => "handle is stale",
+            Self::WrongKind => "handle is for another kind of resource",
+            Self::Closed => "resource is closed",
+            Self::Lifecycle => "not allowed in this lifecycle state",
+            Self::InvalidDestination => "invalid destination",
+            Self::Exhausted => "identities are used up",
+            Self::Cancelled => "operation was cancelled",
+        })
+    }
+}
+
 pub struct EnqueueError<T> {
     pub reason: Rejection,
     pub value: T,
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RegistrationError {
     Rejected(Rejection),
     Io {
@@ -338,6 +358,12 @@ impl<T> std::fmt::Debug for EnqueueError<T> {
             .finish_non_exhaustive()
     }
 }
+impl<T> std::fmt::Display for EnqueueError<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "output not queued: {}", self.reason)
+    }
+}
+impl<T> std::error::Error for EnqueueError<T> {}
 
 /// Separate allocation admission and unsent wire backlog measurements.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -367,7 +393,7 @@ impl std::error::Error for InitError {
 impl std::fmt::Display for RegistrationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Rejected(reason) => write!(f, "resource registration rejected: {reason:?}"),
+            Self::Rejected(reason) => write!(f, "resource registration rejected: {reason}"),
             Self::Io { phase, source } => write!(f, "resource registration ({phase}): {source}"),
         }
     }
@@ -432,6 +458,22 @@ impl<E: std::error::Error + 'static> std::error::Error for RunFailure<E> {
 mod error_tests {
     use super::*;
     use std::error::Error;
+    #[test]
+    fn errors_that_give_a_value_back_need_nothing_of_it() {
+        struct Opaque;
+        let submit: Box<dyn Error> = crate::runtime::SubmitError::Full(Opaque).into();
+        assert_eq!(submit.to_string(), "command queue is full");
+        let enqueue: Box<dyn Error> = EnqueueError {
+            reason: Rejection::StaleHandle,
+            value: Opaque,
+        }
+        .into();
+        assert_eq!(enqueue.to_string(), "output not queued: handle is stale");
+        let control: Box<dyn Error> = crate::runtime::ControlError::Stopped.into();
+        assert_eq!(control.to_string(), "runtime has stopped");
+        let driver: Box<dyn Error> = crate::runtime::DriverRegistrationError::Capacity.into();
+        assert_eq!(driver.to_string(), "no room for another driver");
+    }
     #[test]
     fn runtime_errors_preserve_sources_and_format_without_debug() {
         struct DisplayOnly;

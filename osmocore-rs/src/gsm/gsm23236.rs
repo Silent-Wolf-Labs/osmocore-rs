@@ -36,6 +36,7 @@ const TMSI_NRI_TOP_BIT: u8 = 23;
 
 /// Errors from building or parsing NRI values and ranges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NriError {
     /// A value past [`NRI_MAX`], or past the bit length it is for.
     TooLarge,

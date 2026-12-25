@@ -97,6 +97,7 @@ pub struct Gsm0808CellIdListSegment {
 
 /// Why cell identifiers couldn't be encoded. C aborts or writes a broken element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CellIdEncodeError {
     /// C can't encode this kind, or its structs can't hold what the element needs.
     Kind(u32),

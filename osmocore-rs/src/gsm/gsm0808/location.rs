@@ -67,6 +67,7 @@ codes! {
 
 /// Why an element of location services couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LocationError {
     /// The value ends too early.
     Truncated,

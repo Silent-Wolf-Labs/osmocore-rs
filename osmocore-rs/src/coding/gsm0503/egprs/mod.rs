@@ -346,6 +346,7 @@ fn depunctured(received: &[i8], puncturing: &[bool], output: &mut [i8]) {
 
 /// The reason [`EgprsDownlinkBlock::from_bytes`] refuses a block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EgprsBlockError {
     /// No MCS has a downlink block of this many bytes.
     Length { actual: usize },
@@ -668,6 +669,7 @@ pub fn pdtch_egprs_encode(block: &EgprsDownlinkBlock) -> EgprsBursts {
 
 /// The reason [`pdtch_egprs_decode`] decodes no block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EgprsDecodeError {
     /// Neither [`PDTCH_BURSTS_BITS`] nor [`EGPRS_BURSTS_BITS`] soft bits.
     Length { actual: usize },

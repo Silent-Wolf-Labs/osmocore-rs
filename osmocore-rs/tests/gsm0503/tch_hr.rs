@@ -80,7 +80,7 @@ fn encode(len: i32, data: &[u8]) -> Option<[u8; TCH_HR_BURSTS_BITS]> {
     match len {
         0 => tch_hr_encode(&mut bursts, None),
         1.. => {
-            let frame = TchHrFrame::from_bytes(data)?;
+            let frame = TchHrFrame::from_bytes(data).ok()?;
             // RFC 5993's ToC octet is dropped.
             assert!(data.ends_with(frame.as_bytes()));
             tch_hr_encode(&mut bursts, Some(&frame));

@@ -41,6 +41,7 @@ pub const ENCRY_INFO_PERM_ALGO_MAXLEN: usize = 8;
 
 /// Why a Channel Type or Encryption Information element wasn't written. C aborts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ChannelEncodeError {
     /// The struct has a value that C asserts it doesn't have.
     Invalid,
@@ -89,7 +90,9 @@ pub fn gsm0808_dec_aoip_trasp_addr(ss: &mut Option<SocketAddr>, elem: &[u8]) -> 
     if elem.is_empty() {
         return EINVAL;
     }
-    *ss = AoipTransportAddress::decode(elem).map(|address| address.0);
+    *ss = AoipTransportAddress::decode(elem)
+        .ok()
+        .map(|address| address.0);
     ss.map_or(EINVAL, |_| elem.len() as i32)
 }
 

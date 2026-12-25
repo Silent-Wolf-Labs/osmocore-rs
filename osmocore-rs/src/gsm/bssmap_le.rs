@@ -177,6 +177,7 @@ impl LcsPriority {
 
 /// Why the value of an element couldn't be decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ElementError {
     /// The cause of a [reset](Message::Reset).
     Cause(CauseError),
@@ -212,6 +213,7 @@ impl std::error::Error for ElementError {}
 
 /// Why a message couldn't be decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BssmapLeError {
     /// The message ends before its header, or before the length the header gives.
     Truncated,
@@ -273,6 +275,7 @@ impl std::error::Error for BssmapLeError {
 
 /// Why a [`PerformLocationRequest`] couldn't be encoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RequestError {
     /// A request for the [current location](LocationType::CurrentLocation) needs a client type.
     MissingClientType,

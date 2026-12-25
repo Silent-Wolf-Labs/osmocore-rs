@@ -8,6 +8,7 @@
 
 /// Errors from a BCD buffer conversion.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum BcdError {
     /// C's `-EINVAL`: an encoded nibble is disallowed or a digit is invalid.
     InvalidDigit,
@@ -16,6 +17,18 @@ pub enum BcdError {
     /// A Rust slice does not contain the requested nibble range.
     OutOfRange,
 }
+
+impl std::fmt::Display for BcdError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidDigit => "invalid BCD digit",
+            Self::NoSpace => "output is too short for the digits",
+            Self::OutOfRange => "digits are outside the input",
+        })
+    }
+}
+
+impl std::error::Error for BcdError {}
 
 /// Converts one BCD nibble to an ASCII byte, using uppercase A through F.
 ///

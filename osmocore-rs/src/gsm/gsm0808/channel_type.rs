@@ -13,6 +13,7 @@ const EXTENSION: u8 = 0x80;
 
 /// Why a Channel Type couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ChannelTypeError {
     /// The value ends early, or its last octet says that another follows.
     Truncated,

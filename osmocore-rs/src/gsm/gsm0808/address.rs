@@ -3,6 +3,7 @@
 //! The AoIP Transport Layer Address and Call Identifier elements, which identify a call on an
 //! A interface over IP.
 
+use super::ElementLengthError;
 use std::net::{IpAddr, SocketAddr};
 
 /// The value of an AoIP Transport Layer Address element (3GPP TS 48.008 3.2.2.102): where
@@ -13,7 +14,7 @@ use std::net::{IpAddr, SocketAddr};
 ///
 /// let address = AoipTransportAddress("192.0.2.1:4000".parse().unwrap());
 /// assert_eq!(address.encode(), [192, 0, 2, 1, 0x0f, 0xa0]);
-/// assert_eq!(AoipTransportAddress::decode(&address.encode()), Some(address));
+/// assert_eq!(AoipTransportAddress::decode(&address.encode()), Ok(address));
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AoipTransportAddress(pub SocketAddr);
@@ -30,16 +31,17 @@ impl AoipTransportAddress {
         value
     }
 
-    /// Reads an element's value. Its length tells IPv4 from IPv6, so `None` is for any but 6
-    /// and 18.
-    pub fn decode(value: &[u8]) -> Option<Self> {
-        let (ip, port) = value.split_last_chunk()?;
-        let ip = match ip.len() {
-            4 => IpAddr::from(<[u8; 4]>::try_from(ip).ok()?),
-            16 => IpAddr::from(<[u8; 16]>::try_from(ip).ok()?),
-            _ => return None,
+    /// Reads an element's value. Its length tells IPv4 from IPv6, so any but 6 and
+    /// 18 octets are an error.
+    pub fn decode(value: &[u8]) -> Result<Self, ElementLengthError> {
+        let error = ElementLengthError(value.len());
+        let (ip, port) = value.split_last_chunk().ok_or(error)?;
+        let ip = if let Ok(ip) = <[u8; 4]>::try_from(ip) {
+            IpAddr::from(ip)
+        } else {
+            IpAddr::from(<[u8; 16]>::try_from(ip).map_err(|_| error)?)
         };
-        Some(Self(SocketAddr::new(ip, u16::from_be_bytes(*port))))
+        Ok(Self(SocketAddr::new(ip, u16::from_be_bytes(*port))))
     }
 }
 

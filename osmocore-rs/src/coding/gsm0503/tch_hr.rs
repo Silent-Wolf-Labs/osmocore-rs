@@ -2,6 +2,7 @@
 
 //! TCH/HS and FACCH/H encoding and decoding.
 
+use super::BlockLengthError;
 use super::codes::Gsm0503Code;
 use super::codes::decode_counting_errors;
 use super::interleaving::{tch_fr_position, tch_hr_position};
@@ -53,13 +54,14 @@ pub enum TchHrFrame {
 impl TchHrFrame {
     /// Picks the frame type from the length, as C's `gsm0503_tch_hr_encode` does: 14
     /// bytes are HR, 15 bytes HR after RFC 5993's ToC octet, and 23 FACCH. The ToC octet
-    /// is dropped without being checked. Returns `None` for any other length.
-    pub fn from_bytes(data: &[u8]) -> Option<Self> {
+    /// is dropped without being checked. Any other length is an error.
+    pub fn from_bytes(data: &[u8]) -> Result<Self, BlockLengthError> {
+        let error = BlockLengthError(data.len());
         match data.len() {
-            GSM_HR_BYTES => data.try_into().ok().map(Self::Hr),
-            GSM_HR_BYTES_RTP_RFC5993 => data[1..].try_into().ok().map(Self::Hr),
-            XCCH_L2_BYTES => data.try_into().ok().map(Self::Facch),
-            _ => None,
+            GSM_HR_BYTES => data.try_into().map(Self::Hr).map_err(|_| error),
+            GSM_HR_BYTES_RTP_RFC5993 => data[1..].try_into().map(Self::Hr).map_err(|_| error),
+            XCCH_L2_BYTES => data.try_into().map(Self::Facch).map_err(|_| error),
+            _ => Err(error),
         }
     }
 

@@ -13,11 +13,24 @@
 //! leave all destination bytes unchanged. No C layout or pointer ABI is implied.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CrcError {
     InvalidWidth,
     InputTooShort,
     OutputTooShort,
 }
+
+impl std::fmt::Display for CrcError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidWidth => "CRC width is not supported",
+            Self::InputTooShort => "CRC input is too short",
+            Self::OutputTooShort => "CRC output is too short",
+        })
+    }
+}
+
+impl std::error::Error for CrcError {}
 
 const fn table(poly: u16) -> [u16; 256] {
     let mut values = [0; 256];

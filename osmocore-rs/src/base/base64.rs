@@ -318,6 +318,7 @@ fn encode_bytes(dst: &mut [u8], src: &[u8]) -> usize {
 
 /// An encoding or decoding operation could not complete.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum Base64Error {
     BufferTooSmall { required: usize },
     InvalidInput,

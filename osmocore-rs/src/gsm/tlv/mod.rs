@@ -37,6 +37,7 @@ const ONE_BYTE_MAX: usize = 0x7f;
 
 /// Why a TLV operation failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TlvError {
     /// The input ended inside a tag or length.
     OffsetBeyondBuffer,

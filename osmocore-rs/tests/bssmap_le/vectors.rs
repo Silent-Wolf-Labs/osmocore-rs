@@ -692,6 +692,7 @@ fn messages_decode_as_in_c_except_for_its_bugs() {
                     | BssmapLeError::Element(message, element, _) => {
                         Some((message.code().into(), element.code().into()))
                     }
+                    other => panic!("{octets:02x?}: {other}"),
                 };
                 let cause = ours.lcs_cause().code();
                 assert_eq!(ours_at.map(|(message, iei)| (message, iei, cause)), theirs);

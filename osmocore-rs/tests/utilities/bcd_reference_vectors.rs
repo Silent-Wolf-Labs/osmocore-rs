@@ -74,7 +74,7 @@ fn c_result(result: Result<usize, BcdError>) -> i32 {
         Ok(count) => i32::try_from(count).expect("fixture count fits C int"),
         Err(BcdError::InvalidDigit) => -22,
         Err(BcdError::NoSpace) => -12,
-        Err(BcdError::OutOfRange) => panic!("C fixture must use a safe slice range"),
+        Err(error) => panic!("C fixture must use a safe slice range: {error}"),
     }
 }
 

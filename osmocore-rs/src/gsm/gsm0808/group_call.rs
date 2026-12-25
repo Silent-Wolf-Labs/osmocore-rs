@@ -50,6 +50,7 @@ codes! {
 
 /// Why an element of a group call couldn't be encoded or decoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GroupCallError {
     /// The value ends too early.
     Truncated,

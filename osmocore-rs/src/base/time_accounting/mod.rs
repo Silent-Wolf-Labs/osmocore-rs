@@ -74,6 +74,7 @@ impl<S> TimeCcConfig<'_, S> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TimeCcError {
     Timer(TimerError),
     TDef(TDefError),

@@ -168,6 +168,7 @@ pub const fn ccch_block(frame: u32) -> Option<u8> {
 
 /// Errors from a frequency hopping calculation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HopError {
     /// The mobile allocation has no entries. C divides by zero here.
     EmptyAllocation,

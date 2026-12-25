@@ -166,7 +166,7 @@ Applications install subscribers and select filters/output.
 ## Validation and deferred scope
 
 Initial validated platform: Linux x86_64. Rust edition: 2024. Toolchain policy:
-current stable. MSRV: not declared. Mio is exactly 1.2.4, defaults disabled,
+current stable. MSRV: not declared. Mio is 1.2.4 or a later 1.x, defaults disabled,
 with `os-poll` and `net`; runtime-only normal/build dependencies are Mio and libc,
 without socket2, log or a subscriber. No MSRV or other-platform claim is added.
 The runtime uses portable API concepts but inherits existing SystemClock platform

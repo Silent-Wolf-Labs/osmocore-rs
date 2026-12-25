@@ -41,6 +41,7 @@ pub(crate) fn nibble(character: u8) -> Option<u8> {
 
 /// Errors from building, encoding or decoding a BCD number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BcdNumberError {
     /// Text with a character other than a decimal digit, `*`, `#`, `a`, `b` or `c`. C's
     /// `-EINVAL`.
