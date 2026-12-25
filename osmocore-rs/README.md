@@ -55,13 +55,16 @@ Functional modules are grouped like libosmocore's sources.
 - `gsm23236`: 3GPP TS 23.236 Network Resource Indicators for MSC and SGSN pooling: the NRI
   in a TMSI, NRI range lists, and TMSIs with an NRI of the list.
 - `gsm48`: 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the
-  Mobile Identity, also from Complete Layer 3 messages.
+  Mobile Identity, also from Complete Layer 3 messages, and the Channel Description of 3GPP
+  TS 44.018.
 - `gsm48_ie`: 3GPP TS 24.008 BCD numbers, as in the called, calling and connected party
   numbers.
 - `gsm0808`: BSSMAP (3GPP TS 48.008) message types, element formats, causes, diagnostics,
   cell identifiers, speech codecs, channel types, encryption, LCLS and names,
   and the messages about a connection, for handovers, for voice group calls (VGCS and VBS), for
   location services and DTAP, for the A interface between a BSC and an MSC.
+- `bsslap`: BSSLAP (3GPP TS 48.071), in which a BSC tells a location centre (SMLC) the timing
+  advance and channel of a mobile station.
 - `gad`: geographical areas (3GPP TS 23.032), in which a network says where a mobile station is.
 - `gsm29205`: the Global Call Reference of 3GPP TS 29.205.
 - `tlv`: borrowed parsing and `Msgb` encoding of tag-length-value elements, and protocol validation.

@@ -61,6 +61,15 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap).
 | TD-023 | `osmo_gad_raw_read` | Refuses an area with octets after its end | A receiver has to ignore additional octets in an element (TS 48.008 3.1.19.3), so a caller has to cut them off first | Preferred: `Area::decode` ignores them. `compat`: C's results | Unreported |
 | TD-024 | `gsm0808_create_perform_location_request`, `gsm0808_create_perform_location_response`, `osmo_bssmap_le_ie_enc_location_type`, `osmo_lcs_cause_enc` | Don't check their arguments. An identity that isn't an IMSI and a diagnostic of another cause are left out, reserved location types are sent, and a response can have an estimate and a cause. A request for a location can't have the LCS Client Type and LCS QoS | A caller sees no error. TS 48.008 3.2.1.71 wants both elements in such a request, and 3.2.1.72 a cause only after a failure | Preferred: errors, or can't be built. `compat`: C's results | Unreported |
 
+## BSSLAP
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Debt | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| TD-025 | `osmo_bsslap_dec` | Reports a message without any element as "failed to parse TLV structure", with the LCS cause "unspecified" and no element. If another element is there, the missing one is named, with the cause "data missing" | A caller that answers with the cause, or logs the error, gets the less useful one for the emptiest message | Preferred: `BsslapError::Missing`. `compat`: C's results | Unreported |
+| TD-026 | `osmo_bsslap_enc` | For a message type it doesn't have, such as MS Position Command, returns -95 and leaves the type's octet in `msg`. The documentation doesn't say so | A caller that goes on with the message sends that octet | Preferred: can't be built. `compat`: C's results | Unreported |
+
 ## Speech codecs
 
 Details: [codec guide](../osmocore-rs/src/codec/README.md).

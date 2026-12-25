@@ -60,7 +60,7 @@ pub fn gsm0808_att_tlvdef() -> &'static TlvDefinition {
 }
 
 /// The name, or `unknown 0x..` as `get_value_string` has it.
-fn value_string(name: Option<&'static str>, value: u8) -> Cow<'static, str> {
+pub(super) fn value_string(name: Option<&'static str>, value: u8) -> Cow<'static, str> {
     name.map_or_else(|| Cow::Owned(format!("unknown 0x{value:x}")), Cow::Borrowed)
 }
 

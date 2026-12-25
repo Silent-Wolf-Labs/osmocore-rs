@@ -131,6 +131,16 @@ Details: [GSM guide](../osmocore-rs/src/gsm/README.md#bssmap).
 | LB-098 | `osmo_bssmap_le_ie_dec_location_type` | Returns -22 for the positioning methods 4 and 5, assisted GANSS without and with assisted GPS | Both are assigned (TS 49.031 10.18) | Both read them | Unreported |
 | LB-099 | `osmo_gad_enc` | Returns the size of a pointer, so 4 where pointers have 32 bits. Found by reading: the 64-bit records have 8 | The 8 octets it wrote, as its documentation says | `compat` returns 8 | Unreported |
 
+## BSSLAP
+
+Details: [GSM guide](../osmocore-rs/src/gsm/README.md).
+
+| Id | C function | C | Should | osmocore-rs | Upstream |
+| --- | --- | --- | --- | --- | --- |
+| LB-100 | `osmo_bsslap_dec` | Reads the Location Area Code, TFI and Power-Up Starting Time as elements with a length octet, so it returns -22 for nearly every Reset that has one: of 256 location area codes ending in 0x17, only 0x0117 is read | A value of 2, 1 and 2 octets right after the identifier (TS 48.071 5.19, 5.31, 5.32) | Both have the specification's formats | Unreported |
+| LB-101 | `osmo_bsslap_dec` | Reads the RRLP element with a length of one octet, so it returns -22 for a message that has one, unless its octets happen to look like other elements, as those of a length of 1 do | Two octets of length (TS 48.071 5.16). The MS Position messages that carry it aren't in C's decoder | Both have two | Unreported |
+| LB-102 | `osmo_bsslap_iei_names`, `osmo_bsslap_iei_name` | Declared in `bsslap.h`, missing from `libosmogsm.map`, so a program that uses them doesn't link | Exported | `ElementId::name` | Unreported |
+
 ## GSM 05.02 and GSM utilities
 
 Details: [GSM guide](../osmocore-rs/src/gsm/README.md).

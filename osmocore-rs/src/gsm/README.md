@@ -19,6 +19,7 @@
 | [gsm48](gsm48.rs) | 3GPP TS 24.008 identity encodings: the PLMN in BCD, LAI and RAI bytes, and the Mobile Identity |
 | [gsm48_ie](gsm48_ie.rs) | 3GPP TS 24.008 BCD numbers: the called, calling and connected party numbers |
 | [gsm0808](gsm0808/mod.rs) | BSSMAP (3GPP TS 48.008): message types, element formats, causes, diagnostics, cell identifiers, speech codecs, channel types, encryption, LCLS and names, the messages about a connection, for handovers, for voice group calls and for location services, and DTAP |
+| [bsslap](bsslap.rs) | BSSLAP (3GPP TS 48.071): the messages about timing advance between a BSC and an SMLC, causes, and element formats and names |
 | [gad](gad.rs) | Geographical areas (3GPP TS 23.032): points, uncertainty circles and the octets of every other shape |
 | [gsm29205](gsm29205.rs) | The Global Call Reference of 3GPP TS 29.205 |
 | [tlv](tlv/mod.rs) | Tag-length-value parsing, encoding and validation |
@@ -591,6 +592,36 @@ REGISTRATION ENQUIRY messages, which C doesn't know.
 
 TS 48.008 V19.0.0 describes five more elements, in 3.2.2.133 to 3.2.2.137, but its table of
 element identifiers gives them none, so neither C nor Rust defines them.
+
+## BSSLAP
+
+[bsslap.rs](bsslap.rs) holds BSSLAP, in which a BSC tells a Serving Mobile Location Centre
+(SMLC) the timing advance of a mobile station and its channel (3GPP TS 48.071). BSSMAP-LE
+carries the messages, and isn't here yet.
+
+- **Messages:** `Message` has the TA Request, TA Response, Reject, Reset, Abort and TA Layer3,
+  with their mandatory elements, and encodes and decodes them. A `BsslapError` has the LCS
+  cause to answer with.
+- **Causes:** a `Cause` keeps an octet that the specification doesn't assign, as C does, so
+  that an Abort for a new reason is still an Abort.
+- **Channels:** a Reset has a `gsm48::ChannelDescription` (3GPP TS 44.018 10.5.2.5).
+- **Formats:** `BSSLAP_ELEMENTS` parses the optional elements, and the messages for the MS and
+  U-TDOA positioning methods, for which neither C nor `Message` has anything else.
+
+Results match C, with these differences. `compat::bsslap` keeps C's behavior for each of them,
+apart from the bugs.
+
+| Input | C | Rust |
+| --- | --- | --- |
+| A Location Area Code, TFI or Power-Up Starting Time | Read with a length octet they don't have, so nearly always -22 ([LB-100](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read them |
+| An RRLP element | Read with one octet of length instead of two, so nearly always -22 ([LB-101](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | Both read it |
+| The names of the elements | Declared but not exported ([LB-102](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-bugs.md)) | `ElementId::name` |
+| A message with a mandatory element, but without any | "Failed to parse", with the cause "unspecified" ([TD-025](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | `BsslapError::Missing`; `compat` keeps C's result |
+| A message type C doesn't have, to encode | -95, with its octet in the message ([TD-026](https://github.com/Silent-Wolf-Labs/osmocore-rs/blob/main/docs/libosmocore-technical-debt.md)) | Can't be built; `compat` keeps C's result |
+| The spare bits of a Channel Description | Kept | Ignored, and sent as 0; `compat` keeps them |
+
+An element that the specification doesn't have makes a message an error in both, since
+nothing says how long it is. Of repeated elements, the first counts.
 
 ## TLV
 
