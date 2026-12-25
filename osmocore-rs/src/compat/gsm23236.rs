@@ -9,7 +9,7 @@
 //! construction.
 //!
 //! `osmo_nri_ranges_alloc` and `osmo_nri_ranges_free` have no counterpart: an
-//! [`OsmoNriRanges`](crate::compat::gsm23236::OsmoNriRanges) is an owned value. C's
+//! [`crate::compat::gsm23236::OsmoNriRanges`] is an owned value. C's
 //! functions take a NULL list as an empty one, which a reference can't be.
 
 use crate::gsm::gsm23236::{NRI_MAX, NriRange, NriRanges};

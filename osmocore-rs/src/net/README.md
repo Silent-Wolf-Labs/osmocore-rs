@@ -147,7 +147,7 @@ not certified. Scoped-subscriber assertions run in the separate `net_diagnostics
 target to avoid concurrent first-callsite registration by uninstrumented tests.
 No external services, fixed listening ports, sleeps or public DNS are needed.
 
-`socket2` 0.6.5 is optional behind `net`, with defaults disabled and its `all`
+`socket2` 0.6.5 or a later 0.6.x is optional behind `net`, with defaults disabled and its `all`
 feature enabled to expose Unix IPv6 traffic-class methods. Its declared compiler
 minimum is Rust 1.70, below this project's current stable edition-2024 toolchain.
 The normal Linux dependency graph adds only socket2 and libc; Windows additionally

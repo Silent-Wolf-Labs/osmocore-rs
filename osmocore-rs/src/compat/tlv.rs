@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The C TLV contracts: integer status codes and partly written outputs. A length or tag
-//! that doesn't fit its field is
-//! [`TlvError::ValueTooLong`](crate::gsm::tlv::TlvError::ValueTooLong) or
-//! [`TlvError::TagTooLarge`](crate::gsm::tlv::TlvError::TagTooLarge),
-//! where C truncates it or writes one that parses back as something else (LB-034 in
-//! `docs/libosmocore-bugs.md`).
+//! that doesn't fit its field is [`crate::gsm::tlv::TlvError::ValueTooLong`] or
+//! [`crate::gsm::tlv::TlvError::TagTooLarge`], where C truncates it or writes one that
+//! parses back as something else (LB-034 in `docs/libosmocore-bugs.md`).
 //!
 //! `msgb_put` aborts in C when a message has no room. These functions return
-//! [`TlvError::Msgb`](crate::gsm::tlv::TlvError::Msgb) instead, having written nothing for that element.
+//! [`crate::gsm::tlv::TlvError::Msgb`] instead, having written nothing for that element.
 
 use crate::base::msgb::Msgb;
 use crate::gsm::tlv::{

@@ -11,10 +11,15 @@ The Cargo package is `osmocore-rs`; Rust imports use `osmocore_rs`.
 
 - Message buffers and inter-layer primitive metadata.
 - Bit/bitvec helpers, Base64, BCD and hex parsing.
-- CRC and convolutional coding.
+- CRC, PRBS and convolutional coding.
 - Timers, timeout definitions and cumulative time accounting.
 - Finite-state machines and rate counters.
 - GSMTAP v2 packet construction.
+- GSM 05.03 channel coding for signalling, speech, data, GPRS and EGPRS.
+- FR, EFR, HR and AMR speech frames, and AMR RTP payloads.
+- GSM and UMTS authentication, key derivation and the A5 and GEA ciphers.
+- Subscriber, network and cell identities.
+- BSSMAP, BSSMAP-LE and BSSLAP messages, and TLV parsing and encoding.
 
 ## Compatibility
 
@@ -71,9 +76,15 @@ Functional modules are grouped like libosmocore's sources.
 - `gsm29205`: the Global Call Reference of 3GPP TS 29.205.
 - `tlv`: borrowed parsing and `Msgb` encoding of tag-length-value elements, and protocol validation.
 
+`codec`, for C's `src/codec`: FR, EFR, HR and AMR frame sizes and bit orders, silence and
+homing frames, SID frame handling, AMR codec parameters and RTP payloads, and full rate error
+concealment.
+
 `coding`, for C's `src/coding`:
 
-- `gsm0503`: SACCH, SDCCH and BCCH block encoding and soft decoding.
+- `gsm0503`: encoding and soft decoding of SACCH, SDCCH and BCCH blocks, TCH/F and TCH/H speech
+  (FR, HR, EFR and AMR), FACCH, the CSD data channels, PDTCH CS-1 to CS-4 and MCS-1 to MCS-9,
+  RACH and SCH.
 
 `runtime`, `net`, `diagnostics` and `compat` stay at the crate root.
 
@@ -119,6 +130,9 @@ held by Josh Shilts.
 
 [Library source overview](src/README.md) documents utilities, API ownership,
 C-source mapping, validation and package boundaries. Detailed subsystem guides:
+[core utilities](src/base/README.md), [GSM](src/gsm/README.md),
+[speech codecs](src/codec/README.md), [channel coding](src/coding/README.md),
+[compatibility adapters](src/compat/README.md),
 [convolutional coding](src/base/conv/README.md), [FSMs](src/base/fsm/README.md),
 [GSMTAP](src/base/gsmtap/README.md), [message buffers](src/base/msgb/README.md),
 [rate counters](src/base/rate_ctr/README.md), and [time/timing](src/base/time/README.md).

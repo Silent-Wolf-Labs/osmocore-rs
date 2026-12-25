@@ -29,7 +29,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Log in to cache registry
         env:
           REGISTRY_USER: ${{ github.actor }}
@@ -43,7 +43,7 @@ jobs:
     # New advisories should not block unrelated changes; the weekly run reports them.
     continue-on-error: ${{ github.event_name != 'schedule' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Log in to cache registry
         env:
           REGISTRY_USER: ${{ github.actor }}
@@ -63,7 +63,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Log in to cache registry
         env:
           REGISTRY_USER: ${{ github.actor }}
@@ -81,7 +81,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Log in to cache registry
         env:
           REGISTRY_USER: ${{ github.actor }}
@@ -89,7 +89,7 @@ jobs:
         run: buildah login -u "$REGISTRY_USER" --password-stdin ghcr.io <<< "$REGISTRY_TOKEN"
       - name: Run integration example, build and verify package
         run: buildah build --layers --target artifact --output type=local,dest=dist --cache-from "$CACHE_REPO" $CACHE_TO -f Containerfile .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: package-validation
           path: dist/*.crate
@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Validate release authorization and version

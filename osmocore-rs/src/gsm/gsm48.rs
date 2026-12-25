@@ -405,30 +405,6 @@ impl fmt::Display for MobileIdentity {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn digit_strings_take_their_type_lengths() {
-        assert!("12345".parse::<Imsi>().is_err());
-        assert!("123456".parse::<Imsi>().is_ok());
-        assert!("1234567890123456".parse::<Imsi>().is_err());
-        assert!("1234567890123".parse::<Imei>().is_err());
-        assert!("12345678901234".parse::<Imei>().is_ok());
-        assert!("123456789012345".parse::<Imeisv>().is_err());
-        assert!("12345a".parse::<Imsi>().is_err());
-    }
-
-    #[test]
-    fn digits_order_as_text() {
-        let a: Imsi = "123456".parse().unwrap();
-        let b: Imsi = "1234567".parse().unwrap();
-        let c: Imsi = "923456".parse().unwrap();
-        assert!(a < b && b < c);
-    }
-}
-
 /// The length of an encoded [`ChannelDescription`].
 pub const CHANNEL_DESCRIPTION_BYTES: usize = 3;
 
@@ -530,5 +506,29 @@ impl ChannelDescription {
             training_sequence: high >> 5,
             frequency,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digit_strings_take_their_type_lengths() {
+        assert!("12345".parse::<Imsi>().is_err());
+        assert!("123456".parse::<Imsi>().is_ok());
+        assert!("1234567890123456".parse::<Imsi>().is_err());
+        assert!("1234567890123".parse::<Imei>().is_err());
+        assert!("12345678901234".parse::<Imei>().is_ok());
+        assert!("123456789012345".parse::<Imeisv>().is_err());
+        assert!("12345a".parse::<Imsi>().is_err());
+    }
+
+    #[test]
+    fn digits_order_as_text() {
+        let a: Imsi = "123456".parse().unwrap();
+        let b: Imsi = "1234567".parse().unwrap();
+        let c: Imsi = "923456".parse().unwrap();
+        assert!(a < b && b < c);
     }
 }

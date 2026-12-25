@@ -6,12 +6,12 @@ RUN apk add --no-cache bash git ca-certificates shellcheck coreutils findutils g
 # Use the toolchain already installed in the official Rust image.
 ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}
 RUN rustup component add clippy rustfmt
-ARG CARGO_DENY_VERSION=0.20.2
+ARG CARGO_DENY_VERSION=0.22.3
 RUN set -eu; \
     arch=$(uname -m); \
     case "$arch" in \
-        x86_64) sha256=9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f ;; \
-        aarch64) sha256=995c82be0defc7a025cae49a2aa2644ce8245c9a3318fc4103907c6a285e8c7d ;; \
+        x86_64) sha256=f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c ;; \
+        aarch64) sha256=7058ed596d0c395c793f8b9da2a5f9c1701bcf80988bead0e3774b30fc15b68d ;; \
         *) echo "cargo-deny: unsupported architecture $arch" >&2; exit 1 ;; \
     esac; \
     name="cargo-deny-$CARGO_DENY_VERSION-$arch-unknown-linux-musl"; \

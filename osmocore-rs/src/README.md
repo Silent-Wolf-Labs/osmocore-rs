@@ -14,7 +14,7 @@ exclusions. Durable API details and runnable examples belong in module Rustdoc.
 | Location | Completed functionality |
 | --- | --- |
 | [Core utilities](base/README.md) | The `base` group, C's `src/core`: bits, encodings, CRCs, messages, time, FSMs, counters and small utilities |
-| [GSM utilities](gsm/README.md) | The `gsm` group, C's `src/gsm`: TDMA frames, bands and power, A5, KASUMI and GEA ciphers, GSM authentication, subscriber and network identities, 7-bit coding and TLV |
+| [GSM utilities](gsm/README.md) | The `gsm` group, C's `src/gsm`: TDMA frames, bands and power, A5, KASUMI and GEA ciphers, GSM authentication, subscriber and network identities, BSSMAP, BSSLAP and BSSMAP-LE, 7-bit coding and TLV |
 | [Speech codecs](codec/README.md) | The `codec` group, C's `src/codec`: FR, EFR and HR frame sizes, bit orders, silence and homing frames and SID frame handling, FR error concealment, and AMR frames, bit orders, codec parameters, decoder homing frames and RTP payloads |
 | [Channel coding](coding/README.md) | The `coding` group, C's `src/coding`: GSM 05.03 xCCH, TCH/F speech (FR, EFR and AMR) and TCH/H speech (HR and AMR), FACCH/F, FACCH/H, CSD data channels, PDTCH CS-1 to CS-4, EGPRS MCS-1 to MCS-9, RACH and SCH |
 | [Convolutional coding](base/conv/README.md) | Checked descriptors, encoding, stateful decoding, portable correlation and dispatch |
