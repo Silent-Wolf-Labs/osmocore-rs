@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-25
+## [0.3.0] - 2026-12-28
 
 This release adds GSM and UMTS authentication and key derivation, the remaining GSM 05.03
 channel coding, speech codec support, subscriber and network identities, and the BSSMAP,
